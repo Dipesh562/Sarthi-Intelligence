@@ -64,11 +64,9 @@ class AIOrchestrationService:
 
         pipeline_mode = os.environ.get('VOICE_PIPELINE_MODE', getattr(Config, 'VOICE_PIPELINE_MODE', 'ai_first')).lower()
 
-        # ── LEGACY MODE: Regex First ──
+        # ── LEGACY MODE: Pure Local Regex Fallback (Zero Gemini Calls) ──
         if pipeline_mode == 'legacy':
-            parsed_fast = AIOrchestrationService._fallback_parser(transcript)
-            if parsed_fast and parsed_fast.get("items") and len(parsed_fast["items"]) > 0:
-                return parsed_fast
+            return AIOrchestrationService._fallback_parser(transcript)
 
         # ── AI FIRST MODE: Preprocess -> Gemini -> Claude -> Fallback ──
         cleaned_transcript = AIOrchestrationService._preprocess_transcript(transcript)

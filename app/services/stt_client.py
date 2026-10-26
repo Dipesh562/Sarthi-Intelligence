@@ -56,7 +56,12 @@ class STTClient:
                 f"{{\"transcript\": \"<exact spoken text>\", \"confidence\": <float 0.0 to 1.0>, \"language_detected\": \"hi-IN\"|\"mr-IN\"|\"en-IN\"}}"
             )
 
-            for model_name in ['gemini-2.0-flash', 'gemini-1.5-flash']:
+            configured_stt_model = getattr(Config, 'GEMINI_STT_MODEL', None) or 'gemini-2.5-flash'
+            candidate_models = [configured_stt_model, 'gemini-2.5-flash', 'gemini-flash-latest']
+            seen = set()
+            models_to_try = [m for m in candidate_models if m and not (m in seen or seen.add(m))]
+
+            for model_name in models_to_try:
                 try:
                     response = client.models.generate_content(
                         model=model_name,

@@ -3,7 +3,7 @@ from decimal import Decimal
 import uuid
 from datetime import datetime, timezone
 from app.extensions import db
-from app.models import Product, Inventory, Transaction, TransactionItem, KhataEntry, InventoryMovement, DraftBill, BillingIdempotency
+from app.models import Product, Inventory, Transaction, TransactionItem, KhataEntry, InventoryMovement, DraftBill, BillingIdempotency, Customer
 from app.services.khata_engine import KhataEngine
 
 class BillingEngine:
@@ -85,6 +85,24 @@ class BillingEngine:
         return False
 
     @staticmethod
+    def remove_last_line_item(draft_bill_id: str, store_id: int) -> dict:
+        """
+        Removes the most recently added line item from a draft bill and recalculates total.
+        """
+        draft_obj = DraftBill.query.filter_by(draft_bill_id=draft_bill_id, store_id=store_id).first()
+        if not draft_obj:
+            return None
+        line_items = json.loads(draft_obj.line_items_json) if draft_obj.line_items_json else []
+        if line_items:
+            line_items.pop()
+        subtotal = sum(Decimal(str(item.get('line_total', 0))) for item in line_items)
+        draft_obj.line_items_json = json.dumps(line_items)
+        draft_obj.subtotal = subtotal
+        draft_obj.total = subtotal
+        db.session.commit()
+        return draft_obj.to_dict()
+
+    @staticmethod
     def confirm_bill(store_id: int, user_id: int, draft_bill_id: str, payment_status: str, customer_id: int = None, idempotency_key: str = None) -> dict:
         """
         Finalise a bill as a single atomic DB transaction.
@@ -105,7 +123,8 @@ class BillingEngine:
 
         draft = draft_obj.to_dict()
         effective_customer_id = customer_id or draft.get('customer_id')
-        if payment_status == 'udhaar' and not effective_customer_id:
+        norm_payment_status = 'udhaar' if str(payment_status or '').lower() in ('udhaar', 'credit') else 'paid'
+        if norm_payment_status == 'udhaar' and not effective_customer_id:
             raise ValueError("CUSTOMER_REQUIRED_FOR_UDHAAR")
 
         line_items = draft['line_items']
@@ -136,7 +155,7 @@ class BillingEngine:
                 store_id=store_id,
                 customer_id=effective_customer_id,
                 total=total_amount,
-                payment_status=payment_status,
+                payment_status=norm_payment_status,
                 invoice_number=invoice_number,
                 created_by_user_id=user_id
             )
@@ -177,7 +196,7 @@ class BillingEngine:
 
             # Step 5: If Udhaar, add Khata credit entry
             new_khata_balance = None
-            if payment_status == 'udhaar':
+            if norm_payment_status == 'udhaar':
                 KhataEngine.add_credit_entry(
                     customer_id=effective_customer_id,
                     store_id=store_id,
@@ -191,6 +210,8 @@ class BillingEngine:
             # Remove draft bill from DB
             db.session.delete(draft_obj)
 
+            cust_obj = db.session.get(Customer, effective_customer_id) if effective_customer_id else None
+
             response_payload = {
                 "message": "Bill confirmed successfully.",
                 "txn_id": txn.txn_id,
@@ -198,6 +219,8 @@ class BillingEngine:
                 "total": float(total_amount),
                 "payment_status": payment_status,
                 "customer_id": effective_customer_id,
+                "customer_name": cust_obj.name if cust_obj else None,
+                "customer_phone": cust_obj.phone if cust_obj else None,
                 "new_khata_balance": new_khata_balance
             }
 

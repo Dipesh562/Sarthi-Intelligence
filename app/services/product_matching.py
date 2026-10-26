@@ -86,7 +86,7 @@ DEVANAGARI_KIRANA_MAP = {
 DEVANAGARI_KIRANA_MAP = {unicodedata.normalize('NFC', k): v for k, v in DEVANAGARI_KIRANA_MAP.items()}
 
 ROMANIZED_NUMBER_MAP = {
-    'ek': '1', 'do': '2', 'don': '2', 'teen': '3', 'char': '4', 'chaar': '4',
+    'ek': '1', 'do': '2', 'don': '2', 'dont': '2', 'teen': '3', 'char': '4', 'chaar': '4',
     'paanch': '5', 'panch': '5', 'paach': '5', 'chhah': '6', 'chhe': '6', 'saha': '6',
     'saat': '7', 'aath': '8', 'nau': '9', 'nauu': '9', 'das': '10', 'daha': '10',
     'aadha': '0.5', 'aadhe': '0.5', 'ardha': '0.5', 'dedh': '1.5', 'deed': '1.5', 'dhai': '2.5', 'adeech': '2.5',

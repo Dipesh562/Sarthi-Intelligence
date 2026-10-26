@@ -13,6 +13,9 @@ class DraftBill(db.Model):
     warnings_json = db.Column(db.Text, nullable=True)
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
 
+    # Relationships
+    undo_logs = db.relationship('DraftBillUndoLog', backref='draft_bill', cascade="all, delete-orphan")
+
     def to_dict(self):
         import json
         return {

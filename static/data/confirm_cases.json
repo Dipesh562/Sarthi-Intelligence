@@ -1,0 +1,24 @@
+{
+  "test_cases": [
+    { "input": "ok sugar batao", "expected": "new_command" },
+    { "input": "haan sale batao", "expected": "new_command" },
+    { "input": "haan theek", "expected": "yes" },
+    { "input": "haan karo", "expected": "yes" },
+    { "input": "haan kar do", "expected": "yes" },
+    { "input": "cancel karo", "expected": "no" },
+    { "input": "haan nahi", "expected": "mixed" },
+    { "input": "yes cancel", "expected": "mixed" },
+    { "input": "sugar ka stock 40 kar do", "expected": "new_command" },
+    { "input": "Ramesh ka khata batao", "expected": "new_command" },
+    { "input": "achha", "expected": "new_command" },
+    { "input": "done", "expected": "new_command" },
+    { "input": "kara", "expected": "yes" },
+    { "input": "hoy kara", "expected": "yes" },
+    { "input": "हाँ कर दो", "expected": "yes" },
+    { "input": "ना मत", "expected": "no" },
+    { "input": "haan", "expected": "yes" },
+    { "input": "theek", "expected": "yes" },
+    { "input": "nahi", "expected": "no" },
+    { "input": "ok", "expected": "yes" }
+  ]
+}

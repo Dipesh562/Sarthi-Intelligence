@@ -95,13 +95,59 @@ The core color system is defined in `:root` of [app/templates/index.html](file:/
    - **Bills Today**: Count of confirmed transactions.
    - **Pending Khata**: Outstanding Udhaar sum across all customers.
    - **Low Stock Alerts**: Count of items at or below reorder threshold.
-2. **Interactive Voice Billing Screen**:
-   - Dual-engine speech input: Browser Web Speech API (zero-config local transcription) with server-side Gemini audio transcription fallback.
-   - Real-time animated audio visualizer / pulsing mic states: *Idle*, *Listening*, *Processing*, *Item Matched*.
-   - Live Bill Cart: Quantity steppers (`+` / `-`), unit price displays, subtotal, and tax/discount calculations.
-   - Payment toggle: Single-tap switch between `Cash / Paid` and `Udhaar (Credit)`.
+2. **Voice Billing Screen & 3-Checkpoint Flow**:
+   - **Dual-Engine Speech Input**: Browser Web Speech API (zero-config local transcription) with server-side Gemini audio transcription fallback.
+   - **Real-Time Animated Mic Visualizer**: Animated audio visualizer with distinct pulsing states: *Idle*, *Listening*, *Processing*, *Item Matched*.
+   - **Checkpoint 1 (STT Reliability)**: Displays visual error badge (`⚠️ speech error`) and automatically triggers mic restart when transcript confidence is low.
+   - **Checkpoint 2 (Clarification Box)**: Displays `#clarification-box` with candidate buttons (`.clarify-btn`) for ambiguous matches and vocalizes options at accelerated **1.25x voice pace**.
+   - **Checkpoint 3 (Pre-Checkout Read-Back Modal)**: Opens `#modalReadbackConfirm` showing line-item summary, large total display (`₹total`), and speaks complete bill read-back at **1.25x voice pace** for rapid checkout confirmation.
+   - **Live Bill Cart**: Quantity steppers (`+` / `-`), unit price displays, subtotal, and tax/discount calculations.
+   - **Payment Toggle**: Single-tap switch between `Cash / Paid` and `Udhaar (Credit)`.
 3. **Modals & Drawers**:
    - **Add / Edit Product Modal**: Full form with barcode/SKU, categories, selling price, cost price, and stock levels.
    - **Khata Customer Drawer**: Customer ledger history, statement breakdown, and WhatsApp payment reminder generator.
-   - **Receipt Preview Modal**: Clean printable thermal-style invoice preview with WhatsApp and SMS share actions.
+   - **Pre-Checkout Read-Back Modal**: Dedicated confirmation modal with audible verification and one-click checkout.
+   - **Digital Receipt Viewer Modal (`#modalReceiptViewer`)**: Embedded iframe preview of thermal-style invoice (`/api/v1/receipts/<txn_id>/view`), print button, and direct green WhatsApp share button (`wa.me`).
    - **CSV Bulk Import**: 2-step modal with format validation preview before database commit.
+4. **AI Assistant (Chotu AI) Action Chatbot Card**:
+   - **Unified Always-Active Interface**: Directly integrated in `#section-assistant` with live wake state indicator (`Wake Word Mode` vs `Awake & Listening 🟢`), text input, and microphone button.
+   - **Hands-Free Wake Word Mode**: User says *"Hey Chotu"* $\rightarrow$ chimes, triggers green listening badge, and accepts subsequent queries for 8 seconds without wake word repetition.
+   - **Direct SQL Quick Chips**: Top horizontally scrollable suggestion chips (*Today's sales?*, *Yesterday's sales?*, *Today's bill count?*, *Top selling product?*, *Low stock items?*, *Customer udhaar?*). Tapping any chip short-circuits directly to parameterized SQLAlchemy queries, bypassing Gemini and returning store metrics in <5ms.
+   - **Two-Phase Action Proposals**: Cart additions execute immediately, updating the POS bill cart dynamically. High-impact operations (product price change, manual stock edit, voiding a draft bill) display an interactive proposal card with `Preview`, `Confirm (Apply)`, and `Cancel` actions. Voice confirmation strictly demands *"Hey Chotu haan"* or button tap.
+   - **Undo Toast & Action Badges**: Every reversible draft bill modification provides an `Undo` trigger linked to the `draft_bill_undo_logs` stack.
+   - **Sarvam AI Audio Feedback with Pace Scaling**: Spoken responses use Sarvam AI's Indian `aayan` voice persona. General replies play at `1.0` pace, while clarification prompts and bill read-backs speak briskly at `1.25` pace. Seamless fallback to browser Web Speech API with dynamic rate scaling.
+
+---
+
+## 6. "Ask Anything" Text-to-SQL Analytics Console (`/brain/ask`)
+
+The dedicated analytics dashboard ([templates/brain/ask.html](file:///d:/projectss/Vypaar%20sarthi/templates/brain/ask.html), [static/brain/brain.css](file:///d:/projectss/Vypaar%20sarthi/static/brain/brain.css), [static/brain/brain.js](file:///d:/projectss/Vypaar%20sarthi/static/brain/brain.js)) features a sleek, high-tech dark theme tailored for store owners:
+
+### A. Dark / Emerald Color System
+| Token | Value | Semantic Role |
+| :--- | :--- | :--- |
+| Canvas Background | `#0f172a` | Deep slate-900 canvas providing low glare during night shifts |
+| Card Surface | `#1e293b` | Elevated slate-800 card surfaces with subtle borders (`#334155`) |
+| Emerald Accent | `#10b981` | Primary CTA buttons, table headers, success badges, and chart fills |
+| Cyan Highlight | `#06b6d4` | KPI cards, time parameters, and query execution metrics |
+| Amber Warning | `#f59e0b` | Entity disambiguation chips and warning toasts |
+| Rose Destructive | `#f43f5e` | Query error alerts and blocked operation badges |
+
+### B. UI Components & Micro-Interactions
+1. **Interactive Query Bar & Voice Pulsing**:
+   - Integrated text input with real-time Web Speech API microphone toggle.
+   - Microphone activates glowing `@keyframes pulse-ring` animation while listening in Hindi (`hi-IN`), Marathi (`mr-IN`), or English (`en-IN`).
+2. **Multilingual Quick Query Chips**:
+   - Horizontally scrollable chip row containing pre-tested Kirana analytical questions in Marathi, Hindi, and Hinglish.
+3. **Disambiguation Chips**:
+   - If an entity is ambiguous (e.g. multiple varieties of Parle-G), the UI renders selectable candidate chips to resolve the ID with zero LLM latency.
+4. **Natural Language Summary Card**:
+   - High-contrast response card rendering the 1-line local summary with Indian currency formatting (`₹1,23,456.00`).
+5. **Interactive Chart.js Visualizer**:
+   - Automatically detects data shape and renders emerald gradient line graphs for time-series data or bar charts for product/category rankings.
+6. **Data Table & CSV Export**:
+   - Scrollable tabular results with right-aligned numeric data, hover row highlights, and one-click `"Export CSV"` button.
+7. **SQL Accordion Inspector**:
+   - Collapsible developer inspector displaying the exact sanitized SQL query and IST date parameters (`:today`, `:month_start`, etc.) used during execution for full transparency and merchant trust.
+
+

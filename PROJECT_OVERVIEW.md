@@ -25,14 +25,16 @@ Merchants can create bills, check stock, and manage customer credit using spoken
 
 ## 3. Key Functional Modules
 
-### 🎙️ 1. Voice-First Billing Engine
+### 🎙️ 1. Voice-First Billing Engine (3-Checkpoint Architecture)
 - **Multi-Modal Input**: Audio uploads (WAV, WebM) via `/api/v1/voice/transcribe` or pre-transcribed text via `/api/v1/voice/process_bill`.
-- **AI Intent Classification**: Parses intents: `create_bill`, `check_stock`, `business_query`. (The AI system prompt defines these four; `remove_item` may be extracted by the LLM but the current `/api/v1/voice/process_bill` handler only acts on `create_bill` — query intents route to the Assistant.)
-
+- **Checkpoint 1 (STT Reliability & Retry)**: Detects STT failures or low confidence (<0.60) and triggers clear audio prompts with automatic mic reactivation.
+- **Checkpoint 2 (Product Clarification & Disambiguation)**: When an item matches multiple products (60-84% fuzzy score) or is ambiguous, the system prompts the merchant with selectable candidate buttons and vocalized options at **1.25x voice pace**, saving confirmed corrections via `POST /api/v1/voice/feedback`.
+- **Checkpoint 3 (Pre-Checkout Read-Back Modal)**: Displays item breakdown and speaks full bill read-back at **1.25x voice pace** for fast verbal confirmation before stock deduction.
+- **AI Intent Classification**: Parses intents: `create_bill`, `check_stock`, `business_query` (with instant query redirection to the Assistant).
 - **Entity Extraction**: Extracts product names, `quantity`, and measurement units per spoken item.
 - **Referential Resolution**: Handles follow-up phrases like *"aur do"* or *"add 2 more"* by resolving to the last matched product via `MerchantCartSession`.
 - **Merchant Feedback Learning**: When a merchant clarifies an ambiguous item via `/api/v1/voice/feedback`, the system records a `ProductSynonym` and increments its `evidence_count` for future auto-matching.
-- **Spoken Audio Feedback**: `VoiceFeedbackService` generates Hindi/Hinglish confirmation strings read back to the merchant.
+- **Spoken Audio Feedback**: `VoiceFeedbackService` generates Hindi/Hinglish confirmation strings read back to the merchant via Sarvam AI TTS (or native browser fallback).
 
 ### 📦 2. Product Catalog & Inventory Management
 - **Product Model**: Stores `name`, `normalized_name`, `price`, `cost_price`, `unit`, `category`, `brand`, `sku`, `barcode`, `image_url`, and `is_active` flag.
@@ -47,13 +49,16 @@ Merchants can create bills, check stock, and manage customer credit using spoken
 - **Payment Recording**: `POST /api/v1/payments` with mandatory `idempotency_key` to prevent double payments.
 - **Every entry is linked to**: `customer_id`, `store_id`, optional `txn_id`, and `recorded_by_user_id`.
 
-### 🧾 4. Billing, Draft Bills & Confirmation
+### 🧾 4. Billing, Draft Bills & Digital Receipts
 - **Draft Bill Lifecycle**:
   1. `POST /api/v1/billing/create` — Creates a `DraftBill` with JSON line items, `subtotal`, and `total`.
   2. `POST /api/v1/billing/confirm` — Finalizes draft: deducts inventory, creates `Transaction` + `TransactionItem` records, creates `KhataEntry` if `payment_status = 'udhaar'`.
   3. `DELETE /api/v1/billing/<draft_bill_id>` — Voids a draft before confirmation.
 - **Idempotency**: `BillingIdempotency` table prevents duplicate `confirm` calls using a `cache_key`.
 - **Payment Modes**: `'paid'` (cash/UPI/direct) or `'udhaar'` (credit — requires `customer_id`).
+- **Digital Receipts & WhatsApp Sharing**:
+  - `GET /api/v1/receipts/<txn_id>/view`: Clean printable thermal-style invoice preview.
+  - One-click WhatsApp dispatch (`wa.me`) formatting line items, totals, and shop details directly into customer chat.
 - **Transaction Adjustments**: `TransactionAdjustment` records voids, item corrections, and refunds against confirmed transactions.
 
 ### 🏬 5. Multi-Store Architecture & Isolation
@@ -68,6 +73,35 @@ Merchants can create bills, check stock, and manage customer credit using spoken
 - **PWA Support**: Serves `/manifest.json` and `/sw.js` for Progressive Web App installation on mobile.
 - **Error Monitoring**: Optional Sentry SDK integration (skipped if `SENTRY_DSN` starts with `'mock'`).
 
+### 🤖 7. Chotu AI Action Chatbot & Hybrid Intelligence Engine
+- **Unified Always-Active Assistant**: Fully unified conversational companion with hands-free wake word (*"Hey Chotu"*, *"Chotu"*, *"Saarthi"*, Devanagari *"छोटू"*), 8-second listening window, and acoustic echo cancellation.
+- **Instant SQL Short-Circuit (<5ms)**: Top reference chips (*Today's sales?*, *Yesterday's sales?*, *Today's bill count?*, *Top selling product?*, *Low stock items?*, *Customer udhaar?*) and common spoken phrases execute direct parameterized SQLAlchemy queries with zero Gemini calls and 100% mathematical precision.
+- **23 Specialized Business Tools**: 9 read tools (stock, sales summaries, profit, low-stock, khata, cart) and 14 write tools (cart item manipulation, prices, stock adjustments, customer creation).
+- **Two-Phase Action Proposals**: Cart additions execute immediately; sensitive state changes (price change, stock adjustment, draft bill voiding) present an interactive preview card requiring user confirmation. High-risk voice confirm requires wake phrase (*"Hey Chotu haan"*) or UI button click.
+- **Multi-Step Cart Undo Engine**: Reversible draft cart modifications are snapshot into `draft_bill_undo_logs` with SHA-256 state hashes for instant undo.
+- **Sarvam AI Text-to-Speech (TTS)**: Authentic Indian accent voice synthesis (`aayan` persona via `bulbul:v4-flash`) with LRU audio caching, configurable speed (`SARVAM_TTS_PACE`), **1.25x pace** for bill read-back and product clarifications, and resilient browser SpeechSynthesis fallback.
+- **Google Gemini 3.x Flash Fallback**: General queries, conversational business advice, and complex questions invoke `gemini-3-flash-preview` / `gemini-3.1-flash-lite` with token-bucket rate limiting (`GeminiLimiter`) and strict prompt privacy (no customer balances, phone numbers, or inventory dumps exposed).
+
+### 🧠 8. "Ask Anything" Text-to-SQL Analytics Engine (Brain)
+- **Natural Language Retail Intelligence**: Shop owners ask analytical business questions in spoken or typed Marathi, Hindi, Hinglish, or English (e.g., *"Last 3 days madhe konte products kami vikle?"*, *"Is mahine ka profit kitna hua?"*, *"Kis customer ka sabse zyada udhaar baki hai?"*, *"Sunday ko kitni sale hoti hai?"*).
+- **7 Store-Scoped Logical Views**: Dual-dialect (SQLite & PostgreSQL) Common Table Expressions (CTEs) ensure strict multi-store isolation:
+  1. `v_sales`: Store-scoped receipts with IST date, weekday, hour, customer name, payment status.
+  2. `v_sale_items`: Itemized line totals, cost price, and line profit.
+  3. `v_products`: Active catalog with selling price, cost price, margins, and stock status.
+  4. `v_stock_moves`: Audit trail of stock deductions, additions, and adjustments.
+  5. `v_customers`: Store customer ledger totals, outstanding balance, and purchase frequency.
+  6. `v_khata_entries`: Itemized Udhaar and Jama ledger entries with transaction links.
+  7. `v_price_changes`: Audit trail of product price revisions.
+- **Automatic IST Boundary Injections**: Named parameters (`:today`, `:yesterday`, `:week_start`, `:month_start`, `:last_month_start`, `:last_month_end`, `:days_ago_7`, `:days_ago_30`, `:year_start`) ensure date calculations are timezone-accurate without SQL date-math dialect incompatibilities.
+- **`sqlglot` AST Security Validation**: Deny-by-default AST parser that forbids write operations (`INSERT`, `UPDATE`, `DELETE`, `DROP`, `ALTER`), system tables (`sqlite_master`, `pg_tables`), user CTEs, window functions, and functions outside a strict whitelist (`SUM`, `COUNT`, `AVG`, `MIN`, `MAX`, `ROUND`, `COALESCE`). Limits row returns ($\le$ 200) and restricts join depth ($\le$ 5).
+- **Dual-Dialect Defense-in-Depth Execution**:
+  - SQLite: Enforces `PRAGMA query_only = ON;` per query, with a mandatory `finally: PRAGMA query_only = OFF;` reset block.
+  - PostgreSQL: Enforces `SET TRANSACTION READ ONLY;`.
+  - Progress handler interrupt enforces execution timeout caps (default 3000ms).
+- **Zero-LLM Summary Generation (Privacy by Architecture)**: Gemini is provided only the schema view definitions to generate SQL. Query results from the merchant's database are **never** transmitted to Gemini; natural language summaries are generated 100% locally in Python with Indian numbering formatting (`₹1,23,456.00`).
+- **Interactive UI**: Dedicated interface at `/brain/ask` with Web Speech API speech-to-text, responsive tables, CSV download, SQL inspect accordion, and Chart.js line/bar charts.
+- **Evaluation Harness & CLI**: Includes `scripts/dev_brain_cli.py` for terminal inspection and `scripts/eval_brain_sql.py` executing 47 golden test queries (`eval/brain_sql_golden.yaml`) with 100% attack blocking and 100% valid query execution.
+
 ---
 
 ## 4. Technology Stack
@@ -76,16 +110,20 @@ Merchants can create bills, check stock, and manage customer credit using spoken
 +-----------------------------------------------------------------------+
 |                       VYAPAR SAARTHI AI STACK                         |
 +-----------------------------------------------------------------------+
-| Backend Framework | Python 3.10+ / Flask (Application Factory)         |
-| ORM Layer         | SQLAlchemy (BigInteger/Integer variant for SQLite) |
+| Backend Framework | Python 3.10+ / Flask (Application Factory, 18 BPs)|
+| ORM Layer         | SQLAlchemy (22 Models: 21 core + BrainQueryLog)    |
 | Database          | PostgreSQL (Production) / SQLite (Local Fallback)  |
+| Text-to-SQL Engine | sqlglot AST Validator, CTE Views, Dual Executor    |
 | Migration Engine  | Flask-Migrate / Alembic                            |
 | Auth & Security   | Flask-Login, werkzeug.security (Scrypt Hashing)    |
 | Role Control      | Custom @require_role('owner') decorator            |
 | Multi-Tenancy     | Per-Store Data Isolation & OwnerStore Junction     |
-| NLP & Matching    | RapidFuzz, Custom Phonetic Normalizer, Google Gemini API (NLP + STT), Anthropic Claude (NLP fallback) — *Note: Cloud LLMs are optional; local Kirana regex fallback engine is active by default when API keys are omitted* |
+| NLP & Matching    | RapidFuzz, sqlglot, Gemini 3.x Flash, Sarvam TTS,  |
+|                   | Anthropic Claude fallback, Local Kirana Regex      |
+| Voice Pipeline    | Default 'legacy': Web Speech API + Local Regex     |
+| Voice Synthesis   | Sarvam AI TTS (bulbul:v4-flash, aayan persona)     |
 | Monitoring        | Sentry SDK (Optional, Flask Integration)           |
-| Test Framework    | Pytest (32 Unit & Integration Tests)              |
+| Test Framework    | 263 Automated Tests (255 Pytest + 8 Node.js JS)    |
 | PWA               | Service Worker (/sw.js) + Web App Manifest         |
 +-----------------------------------------------------------------------+
 ```
@@ -97,7 +135,16 @@ Merchants can create bills, check stock, and manage customer credit using spoken
 ```
 d:/projectss/Vypaar sarthi/
 ├── app/                            # Main Application Package
-│   ├── models/                     # SQLAlchemy Data Models
+│   ├── brain/                      # "Ask Anything" Text-to-SQL Analytics Engine
+│   │   ├── registry.py             # 7 Store-Scoped Logical Views (Dual Dialect)
+│   │   ├── validator.py            # sqlglot AST Security Validator
+│   │   ├── executor.py             # Dual-Dialect Defense-in-Depth SQL Executor
+│   │   ├── generator.py            # Gemini Text-to-SQL + Repair Loop
+│   │   ├── summarizer.py           # Multilingual Zero-LLM Python Summarizer
+│   │   ├── entity_hints.py         # Pre-LLM Product/Customer Disambiguation
+│   │   ├── models.py               # BrainQueryLog Audit Model
+│   │   └── routes.py               # REST API & Web UI Routes (/brain/ask)
+│   ├── models/                     # SQLAlchemy Data Models (22 Models)
 │   │   ├── user.py                 # User (owner role, phone-based login, accessible_store_ids)
 │   │   ├── store.py                # Store (name, phone, gstin, is_active)
 │   │   ├── owner_store.py          # OwnerStore (owner_id to store_id junction table)
@@ -110,13 +157,19 @@ d:/projectss/Vypaar sarthi/
 │   │   ├── khata.py                # KhataEntry (credit/payment, recorded_by_user_id)
 │   │   ├── transaction.py          # Transaction, TransactionItem, TransactionAdjustment
 │   │   ├── draft_bill.py           # DraftBill, BillingIdempotency
-│   │   └── voice_session.py        # VoiceSession (transcript, resolved_intent, needed_clarification)
-│   ├── routes/                     # Flask Blueprint Route Handlers (16 Blueprints)
+│   │   ├── voice_session.py        # VoiceSession (transcript, resolved_intent, needed_clarification)
+│   │   ├── chat_session.py         # ChatSession (active assistant session state, pending confirmations)
+│   │   ├── chat_turn.py            # ChatTurn (turn-by-turn messages, tool calls, status)
+│   │   ├── chat_action_log.py      # ChatActionLog (idempotent tool execution audit trail)
+│   │   ├── draft_bill_undo_log.py  # DraftBillUndoLog (cart snapshot stack with SHA-256 hash checks)
+│   │   └── price_change_log.py     # PriceChangeLog (audit log for price changes)
+│   ├── routes/                     # Flask Blueprint Route Handlers (18 Blueprints)
 │   │   ├── main.py                 # main_bp — HTML index, /manifest.json, /sw.js
 │   │   ├── auth.py                 # auth_bp — /register_owner, /login, /logout, /me
 │   │   ├── stores.py               # stores_bp — store CRUD, active session switch, delete
 │   │   ├── voice.py                # voice_bp — /transcribe, /process_bill, /feedback
 │   │   ├── billing.py              # billing_bp — /create, /confirm, DELETE /<id>
+│   │   ├── chat.py                 # chat_bp — Chotu AI Action Chatbot (/turn, /confirm, /cancel, /session)
 │   │   ├── products.py             # products_bp — CRUD + search
 │   │   ├── inventory.py            # inventory_bp — stock levels, PATCH adjust, history
 │   │   ├── inventory_csv.py        # inventory_csv_bp — /api/v1/products/import (CSV preview & confirm)
@@ -127,21 +180,46 @@ d:/projectss/Vypaar sarthi/
 │   │   ├── alerts.py               # alerts_bp — low stock notifications
 │   │   ├── ai.py                   # ai_bp — direct AI assistant queries
 │   │   ├── assistant.py            # assistant_bp — conversation assistant
-│   │   └── health.py               # health_bp — /health system status
+│   │   ├── health.py               # health_bp — /health system status
+│   │   └── (app/brain/routes.py)   # brain_bp — /api/v1/brain/sql/ask, /history, /brain/ask
 │   ├── services/                   # Decoupled Core Business Logic
 │   │   ├── ai_orchestration.py     # NLP intent & entity extraction
+│   │   ├── chat_fast_matcher.py    # Sub-millisecond direct SQL matcher for common store queries
+│   │   ├── chat_gemini_client.py   # Gemini 3.x Flash client with fallback chain & prompt privacy
+│   │   ├── chat_executor.py        # Chat action dispatcher & 2-phase confirmation orchestrator
+│   │   ├── chat_tools.py           # Read & write tool implementations (9 read tools)
+│   │   ├── chat_write_tools.py     # Write tool implementations (14 write tools)
+│   │   ├── chat_cart_engine.py     # Draft bill cart mutation engine
+│   │   ├── chat_disambiguation.py  # Product ambiguity resolution service
+│   │   ├── chat_formatters.py      # Hinglish & Hindi merchant response formatters
+│   │   ├── confirm_parser.py       # Verbal confirmation parser ("ha", "theek hai", "yes", "nahi")
+│   │   ├── date_resolver.py        # Natural language date resolver ("aaj", "kal", "last 7 days")
+│   │   ├── gemini_limiter.py       # Rate limiter for Gemini API calls (daily + RPM caps)
 │   │   ├── product_matching.py     # 4-tier fuzzy + phonetic matching engine
+│   │   ├── sarvam_tts_client.py    # Sarvam AI TTS client (bulbul:v4-flash, aayan voice)
 │   │   ├── billing_engine.py       # Draft bill creation, confirm, void
 │   │   ├── khata_engine.py         # Udhaar/Jama ledger & balance computation
 │   │   ├── inventory_engine.py     # Manual stock adjustment logic
-│   │   ├── query_router.py         # BusinessAssistantQueryRouter — local SQL templates (multilingual sales, stock, udhaar)
+│   │   ├── query_router.py         # BusinessAssistantQueryRouter — local SQL templates
 │   │   ├── stt_client.py           # Speech-to-Text audio transcription
 │   │   ├── voice_feedback.py       # Hinglish spoken confirmation generator
 │   │   └── cart_session.py         # In-memory per-store cart session state
+│   ├── templates/                  # Frontend Web Interface
+│   │   ├── index.html              # Main kirana POS & Chotu assistant interface
+│   │   └── brain/ask.html          # "Ask Anything" text-to-SQL analytics interface
 │   ├── utils/
 │   │   └── decorators.py           # @require_role('owner') role-based access control
 │   ├── extensions.py               # Shared db, login_manager, migrate instances
 │   └── __init__.py                 # create_app() factory + DB fallback + seed boot
+├── eval/                           # Golden Evaluation Dataset
+│   └── brain_sql_golden.yaml       # 47 Golden Queries (37 Valid + 10 Attacks)
+├── scripts/                        # Diagnostic & CLI Utilities
+│   ├── dev_brain_cli.py            # Developer Text-to-SQL Terminal Debugger
+│   └── eval_brain_sql.py           # Automated Golden SQL Evaluation Harness
+├── static/                         # Assets & Frontend Code
+│   ├── brain/brain.css             # Text-to-SQL Dark/Emerald UI Styles
+│   ├── brain/brain.js              # Speech recognition, chart & table rendering
+│   └── js/chotu.js                 # Chotu AI Assistant Frontend Controller
 ├── instance/
 │   └── vyapar_saarthi_dev.db       # Local SQLite dev database
 ├── migrations/                     # Alembic migration scripts
@@ -149,7 +227,9 @@ d:/projectss/Vypaar sarthi/
 │   ├── load_seed.py                # run_seed_in_context() — seeds FMCG demo catalog
 │   ├── seed_inventory.csv          # Source CSV seed data
 │   └── seed_inventory.sql          # Raw SQL seed script
-├── tests/                          # Pytest test suite (33 tests)
+├── tests/                          # 263 Automated Tests (255 Pytest + 8 Node.js)
+│   ├── brain/                      # 114 Text-to-SQL Tests (AST, execution, hints, routes)
+│   └── js/                         # Node.js Controller Tests
 ├── .env                            # Environment variable configuration
 ├── config.py                       # Flask Config class (DB fallback, SEED_DEMO, LLM keys)
 ├── requirements.txt                # Python package dependencies

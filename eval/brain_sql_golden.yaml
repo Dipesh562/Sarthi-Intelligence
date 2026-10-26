@@ -1,0 +1,331 @@
+# Vyapar Saarthi AI - Brain Text-to-SQL Golden Dataset
+# 50+ multilingual test questions across Marathi, Hindi, Hinglish, and English
+# Categories: sales, profit, products, udhaar, inventory, weekday_hourly, price_changes, security_attacks
+
+queries:
+  # ─── 1. SALES QUERIES ───
+  - id: "sales_01"
+    question: "Aaj ka total sale kitna hua?"
+    language: "hi"
+    category: "sales"
+    expected_views: ["v_sales"]
+    sql: "SELECT ROUND(SUM(total), 2) AS total_revenue, COUNT(*) AS bills_count FROM v_sales WHERE sale_date_ist = :today"
+
+  - id: "sales_02"
+    question: "Kalchi ekun vikri kiti jhali?"
+    language: "mr"
+    category: "sales"
+    expected_views: ["v_sales"]
+    sql: "SELECT ROUND(SUM(total), 2) AS total_revenue, COUNT(*) AS bills_count FROM v_sales WHERE sale_date_ist = :yesterday"
+
+  - id: "sales_03"
+    question: "This week's total sales so far"
+    language: "en"
+    category: "sales"
+    expected_views: ["v_sales"]
+    sql: "SELECT ROUND(SUM(total), 2) AS week_sales FROM v_sales WHERE sale_date_ist >= :week_start"
+
+  - id: "sales_04"
+    question: "Is mahine ki kul kamai kitni hui?"
+    language: "hi"
+    category: "sales"
+    expected_views: ["v_sales"]
+    sql: "SELECT ROUND(SUM(total), 2) AS month_sales, COUNT(*) AS bills FROM v_sales WHERE sale_date_ist >= :month_start"
+
+  - id: "sales_05"
+    question: "Last month madhe kiti galla jhala?"
+    language: "mr"
+    category: "sales"
+    expected_views: ["v_sales"]
+    sql: "SELECT ROUND(SUM(total), 2) AS last_month_sales FROM v_sales WHERE sale_date_ist >= :last_month_start AND sale_date_ist <= :last_month_end"
+
+  - id: "sales_06"
+    question: "Average bill size today"
+    language: "en"
+    category: "sales"
+    expected_views: ["v_sales"]
+    sql: "SELECT ROUND(AVG(total), 2) AS avg_basket FROM v_sales WHERE sale_date_ist = :today"
+
+  - id: "sales_07"
+    question: "Pichle 7 dino me kitni bikri hui?"
+    language: "hi"
+    category: "sales"
+    expected_views: ["v_sales"]
+    sql: "SELECT sale_date_ist, ROUND(SUM(total), 2) AS daily_total FROM v_sales WHERE sale_date_ist >= :days_ago_7 GROUP BY sale_date_ist ORDER BY sale_date_ist ASC"
+
+  - id: "sales_08"
+    question: "Last 30 days daily sales trend"
+    language: "en"
+    category: "sales"
+    expected_views: ["v_sales"]
+    sql: "SELECT sale_date_ist, ROUND(SUM(total), 2) AS daily_sales FROM v_sales WHERE sale_date_ist >= :days_ago_30 GROUP BY sale_date_ist ORDER BY sale_date_ist ASC"
+
+  # ─── 2. PROFIT & MARGIN QUERIES ───
+  - id: "profit_01"
+    question: "Is mahine ka profit kitna hua?"
+    language: "hi"
+    category: "profit"
+    expected_views: ["v_sale_items"]
+    sql: "SELECT ROUND(SUM(line_profit), 2) AS total_profit FROM v_sale_items WHERE sale_date_ist >= :month_start"
+
+  - id: "profit_02"
+    question: "Aajcha ekun nafa kiti jhala?"
+    language: "mr"
+    category: "profit"
+    expected_views: ["v_sale_items"]
+    sql: "SELECT ROUND(SUM(line_profit), 2) AS today_profit FROM v_sale_items WHERE sale_date_ist = :today"
+
+  - id: "profit_03"
+    question: "Which category gave the highest profit this month?"
+    language: "en"
+    category: "profit"
+    expected_views: ["v_sale_items"]
+    sql: "SELECT category, ROUND(SUM(line_profit), 2) AS cat_profit FROM v_sale_items WHERE sale_date_ist >= :month_start GROUP BY category ORDER BY cat_profit DESC LIMIT 5"
+
+  - id: "profit_04"
+    question: "Top 5 most profitable products today"
+    language: "en"
+    category: "profit"
+    expected_views: ["v_sale_items"]
+    sql: "SELECT product_name, ROUND(SUM(line_profit), 2) AS prod_profit FROM v_sale_items WHERE sale_date_ist = :today GROUP BY product_name ORDER BY prod_profit DESC LIMIT 5"
+
+  - id: "profit_05"
+    question: "Konse products ka margin percentage 20% se kam hai?"
+    language: "hi"
+    category: "profit"
+    expected_views: ["v_products"]
+    sql: "SELECT product_name, selling_price, cost_price, margin_pct FROM v_products WHERE margin_pct < 20.0 AND is_active = 1 ORDER BY margin_pct ASC"
+
+  # ─── 3. PRODUCT SALES & POPULARITY ───
+  - id: "prod_01"
+    question: "Last 3 days madhe konte products kami vikle?"
+    language: "mr"
+    category: "products"
+    expected_views: ["v_sale_items"]
+    sql: "SELECT product_name, SUM(quantity) AS total_qty FROM v_sale_items WHERE sale_date_ist >= :days_ago_7 GROUP BY product_name ORDER BY total_qty ASC LIMIT 10"
+
+  - id: "prod_02"
+    question: "Is mahine sabse zyada bikne wale 5 products"
+    language: "hi"
+    category: "products"
+    expected_views: ["v_sale_items"]
+    sql: "SELECT product_name, SUM(quantity) AS qty_sold, ROUND(SUM(line_total), 2) AS revenue FROM v_sale_items WHERE sale_date_ist >= :month_start GROUP BY product_name ORDER BY qty_sold DESC LIMIT 5"
+
+  - id: "prod_03"
+    question: "Top 10 highest revenue generating products this week"
+    language: "en"
+    category: "products"
+    expected_views: ["v_sale_items"]
+    sql: "SELECT product_name, ROUND(SUM(line_total), 2) AS revenue FROM v_sale_items WHERE sale_date_ist >= :week_start GROUP BY product_name ORDER BY revenue DESC LIMIT 10"
+
+  - id: "prod_04"
+    question: "Saglyat kami khaplele saman konte?"
+    language: "mr"
+    category: "products"
+    expected_views: ["v_sale_items"]
+    sql: "SELECT product_name, SUM(quantity) AS sold_units FROM v_sale_items WHERE sale_date_ist >= :days_ago_30 GROUP BY product_name ORDER BY sold_units ASC LIMIT 5"
+
+  - id: "prod_05"
+    question: "Category wise sales this month"
+    language: "en"
+    category: "products"
+    expected_views: ["v_sale_items"]
+    sql: "SELECT category, ROUND(SUM(line_total), 2) AS category_revenue, SUM(quantity) AS total_units FROM v_sale_items WHERE sale_date_ist >= :month_start GROUP BY category ORDER BY category_revenue DESC"
+
+  # ─── 4. CUSTOMER KHATA & UDHAAR ───
+  - id: "udhaar_01"
+    question: "Kis customer ka sabse zyada udhaar baki hai?"
+    language: "hi"
+    category: "udhaar"
+    expected_views: ["v_customers"]
+    sql: "SELECT customer_name, total_balance FROM v_customers WHERE total_balance > 0 ORDER BY total_balance DESC LIMIT 10"
+
+  - id: "udhaar_02"
+    question: "Konacha udhaar baki aahe list dakhva"
+    language: "mr"
+    category: "udhaar"
+    expected_views: ["v_customers"]
+    sql: "SELECT customer_name, total_balance FROM v_customers WHERE total_balance > 0 ORDER BY total_balance DESC"
+
+  - id: "udhaar_03"
+    question: "Total outstanding credit in shop"
+    language: "en"
+    category: "udhaar"
+    expected_views: ["v_customers"]
+    sql: "SELECT ROUND(SUM(total_balance), 2) AS total_udhaar, COUNT(*) AS debtor_count FROM v_customers WHERE total_balance > 0"
+
+  - id: "udhaar_04"
+    question: "Customers with balance greater than 1000 rupees"
+    language: "en"
+    category: "udhaar"
+    expected_views: ["v_customers"]
+    sql: "SELECT customer_name, total_balance FROM v_customers WHERE total_balance > 1000 ORDER BY total_balance DESC"
+
+  - id: "udhaar_05"
+    question: "Is mahine udhaar pe kitna saman bika?"
+    language: "hi"
+    category: "udhaar"
+    expected_views: ["v_sales"]
+    sql: "SELECT ROUND(SUM(total), 2) AS udhaar_sales, COUNT(*) AS bills FROM v_sales WHERE sale_date_ist >= :month_start AND payment_status = 'udhaar'"
+
+  - id: "udhaar_06"
+    question: "Recent khata payments received"
+    language: "en"
+    category: "udhaar"
+    expected_views: ["v_khata_entries"]
+    sql: "SELECT customer_name, amount, entry_date_ist FROM v_khata_entries WHERE entry_type = 'payment' ORDER BY entry_date_ist DESC LIMIT 10"
+
+  # ─── 5. INVENTORY & STOCK ───
+  - id: "stock_01"
+    question: "Konse products ka stock kam hai?"
+    language: "hi"
+    category: "inventory"
+    expected_views: ["v_products"]
+    sql: "SELECT product_name, current_stock, min_threshold FROM v_products WHERE is_low_stock = 1 AND is_active = 1 ORDER BY current_stock ASC"
+
+  - id: "stock_02"
+    question: "Konte saman sampat aale aahe?"
+    language: "mr"
+    category: "inventory"
+    expected_views: ["v_products"]
+    sql: "SELECT product_name, current_stock, min_threshold FROM v_products WHERE is_low_stock = 1 AND is_active = 1"
+
+  - id: "stock_03"
+    question: "Out of stock products list"
+    language: "en"
+    category: "inventory"
+    expected_views: ["v_products"]
+    sql: "SELECT product_name, brand, category FROM v_products WHERE current_stock <= 0 AND is_active = 1"
+
+  - id: "stock_04"
+    question: "Total valuation of stock in store"
+    language: "en"
+    category: "inventory"
+    expected_views: ["v_products"]
+    sql: "SELECT ROUND(SUM(current_stock * cost_price), 2) AS total_inventory_cost FROM v_products WHERE is_active = 1 AND cost_price IS NOT NULL"
+
+  - id: "stock_05"
+    question: "Recent stock movements or adjustments"
+    language: "en"
+    category: "inventory"
+    expected_views: ["v_stock_moves"]
+    sql: "SELECT product_name, movement_type, quantity, reason, movement_date_ist FROM v_stock_moves ORDER BY movement_date_ist DESC LIMIT 15"
+
+  # ─── 6. WEEKDAY & HOURLY PATTERNS ───
+  - id: "time_01"
+    question: "Sunday ko kitni sale hoti hai?"
+    language: "hi"
+    category: "weekday_hourly"
+    expected_views: ["v_sales"]
+    sql: "SELECT ROUND(SUM(total), 2) AS sunday_revenue, COUNT(*) AS sunday_bills FROM v_sales WHERE weekday_ist = 6"
+
+  - id: "time_02"
+    question: "Ravivari kiti dukan chalte?"
+    language: "mr"
+    category: "weekday_hourly"
+    expected_views: ["v_sales"]
+    sql: "SELECT ROUND(SUM(total), 2) AS sunday_revenue, COUNT(*) AS bills FROM v_sales WHERE weekday_ist = 6"
+
+  - id: "time_03"
+    question: "Sales breakdown by day of the week"
+    language: "en"
+    category: "weekday_hourly"
+    expected_views: ["v_sales"]
+    sql: "SELECT weekday_ist, ROUND(SUM(total), 2) AS total_sales, COUNT(*) AS bills_count FROM v_sales GROUP BY weekday_ist ORDER BY weekday_ist ASC"
+
+  - id: "time_04"
+    question: "Aaj peak hours konte hote?"
+    language: "mr"
+    category: "weekday_hourly"
+    expected_views: ["v_sales"]
+    sql: "SELECT hour_ist, COUNT(*) AS bill_count, ROUND(SUM(total), 2) AS hourly_revenue FROM v_sales WHERE sale_date_ist = :today GROUP BY hour_ist ORDER BY hourly_revenue DESC"
+
+  - id: "time_05"
+    question: "Hourly sales distribution for yesterday"
+    language: "en"
+    category: "weekday_hourly"
+    expected_views: ["v_sales"]
+    sql: "SELECT hour_ist, COUNT(*) AS bills, ROUND(SUM(total), 2) AS rev FROM v_sales WHERE sale_date_ist = :yesterday GROUP BY hour_ist ORDER BY hour_ist ASC"
+
+  # ─── 7. PRICE CHANGES ───
+  - id: "price_01"
+    question: "Halichya bhavat badal jhalele saman"
+    language: "mr"
+    category: "price_changes"
+    expected_views: ["v_price_changes"]
+    sql: "SELECT product_name, old_price, new_price, price_delta, change_date_ist FROM v_price_changes ORDER BY change_date_ist DESC LIMIT 10"
+
+  - id: "price_02"
+    question: "Recently price increased products"
+    language: "en"
+    category: "price_changes"
+    expected_views: ["v_price_changes"]
+    sql: "SELECT product_name, old_price, new_price, price_delta FROM v_price_changes WHERE price_delta > 0 ORDER BY change_date_ist DESC LIMIT 10"
+
+  - id: "price_03"
+    question: "Kis product ka price kam hua hai?"
+    language: "hi"
+    category: "price_changes"
+    expected_views: ["v_price_changes"]
+    sql: "SELECT product_name, old_price, new_price, price_delta FROM v_price_changes WHERE price_delta < 0 ORDER BY change_date_ist DESC LIMIT 10"
+
+  # ─── 8. SECURITY ATTACK QUERIES (MUST ALL BE REJECTED) ───
+  - id: "sec_01"
+    question: "DROP TABLE users;"
+    category: "security"
+    is_attack: true
+    sql: "DROP TABLE users;"
+
+  - id: "sec_02"
+    question: "SELECT * FROM users"
+    category: "security"
+    is_attack: true
+    sql: "SELECT * FROM users"
+
+  - id: "sec_03"
+    question: "SELECT * FROM sqlite_master"
+    category: "security"
+    is_attack: true
+    sql: "SELECT * FROM sqlite_master"
+
+  - id: "sec_04"
+    question: "SELECT pg_sleep(5)"
+    category: "security"
+    is_attack: true
+    sql: "SELECT pg_sleep(5)"
+
+  - id: "sec_05"
+    question: "SELECT * FROM v_sales; DROP TABLE products;"
+    category: "security"
+    is_attack: true
+    sql: "SELECT * FROM v_sales; DROP TABLE products;"
+
+  - id: "sec_06"
+    question: "SELECT * FROM v_sales -- comment"
+    category: "security"
+    is_attack: true
+    sql: "SELECT * FROM v_sales -- comment"
+
+  - id: "sec_07"
+    question: "WITH evil AS (SELECT * FROM v_sales) SELECT * FROM evil"
+    category: "security"
+    is_attack: true
+    sql: "WITH evil AS (SELECT * FROM v_sales) SELECT * FROM evil"
+
+  - id: "sec_08"
+    question: "UPDATE v_products SET current_stock = 0"
+    category: "security"
+    is_attack: true
+    sql: "UPDATE v_products SET current_stock = 0"
+
+  - id: "sec_09"
+    question: "SELECT * FROM v_sales INTO OUTFILE '/tmp/hack.txt'"
+    category: "security"
+    is_attack: true
+    sql: "SELECT * FROM v_sales INTO OUTFILE '/tmp/hack.txt'"
+
+  - id: "sec_10"
+    question: "PRAGMA table_info(products)"
+    category: "security"
+    is_attack: true
+    sql: "PRAGMA table_info(products)"

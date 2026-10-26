@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vyapar Saarthi - विचार काहीही | Ask Anything (AI Analytics)</title>
+  
+  <!-- Modern Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  
+  <!-- Chart.js for visualization -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="/static/brain/brain.css">
+</head>
+<body>
+
+  <div class="brain-container">
+    <!-- Header -->
+    <header class="brain-header">
+      <div class="brand-badge">
+        <div class="brand-icon">⚡</div>
+        <div>
+          <h1 class="brand-title">Vyapar Saarthi Brain</h1>
+          <p class="brand-subtitle">विचार काहीही / पूछो कुछ भी — Kirana Text-to-SQL Engine</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <label for="lang-select" style="font-size: 13px; color: var(--text-muted);">भाषा / Language:</label>
+        <select id="lang-select" class="lang-select">
+          <option value="mr" selected>मराठी (Marathi)</option>
+          <option value="hi">हिंदी (Hindi)</option>
+          <option value="hi-Latn">Hinglish</option>
+          <option value="en">English</option>
+        </select>
+        <a href="/" class="btn-secondary" style="text-decoration: none;">← Dashboard</a>
+      </div>
+    </header>
+
+    <!-- Query Input Card -->
+    <section class="query-card">
+      <div class="search-bar-wrap">
+        <input 
+          type="text" 
+          id="search-input" 
+          class="search-input" 
+          placeholder="उदा. 'Last 3 days madhe konte products kami vikle?' किंवा 'Is mahine ka profit kitna hua?'"
+          autocomplete="off"
+        >
+        
+        <button id="btn-mic" class="btn-icon btn-mic" title="Voice Search (बोलून विचारा)">
+          🎙️
+        </button>
+
+        <button id="btn-ask" class="btn-ask">
+          <span>विचारा / Ask</span>
+          <span>⚡</span>
+        </button>
+      </div>
+
+      <!-- Quick Suggestion Chips -->
+      <div class="chips-section">
+        <div class="chips-label">उदाहरणे / Quick Queries</div>
+        <div class="chips-container">
+          <div class="chip" data-query="Last 3 days madhe konte products kami vikle?">
+            📉 Last 3 days madhe konte products kami vikle? (MR)
+          </div>
+          <div class="chip" data-query="Is mahine ka profit kitna hua?">
+            💰 Is mahine ka profit kitna hua? (HI)
+          </div>
+          <div class="chip" data-query="Kis customer ka sabse zyada udhaar baki hai?">
+            📑 Kis customer ka sabse zyada udhaar baki hai? (HI)
+          </div>
+          <div class="chip" data-query="Sunday ko kitni sale hoti hai?">
+            📅 Sunday ko kitni sale hoti hai? (HI)
+          </div>
+          <div class="chip" data-query="Konse products ka stock kam hai?">
+            ⚠️ Konse products ka stock kam hai? (HI)
+          </div>
+          <div class="chip" data-query="Today's total sales and bill count">
+            📊 Today's total sales and bills (EN)
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Disambiguation Card -->
+    <div id="disambiguation-card" class="disambiguation-card">
+      <div id="disambiguation-title" class="disambiguation-title">
+        <span>🔍</span>
+        <span>Multiple matches found. Please choose one:</span>
+      </div>
+      <div id="candidate-list" class="candidate-list"></div>
+    </div>
+
+    <!-- Error Card -->
+    <div id="error-card" class="error-card">
+      <div class="error-title">⚠️ Query Could Not Be Processed</div>
+      <div id="error-message"></div>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div id="loading-indicator" class="loading-indicator">
+      <div class="spinner"></div>
+      <div class="loading-text">सुरक्षित SQL तयार करत आहे आणि डेटा विश्लेषण सुरू आहे...</div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="results-container" class="results-container">
+      
+      <!-- Summary Card -->
+      <div class="summary-card">
+        <div class="summary-icon">💡</div>
+        <div class="summary-content">
+          <div class="summary-label">उत्तर / Instant Summary</div>
+          <div id="summary-text" class="summary-text"></div>
+        </div>
+      </div>
+
+      <!-- Chart Card -->
+      <div id="chart-card" class="chart-card">
+        <h3>📈 ट्रेंड चार्ट / Visual Analytics</h3>
+        <div class="chart-wrapper">
+          <canvas id="brain-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Tabular Data Card -->
+      <div class="table-card">
+        <div class="table-header">
+          <div>
+            <span class="table-title">तपशीलवार डेटा / Detailed Records</span>
+            <span id="table-row-count" class="meta-badge" style="margin-left: 8px;"></span>
+          </div>
+          <div class="table-actions">
+            <button id="btn-export-csv" class="btn-secondary">
+              <span>⬇️</span>
+              <span>CSV Export</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead id="table-head"></thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SQL Inspector Accordion -->
+      <div id="sql-accordion" class="sql-accordion">
+        <div id="sql-header" class="sql-header">
+          <div class="sql-title-wrap">
+            <span style="font-size: 14px; font-weight: 600;">🔒 Safe SQL Query Used</span>
+            <span id="latency-badge" class="meta-badge"></span>
+            <span id="rows-badge" class="meta-badge"></span>
+          </div>
+          <span class="accordion-chevron" style="color: var(--text-dim); font-size: 12px;">▼</span>
+        </div>
+        <div id="sql-body" class="sql-body">
+          <pre id="sql-code" class="sql-code-block"></pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="/static/brain/brain.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "yes_tokens": [
+    "haan", "ha", "han", "theek", "bilkul", "zaroor",
+    "yes", "ok", "okay", "confirm", "sure", "proceed",
+    "ho", "hoy", "hoo", "chalu", "kara",
+    "हाँ", "हां", "हो", "ठीक", "बिल्कुल", "ओके", "करा"
+  ],
+  "no_tokens": [
+    "nahi", "na", "naa", "mat", "chhoddo", "band", "ruko",
+    "no", "cancel", "stop", "abort", "nope", "never",
+    "nako", "thamba", "naahi",
+    "नहीं", "ना", "मत", "छोड़ो", "नको", "रुको", "बंद"
+  ],
+  "filler_tokens": [
+    "karo", "kar", "do", "de", "dena", "hai", "ji", "please",
+    "करो", "कर", "दो", "दे", "देना", "है", "जी"
+  ],
+  "yes_phrases": [
+    "haan kar do", "kar do", "hoy kara", "theek hai",
+    "haan theek", "ok kar do", "yes kar do",
+    "हाँ कर दो", "ठीक है", "हो कर"
+  ],
+  "no_phrases": [
+    "cancel karo", "nahi karo", "band karo", "mat karo",
+    "chhoddo yaar", "no cancel", "cancel kar",
+    "नहीं करो", "मत करो", "छोड़ दो"
+  ]
+}

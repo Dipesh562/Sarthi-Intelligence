@@ -29,6 +29,10 @@
 20. [PWA Support — Service Worker & Manifest](#20-pwa-support--service-worker--manifest)
 21. [In-Memory Cart Sessions](#21-in-memory-cart-sessions)
 22. [Decimal Arithmetic for Financial Data](#22-decimal-arithmetic-for-financial-data)
+23. [SQL AST Security & Parsing — sqlglot](#23-sql-ast-security--parsing--sqlglot)
+24. [Indian Voice Synthesis — Sarvam AI TTS](#24-indian-voice-synthesis--sarvam-ai-tts)
+25. [Golden Test Specification — PyYAML](#25-golden-test-specification--pyyaml)
+26. [Frontend Analytics & Speech — Chart.js & Web Speech API](#26-frontend-analytics--speech--chartjs--web-speech-api)
 
 ---
 
@@ -57,7 +61,8 @@ app_obj = Flask(__name__)
 auth_bp    = Blueprint('auth', __name__, url_prefix='/api/v1/auth')
 voice_bp   = Blueprint('voice', __name__, url_prefix='/api/v1/voice')
 billing_bp = Blueprint('billing', __name__, url_prefix='/api/v1/billing')
-# ... 16 blueprints total
+chat_bp    = Blueprint('chat', __name__, url_prefix='/api/v1/chat')
+# ... 17 blueprints total
 ```
 
 Every blueprint is registered with the main app:
@@ -83,7 +88,7 @@ SQLAlchemy is an **Object-Relational Mapper (ORM)** for Python. Instead of writi
 - Relationships between tables (e.g., Customer → KhataEntry) are handled as Python object properties.
 
 ### How it's used
-All 16 database tables are defined as Python classes in `app/models/`. Example — the `Product` model:
+All 21 database tables are defined as Python classes in `app/models/`. Example — the `Product` model:
 
 ```python
 class Product(db.Model):
@@ -329,11 +334,11 @@ The LLM returns structured JSON:
 ### The System Prompt
 The LLM is given a precise **system prompt** that defines exactly what JSON schema to output, how to handle Hindi/Marathi quantities (*"do kilo"* → `quantity: 2, unit: "kg"`), and when to set `is_reference: true` for follow-up phrases.
 
-### Gemini models tried (in order)
+### Gemini models tried for Chotu Assistant (in order)
 ```python
-for model_name in ['gemini-3.6-flash', 'gemini-2.5-flash', 'gemini-1.5-flash', 'gemini-flash-latest']:
-    # tries each model, moves to next on failure
+models_chain = ['gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-flash-latest', 'gemini-3.8-flash']
 ```
+*(Note: Google AI Studio retired the `2.5` series for new keys; the system uses active 3.x Flash models for high performance).*
 
 ### Claude model used
 ```python
@@ -342,8 +347,11 @@ model="claude-3-5-sonnet-20241022"
 
 ### Pipeline Modes
 Controlled by `VOICE_PIPELINE_MODE` environment variable:
-- **`ai_first`** (default): Preprocess transcript → try Gemini → try Claude → regex fallback.
-- **`legacy`**: Try regex first → if nothing found, try Gemini → try Claude → regex fallback.
+- **`legacy`** (Default): Pure local regex fallback via browser Web Speech API. Completely offline-capable, instant (<2ms) parsing, zero Gemini API calls for billing.
+- **`ai_first`**: Preprocess transcript → try Gemini → try Claude → regex fallback.
+
+### Fast Local SQL Matcher (`chat_fast_matcher.py`)
+All top reference chips (*Today's sales?*, *Yesterday's sales?*, *Bill count?*, *Top products?*, *Low stock?*, *Customer udhaar?*) execute direct SQLAlchemy SQL queries with sub-millisecond regex short-circuiting, bypassing Gemini entirely. All other custom questions fall through to Gemini.
 
 | Package | Version Required | Provider |
 | :--- | :--- | :--- |
@@ -387,7 +395,32 @@ response = client.models.generate_content(model="gemini-2.0-flash", contents=[au
 
 ---
 
+## 9B. Text-to-Speech (TTS) — Sarvam AI (Bulbul / Aayan Voice)
+
+### What is it?
+**Sarvam AI Text-to-Speech (TTS)** powers Chotu AI's vocal feedback and conversational audio responses using Sarvam's Indic-specialized **Bulbul** model family (`bulbul:v4-flash` / `bulbul:v3`) and the expressive male voice persona **Aayan**.
+
+### Why Sarvam AI for TTS?
+* **Indic Prosody & Code-Mixing**: Natively pronounces Hindi, Marathi, Hinglish, and Indian English words naturally without robotic cadence.
+* **Aayan Voice Persona**: Fast, friendly, and expressive male voice ideal for quick retail merchant interactions (*"Haan sir!"*, *"Stock ya paise ke liye 'Hey Chotu haan' bolo"*).
+* **High-Speed Audio**: Delivers MP3 audio stream over REST API (`https://api.sarvam.ai/text-to-speech`).
+
+### How it's used — [app/services/sarvam_tts_client.py](file:///d:/projectss/Vypaar%20sarthi/app/services/sarvam_tts_client.py)
+* **Endpoint**: `POST /api/v1/voice/tts`
+* **Configuration** (`.env`):
+  ```env
+  SARVAM_API_KEY=your_sarvam_api_key_here
+  SARVAM_TTS_MODEL=bulbul:v4-flash
+  SARVAM_TTS_SPEAKER=aayan
+  SARVAM_TTS_PACE=1.0
+  ```
+* **Performance Optimization**: In-memory LRU audio caching prevents redundant network calls for frequent bot phrases (*"Haan sir!"*, *"Cancel kar diya."*, etc.).
+* **Fail-Safe Fallback**: If `SARVAM_API_KEY` is omitted or API is unavailable, the system automatically falls back to browser-native `window.speechSynthesis`.
+
+---
+
 ## 10. Fuzzy Product Matching — RapidFuzz
+
 
 ### What is it?
 **RapidFuzz** is a fast Python string similarity library. It measures how similar two strings are, returning a score from 0% (completely different) to 100% (identical).
@@ -481,7 +514,8 @@ class Config:
     GEMINI_API_KEY   = os.environ.get('GEMINI_API_KEY')
     ANTHROPIC_API_KEY= os.environ.get('ANTHROPIC_API_KEY')
     TWILIO_ACCOUNT_SID = os.environ.get('TWILIO_ACCOUNT_SID')
-    VOICE_PIPELINE_MODE = os.environ.get('VOICE_PIPELINE_MODE', 'ai_first')
+    VOICE_PIPELINE_MODE = os.environ.get('VOICE_PIPELINE_MODE', 'legacy')
+    GEMINI_CHAT_MODEL = os.environ.get('GEMINI_CHAT_MODEL', 'gemini-3-flash-preview')
 ```
 
 | Package | Version Required |
@@ -624,25 +658,51 @@ gunicorn -w 4 run:app   # 4 worker processes
 
 ### Test Suite Overview
 
+Vyapar Saarthi AI includes a comprehensive test suite of **122 automated tests** (114 Python tests across 24 test files + 8 Node.js tests for frontend controller logic).
+
 ```
 tests/
-├── test_health.py            ← Health check endpoint verification
-├── test_auth.py              ← Registration, login, /me endpoint, role checks
-├── test_billing.py           ← Draft creation, confirm, idempotency, insufficient stock
-├── test_products.py          ← Catalog CRUD, search, barcode lookup
-├── test_sales_queries.py     ← Multilingual business assistant sales queries
-├── test_voice_ai.py          ← NLP intent parsing and entity extraction
-├── test_voice_pipeline.py    ← Full voice billing flow (transcribe → draft)
-├── test_voice_checkpoints.py ← Referential follow-up ("aur do"), clarification flow
-├── test_assistant_alerts.py  ← Low-stock alert triggers
-└── test_seed_verification.py ← Seed catalog integrity verification
+├── test_health.py               ← Health check endpoint verification
+├── test_auth.py                 ← Registration, login, /me endpoint, role checks
+├── test_billing.py              ← Draft creation, confirm, idempotency, insufficient stock
+├── test_products.py             ← Catalog CRUD, search, barcode lookup
+├── test_sales_queries.py        ← Multilingual business assistant sales queries
+├── test_voice_ai.py             ← NLP intent parsing and entity extraction
+├── test_voice_pipeline.py       ← Full voice billing flow (transcribe → draft)
+├── test_voice_checkpoints.py    ← Referential follow-up ("aur do"), clarification flow
+├── test_assistant_alerts.py     ← Low-stock alert triggers
+├── test_seed_verification.py    ← Seed catalog integrity verification
+├── test_chat_routes.py          ← Action chatbot HTTP endpoints (/turn, /confirm, /cancel, /session)
+├── test_chat_session_model.py   ← ChatSession & ChatTurn model persistence & relationships
+├── test_read_tools.py           ← 9 read-only SQL queries (stock, sales, udhaar, profit)
+├── test_write_tools_confirm.py  ← 14 write actions, 2-phase proposal confirmation & idempotency
+├── test_confirm_grammar.py      ← Regex & verbal confirmation parsing ("ha", "yes", "theek hai")
+├── test_disambiguation.py       ← Multiple matching product resolution
+├── test_tool_definitions.py     ← Strict Gemini JSON tool schemas
+├── test_cart_tools.py           ← Draft bill cart mutations via chat
+├── test_undo_engine.py          ← Multi-turn cart undo stack with SHA-256 hash checks
+├── test_action_e2e.py           ← End-to-end conversation flows with tool execution
+├── test_multi_action.py         ← Compound tool execution in a single turn
+├── test_fast_matcher.py         ← Sub-millisecond direct SQL intent short-circuiting
+├── test_stuck_recovery.py       ← Stale pending confirmation expiration & recovery
+├── test_role_enforcement.py     ← Owner vs helper access enforcement on tools
+├── test_gemini_client.py        ← Gemini 3.x client execution, fallback chain, mock resilience
+├── test_wake_phrase.py          ← Wake phrase ("Chotu", "Hey Chotu") detection
+├── test_stt_fix.py              ← Audio transcription error handling & edge cases
+└── js/
+    └── test_chotu_controller.test.js ← 8 Node.js tests for frontend ChotuController state machine
 ```
 
 ### How to run
 ```powershell
-.\venv\Scripts\pytest          # run all 33 tests
-.\venv\Scripts\pytest -v       # verbose output (shows each test name)
-.\venv\Scripts\pytest tests/test_sales_queries.py   # run a single file
+# Run all 114 Python backend tests
+.\venv\Scripts\pytest -v
+
+# Run JavaScript frontend controller tests
+node --test tests/js/test_chotu_controller.test.js
+
+# Run a single test file
+.\venv\Scripts\pytest tests/test_chat_routes.py
 ```
 
 The test configuration uses `create_app({'TESTING': True, ...})` to:
@@ -737,6 +797,113 @@ All database `price`, `total`, `amount` columns are defined as `Numeric(10, 2)` 
 
 ---
 
+## 23. SQL AST Security & Parsing — sqlglot
+
+### What is it?
+`sqlglot` is a no-dependency, comprehensive SQL parser, transpiler, optimizer, and Abstract Syntax Tree (AST) analyzer.
+
+### Why sqlglot?
+- Regular expressions (regex) are notoriously fragile and easily bypassed for validating SQL security (e.g. nested comments, encoded characters, obfuscated union injections).
+- `sqlglot` parses queries into a strict AST tree where every statement, table identifier, CTE, function call, and join can be programmatically walked and validated.
+- Deny-by-default architecture: if an AST node is not in the explicit whitelist, the query is rejected before touching the database.
+
+### How it's used in the Brain Engine
+Implemented in [app/brain/validator.py](file:///d:/projectss/Vypaar%20sarthi/app/brain/validator.py):
+```python
+import sqlglot
+from sqlglot import exp
+
+# Parse into AST
+statements = sqlglot.parse(user_sql)
+
+# 1. Deny non-SELECT statements
+for stmt in statements:
+    if not isinstance(stmt, (exp.Select, exp.Union)):
+        raise ValidationError("Only SELECT and UNION statements allowed.")
+
+# 2. Deny user CTEs & Window functions
+if stmt.find(exp.With) or stmt.find(exp.Window):
+    raise ValidationError("User CTEs and window functions are prohibited.")
+
+# 3. Whitelist tables to 7 logical views
+ALLOWED_LOGICAL_VIEWS = {'v_sales', 'v_sale_items', 'v_products', 'v_stock_moves', 'v_customers', 'v_khata_entries', 'v_price_changes'}
+for table in stmt.find_all(exp.Table):
+    if table.name.lower() not in ALLOWED_LOGICAL_VIEWS:
+        raise ValidationError(f"Table '{table.name}' is not permitted.")
+```
+
+| Package | Version Required |
+| :--- | :--- |
+| `sqlglot` | >= 25.0.0 |
+
+---
+
+## 24. Indian Voice Synthesis — Sarvam AI TTS
+
+### What is it?
+Sarvam AI's Text-to-Speech (TTS) REST API (`bulbul:v4-flash`), optimized specifically for Indian languages, accents, and mixed Hinglish phrasing.
+
+### Why Sarvam AI?
+- Browser default TTS engines (like Android SpeechSynthesis or Windows SAPI) sound unnatural and struggle heavily with Indian kirana terms (*"udhaar"*, *"rupaye"*, *"atta"*, *"namak"*).
+- Sarvam AI's `aayan` speaker persona provides clear, native-sounding Indian English and Hindi audio.
+- Fast audio generation with base64 MP3 payload returned directly to the frontend.
+
+### How it's used
+Implemented in [app/services/sarvam_tts_client.py](file:///d:/projectss/Vypaar%20sarthi/app/services/sarvam_tts_client.py):
+- Client normalizes language codes (`hi-IN`, `mr-IN`, `en-IN` $\rightarrow$ Sarvam format).
+- In-memory LRU cache stores generated audio buffers to avoid duplicate API calls for identical phrases.
+- Returns playable base64 MP3 data URL: `data:audio/mp3;base64,...`.
+- **Dynamic Voice Pace (`pace`)**:
+  - Configurable default speed (`SARVAM_TTS_PACE=1.0`).
+  - **1.25x Accelerated Pace**: Pre-checkout bill read-back modal (`showReadbackConfirmationModal`), product clarification prompts (`showClarificationItem` and assistant `needs_clarification`), and mixed confirmation prompts ("Haan ya Nahi?") execute at `pace = 1.25` for rapid counter throughput.
+- **Graceful Dual-Tier Fallback**: If `SARVAM_API_KEY` is missing, network fails, or audio autoplay is restricted, `speakTextNative()` takes over, scaling `utterance.rate = Math.min(Math.max(0.5, 0.95 * safePace), 2.0)` (~1.19x rate for 1.25 pace).
+
+---
+
+## 25. Golden Test Specification — PyYAML
+
+### What is it?
+PyYAML is the standard Python YAML parser and emitter.
+
+### Why PyYAML?
+- Used to define test suites and evaluation benchmarks in readable, structured YAML format.
+- Powers the 47-query Golden Benchmark (`eval/brain_sql_golden.yaml`) spanning sales, profits, udhaar, inventory, time distributions, and 10 malicious SQL injection attack vectors.
+
+### How it's used
+In [scripts/eval_brain_sql.py](file:///d:/projectss/Vypaar%20sarthi/scripts/eval_brain_sql.py):
+```python
+import yaml
+
+with open('eval/brain_sql_golden.yaml', 'r', encoding='utf-8') as f:
+    benchmark_data = yaml.safe_load(f)
+
+for case in benchmark_data['test_cases']:
+    # Run AST validation, execution, and summarization benchmarks
+    ...
+```
+
+| Package | Version Required |
+| :--- | :--- |
+| `pyyaml` | >= 6.0.0 |
+
+---
+
+## 26. Frontend Analytics & Speech — Chart.js & Web Speech API
+
+### Chart.js (v4.4.1)
+- **What it is**: Lightweight, responsive HTML5 canvas charting library.
+- **How it's used**: Dynamically visualizes query results on the `/brain/ask` dashboard.
+- **Automatic chart type detection**:
+  - Time series data (date + number) $\rightarrow$ Smooth line chart with emerald gradient fills.
+  - Categorical rankings (text + number) $\rightarrow$ Emerald bar chart with hover tooltips.
+
+### Web Speech API (`webkitSpeechRecognition`)
+- **What it is**: Built-in browser API for real-time speech recognition.
+- **How it's used**: Powers the microphone buttons on both the main POS dashboard and the `/brain/ask` analytics console.
+- **Privacy by Architecture**: Audio is captured and processed on-device; zero raw audio buffers are stored on the server.
+
+---
+
 ## Full Dependency Summary
 
 ```
@@ -751,19 +918,21 @@ psycopg2-binary>=2.9.0    PostgreSQL database driver
 python-dotenv>=1.0.0      .env file loader
 rapidfuzz>=3.6.0          Fast fuzzy string matching
 anthropic>=0.18.0         Anthropic Claude API client
-google-genai>=0.1.0       Google Gemini API client (STT + NLP)
-requests>=2.31.0          HTTP client for external APIs
+google-genai>=0.1.0       Google Gemini API client (STT, NLP, Text-to-SQL)
+requests>=2.31.0          HTTP client for external APIs (Sarvam TTS)
 twilio>=8.0.0             SMS/WhatsApp receipt delivery
 sentry-sdk[flask]>=1.40.0 Production error monitoring
 gunicorn>=21.2.0          Production WSGI server
 unidecode>=1.3.0          Unicode → ASCII transliteration
 pytest>=8.0.0             Automated testing framework
+sqlglot>=25.0.0           SQL AST parser & security validator
+pyyaml>=6.0.0             YAML golden dataset parser
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Built-in (no install needed):
   decimal    Precise financial arithmetic
   uuid       Unique draft_bill_id / session_id generation
   json       JSON serialization for line_items_json
   re         Regex for transcript normalization
-  time       Cart session 15-min inactivity timeout
+  time       Cart session & rate limiter time windows
   functools  @wraps in custom decorators
 ```

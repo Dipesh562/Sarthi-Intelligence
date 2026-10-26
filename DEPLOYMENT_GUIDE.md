@@ -63,9 +63,23 @@ In Render Dashboard, scroll down to the **Environment Variables** section and ad
 | **`FLASK_ENV`** | `production` | Production mode |
 | **`SECRET_KEY`** | `generate-a-random-secure-string-here` | Session cookie encryption |
 | **`DATABASE_URL`** | `postgresql://postgres:pass@db.ref.supabase.co:5432/postgres` | Your Supabase connection URI |
-| **`GEMINI_API_KEY`** | `YOUR_GEMINI_API_KEY` | Google Gemini AI Key |
+| **`GEMINI_API_KEY`** | `YOUR_GEMINI_API_KEY` | Google Gemini AI Key (for Chotu AI assistant) |
+| **`GEMINI_CHAT_MODEL`** | `gemini-3-flash-preview` | Primary Gemini model (falls back to `gemini-3.1-flash-lite`) |
+| **`GEMINI_DAILY_LIMIT`** | `1500` | Max Gemini requests per 24h per store |
+| **`GEMINI_RPM_LIMIT`** | `15` | Max Gemini requests per minute |
 | **`SEED_DEMO`** | `true` | Auto-seeds initial demo items on first deployment |
-| **`VOICE_PIPELINE_MODE`** | `ai_first` | Voice parsing strategy |
+| **`VOICE_PIPELINE_MODE`** | `legacy` | Default `legacy` (browser Web Speech + local regex; zero audio sent to server) |
+| **`SARVAM_API_KEY`** | `YOUR_SARVAM_KEY` | Sarvam AI API subscription key for realistic Indian voice TTS |
+| **`SARVAM_TTS_PACE`** | `1.0` | Default voice speed multiplier (bill read-back & clarifications automatically boost to `1.25`) |
+| **`BRAIN_ENABLED`** | `true` | Enables "Ask Anything" Text-to-SQL Analytics engine (`/brain/ask`) |
+| **`BRAIN_GEMINI_MODEL`** | `gemini-3-flash-preview` | Gemini model for Text-to-SQL generation |
+| **`BRAIN_SQL_TIMEOUT_MS`**| `3000` | Hard timeout cap for analytical SQL queries |
+
+> [!TIP]
+> **Zero Cloud Dependency for Core POS**:
+> - **Voice Billing**: Operates on `VOICE_PIPELINE_MODE=legacy` — speech recognition runs inside the merchant's browser and parses locally.
+> - **Store Reference Chips**: Clicking suggestion chips in Chotu Assistant (*Today's sales*, *Low stock*, *Udhaar*, etc.) queries Supabase directly via SQLAlchemy in <5ms with zero Gemini tokens consumed.
+> - **Text-to-SQL Read Safety**: On Supabase PostgreSQL, the Brain executor automatically runs queries inside `SET TRANSACTION READ ONLY;`, guaranteeing that no write statements can affect production data.
 
 ---
 
@@ -74,7 +88,15 @@ In Render Dashboard, scroll down to the **Environment Variables** section and ad
 1. Click **Create Web Service**.
 2. Render will automatically build the dependencies from `requirements.txt` and start the server using Gunicorn.
 3. Once the build log displays `Your service is live 🎉`, click your generated URL (e.g., `https://vyapar-saarthi-ai.onrender.com`).
-4. Test **Voice Billing**, **Product Management**, and **Multi-Store Outlets** live online!
+4. Run database migrations if migrating existing schemas:
+   ```bash
+   flask db upgrade
+   ```
+5. Test:
+   - **Voice Billing**: Add items to cart via speech.
+   - **Chotu AI Action Chatbot**: Instant SQL chips & conversational store management.
+   - **Ask Anything Text-to-SQL**: Navigate to `/brain/ask` and run analytical queries in Hindi/Marathi/English.
+   - **Multi-Store Outlets**: Create and switch outlets live online.
 
 ---
 

@@ -9,9 +9,11 @@ from app.services.product_matching import ProductMatchingEngine
 from app.services.billing_engine import BillingEngine
 from app.services.voice_feedback import VoiceFeedbackService
 from app.services.cart_session import MerchantCartSession
+from app.services.sarvam_tts_client import SarvamTTSClient
 from app.utils.decorators import get_active_store_id
 
 voice_bp = Blueprint('voice', __name__, url_prefix='/api/v1/voice')
+
 
 @voice_bp.route('/transcribe', methods=['POST'])
 @login_required
@@ -260,4 +262,33 @@ def voice_feedback():
         "message": f"Learned synonym '{spoken_text}' -> Product ID {product_id}",
         "evidence_count": synonym.evidence_count if synonym else 1
     }), 200
+
+@voice_bp.route('/tts', methods=['POST'])
+@login_required
+def text_to_speech():
+    """
+    POST /api/v1/voice/tts
+    Synthesizes speech using Sarvam AI API (Aayan voice persona for Chotu AI).
+    Accepts: { text: str, language_code?: str, speaker?: str, model?: str, pace?: float }
+    Returns: JSON with { status, audio_base64, mime_type, speaker, model, cached }
+    """
+    data = request.get_json() or {}
+    text = (data.get('text') or '').strip()
+    if not text:
+        return jsonify({"status": "error", "message": "Text is required", "audio_base64": None}), 400
+
+    language_code = data.get('language_code') or 'hi-IN'
+    speaker = data.get('speaker')
+    model = data.get('model')
+    pace = data.get('pace')
+
+    result = SarvamTTSClient.synthesize_speech(
+        text=text,
+        language_code=language_code,
+        speaker=speaker,
+        model=model,
+        pace=pace
+    )
+    return jsonify(result), 200
+
 

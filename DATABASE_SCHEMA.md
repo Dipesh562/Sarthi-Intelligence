@@ -1,6 +1,6 @@
 # DATABASE_SCHEMA.md — Database Models & Schema Specification
 
-> **Current Working Condition**: Fully maps all 16 SQLAlchemy models defined in `app/models/`.
+> **Current Working Condition**: Fully maps all 22 SQLAlchemy models defined in `app/models/` and `app/brain/models.py`, along with 7 store-scoped logical views in `app/brain/registry.py`.
 
 ---
 
@@ -89,7 +89,7 @@
 
 ---
 
-## 2. Comprehensive Table Specifications (All 16 Models)
+## 2. Comprehensive Table Specifications (All 22 Models)
 
 ### 1. `users` ([app/models/user.py](file:///d:/projectss/Vypaar%20sarthi/app/models/user.py))
 Store merchant and helper accounts. Authentication uses phone numbers.
@@ -363,3 +363,147 @@ Audio transcription and NLP intent audit logs.
 | `needed_clarification` | Boolean | Not Null | True if product match was ambiguous |
 | `linked_txn_id` | BigInteger | **FK** → `transactions.txn_id`, Nullable | Final invoice link |
 | `created_at` | DateTime | Not Null | UTC Now |
+
+---
+
+### 17. `chat_sessions` ([app/models/chat_session.py](file:///d:/projectss/Vypaar%20sarthi/app/models/chat_session.py))
+Stores multi-turn conversational session state, pending confirmation cards, and active cart context for Chotu Assistant.
+
+| Column | Type | Constraints | Notes |
+| :--- | :--- | :--- | :--- |
+| `session_id` | String(64) | **PK** | UUID string identifier |
+| `store_id` | BigInteger | **FK** → `stores.store_id`, Not Null | |
+| `user_id` | BigInteger | **FK** → `users.user_id`, Not Null | |
+| `language` | String(10) | Not Null, Default `'hi'` | Active language preference |
+| `state` | String(20) | Not Null, Check Constraint | `'idle'`, `'awaiting_confirm'`, `'awaiting_clarification'`, `'executing'` |
+| `pending_id` | String(64) | Nullable, Unique | Active proposal identifier |
+| `pending_tool` | String(50) | Nullable | Tool name awaiting confirmation |
+| `pending_params` | Text | Nullable | Serialized JSON parameters |
+| `pending_reply` | Text | Nullable | Assistant reply prompt text |
+| `pending_expires_at` | DateTime | Nullable | 10-second expiration window |
+| `active_draft_bill_id` | String(64) | Nullable | Active draft bill link |
+| `last_referenced_customer_id` | Integer | Nullable | Pronoun resolution target |
+| `last_referenced_product_id` | Integer | Nullable | Pronoun resolution target |
+| `history_json` | Text | Not Null, Default `'[]'` | Serialized turn history |
+| `created_at` | DateTime | Not Null | UTC Now |
+| `updated_at` | DateTime | Not Null | UTC Now on update |
+
+---
+
+### 18. `chat_turns` ([app/models/chat_turn.py](file:///d:/projectss/Vypaar%20sarthi/app/models/chat_turn.py))
+Individual conversational turns recording merchant message, bot reply, source, status, and executed function calls.
+
+| Column | Type | Constraints | Notes |
+| :--- | :--- | :--- | :--- |
+| `turn_id` | String(64) | **PK** | UUID turn identifier |
+| `session_id` | String(64) | **FK** → `chat_sessions.session_id` (CASCADE), Not Null | |
+| `user_message` | Text | Not Null | User text or voice transcript |
+| `bot_reply` | Text | Not Null | Assistant generated reply |
+| `source` | String(20) | Not Null, Check Constraint | `'text'`, `'voice'`, `'chotu_wake'`, `'api'`, `'button'` |
+| `turn_status` | String(20) | Not Null, Check Constraint | `'ok'`, `'proposed'`, `'executed'`, `'cancelled'`, `'failed'`, `'degraded'` |
+| `tool_calls_json` | Text | Nullable | Serialized tool invocations |
+| `created_at` | DateTime | Not Null | UTC Now |
+
+---
+
+### 19. `chat_action_log` ([app/models/chat_action_log.py](file:///d:/projectss/Vypaar%20sarthi/app/models/chat_action_log.py))
+Idempotent audit execution log for all business tool actions triggered through Chotu Assistant.
+
+| Column | Type | Constraints | Notes |
+| :--- | :--- | :--- | :--- |
+| `log_id` | BigInteger | **PK**, AutoIncrement | |
+| `action_key` | String(128) | Unique, Not Null | Idempotency key (`turn_id:tool:index`) |
+| `turn_id` | String(64) | Not Null, Indexed | Associated chat turn ID |
+| `session_id` | String(64) | **FK** → `chat_sessions.session_id` (CASCADE), Not Null | |
+| `store_id` | BigInteger | **FK** → `stores.store_id`, Not Null | |
+| `tool_name` | String(50) | Not Null | Executed tool name |
+| `params_json` | Text | Nullable | Input parameters |
+| `result_json` | Text | Nullable | Output result payload |
+| `status` | String(10) | Not Null, Check Constraint | `'started'`, `'success'`, `'failed'` |
+| `created_at` | DateTime | Not Null | UTC Now |
+| `updated_at` | DateTime | Not Null | UTC Now on update |
+
+---
+
+### 20. `draft_bill_undo_log` ([app/models/draft_bill_undo_log.py](file:///d:/projectss/Vypaar%20sarthi/app/models/draft_bill_undo_log.py))
+Snapshot stack for draft bill edits enabling multi-turn cart undo operations with SHA-256 tamper verification.
+
+| Column | Type | Constraints | Notes |
+| :--- | :--- | :--- | :--- |
+| `log_id` | BigInteger | **PK**, AutoIncrement | |
+| `turn_id` | String(64) | Not Null, Indexed | Turn that triggered the modification |
+| `draft_bill_id` | String(64) | **FK** → `draft_bills.draft_bill_id` (CASCADE), Not Null | |
+| `store_id` | BigInteger | **FK** → `stores.store_id`, Not Null | |
+| `action_label` | String(100) | Not Null | E.g. `"add:2.0:packet:Maggi"` |
+| `line_items_json` | Text | Not Null | Snapshot of items after the action |
+| `after_hash` | String(64) | Not Null | SHA-256 integrity hash of `line_items_json` |
+| `created_at` | DateTime | Not Null | UTC Now |
+
+---
+
+### 21. `price_change_log` ([app/models/price_change_log.py](file:///d:/projectss/Vypaar%20sarthi/app/models/price_change_log.py))
+Audit history of all product price updates executed through the assistant or catalog tools.
+
+| Column | Type | Constraints | Notes |
+| :--- | :--- | :--- | :--- |
+| `id` | BigInteger | **PK**, AutoIncrement | |
+| `store_id` | BigInteger | **FK** → `stores.store_id`, Not Null, Indexed | |
+| `product_id` | BigInteger | **FK** → `products.product_id`, Not Null, Indexed | |
+| `old_price` | Numeric(10,2) | Not Null | Price prior to modification |
+| `new_price` | Numeric(10,2) | Not Null | Price after modification |
+| `changed_by_user_id` | BigInteger | **FK** → `users.user_id`, Not Null | User ID who authorized change |
+| `created_at` | DateTime | Not Null | UTC Now |
+
+---
+
+### 22. `brain_query_logs` ([app/brain/models.py](file:///d:/projectss/Vypaar%20sarthi/app/brain/models.py))
+Audit trail and diagnostic log for all natural language text-to-SQL queries generated and executed via the Brain engine.
+
+| Column | Type | Constraints | Notes |
+| :--- | :--- | :--- | :--- |
+| `id` | BigInteger | **PK**, AutoIncrement | |
+| `store_id` | BigInteger | **FK** → `stores.store_id`, Not Null, Indexed | Multi-store context |
+| `user_id` | BigInteger | **FK** → `users.user_id`, Not Null | Merchant who queried |
+| `question` | Text | Not Null | Spoken/typed natural language question |
+| `language_detected` | String(10) | Nullable | `'mr'`, `'hi'`, `'en'` |
+| `generated_sql` | Text | Nullable | Sanitized SQL query produced |
+| `referenced_views` | String(255) | Nullable | Comma-separated list of views used |
+| `execution_ms` | Integer | Nullable | Total execution time in milliseconds |
+| `row_count` | Integer | Nullable | Number of rows returned |
+| `error_code` | String(50) | Nullable | E.g. `SQL_GENERATION_FAILED`, `EXECUTION_TIMEOUT` |
+| `error_message` | Text | Nullable | Sanitized error explanation |
+| `created_at` | DateTime | Not Null | UTC Now |
+
+---
+
+## 3. Store-Scoped Logical CTE Views ([app/brain/registry.py](file:///d:/projectss/Vypaar%20sarthi/app/brain/registry.py))
+
+To enforce airtight multi-store data isolation without requiring the LLM to write manual `WHERE store_id = ...` clauses, the Brain engine wraps every query with Common Table Expressions (CTEs) defining **7 logical views**:
+
+### 1. `v_sales`
+Store receipts scoped strictly to active store transactions.
+- **Columns**: `txn_id`, `invoice_number`, `sale_date_ist` (YYYY-MM-DD), `weekday_ist` (0=Mon...6=Sun), `hour_ist` (0..23), `month_key` (YYYY-MM), `total`, `payment_status` (`'paid'`, `'udhaar'`), `customer_id`, `customer_name`, `cashier_name`.
+
+### 2. `v_sale_items`
+Itemized transaction items linked with product details, cost, and profit margins.
+- **Columns**: `txn_id`, `sale_date_ist`, `weekday_ist`, `hour_ist`, `month_key`, `product_id`, `product_name`, `brand`, `category`, `unit`, `quantity`, `unit_price`, `line_total`, `cost_price`, `line_profit`.
+
+### 3. `v_products`
+Active store catalog with real-time stock levels, profit margins, and threshold alerts.
+- **Columns**: `product_id`, `product_name` (synonym: `name`), `brand`, `category`, `unit`, `selling_price` (synonym: `price`), `cost_price`, `margin_pct`, `current_stock` (synonym: `quantity_on_hand`), `min_threshold` (synonym: `low_stock_threshold`), `is_low_stock` (1/0), `stock_status` (`'in_stock'`, `'low_stock'`, `'out_of_stock'`), `is_active`.
+
+### 4. `v_stock_moves`
+Audit trail of inventory deductions, receipts, and owner adjustments.
+- **Columns**: `movement_id`, `movement_date_ist`, `product_id`, `product_name`, `brand`, `category`, `movement_type` (`'SALE'`, `'STOCK_IN'`, `'ADJUSTMENT'`), `quantity`, `previous_stock`, `new_stock`, `reason`.
+
+### 5. `v_customers`
+Store customer directory with aggregated purchase volume and live Khata balance.
+- **Columns**: `customer_id`, `customer_name` (synonym: `name`), `total_balance` (synonym: `balance`, `udhaar`), `bills_count`, `total_billed`, `last_purchase_date_ist`.
+
+### 6. `v_khata_entries`
+Itemized credit (Udhaar) and payment (Jama) ledger movements.
+- **Columns**: `entry_id`, `customer_id`, `customer_name`, `entry_type` (`'credit'`, `'payment'`), `amount`, `entry_date_ist`, `invoice_number`.
+
+### 7. `v_price_changes`
+Product price revision audit history.
+- **Columns**: `id`, `change_date_ist`, `product_id`, `product_name`, `brand`, `category`, `old_price`, `new_price`, `price_delta`, `changed_by_name`.

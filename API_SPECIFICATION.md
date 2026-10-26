@@ -1,6 +1,6 @@
 # API_SPECIFICATION.md — REST API Endpoint Specification
 
-> **Current Working Condition**: Fully maps all 16 Flask Blueprints registered in [app/__init__.py](file:///d:/projectss/Vypaar%20sarthi/app/__init__.py).
+> **Current Working Condition**: Fully maps all 18 Flask Blueprints registered in [app/__init__.py](file:///d:/projectss/Vypaar%20sarthi/app/__init__.py).
 
 ---
 
@@ -486,13 +486,37 @@ Returns chronological non-voided transaction list for the active store.
 ## 13. Receipts & Invoices (`/api/v1/receipts`)
 
 ### `GET /api/v1/receipts/<int:txn_id>/view`
-Renders a clean, thermal-printable HTML receipt document for an invoice.
+Renders a clean, thermal-printable HTML receipt document for an invoice with print and direct WhatsApp share buttons.
 - **Response** `200 OK` (HTML response).
 
 ### `POST /api/v1/receipts/generate`
-Generates receipt data or dispatches SMS/WhatsApp receipt via Twilio integration if configured.
-- **Request**: `{"txn_id": 101, "phone": "9876543210", "channel": "whatsapp"}`
-- **Response** `200 OK`.
+Generates a shareable receipt link and preformatted WhatsApp bill text + deep link (`https://wa.me/91<phone>?text=...`). Automatically delivers via Twilio if configured.
+- **Request**:
+  ```json
+  {
+    "txn_id": 101,
+    "phone": "9876543210",
+    "send_via": "whatsapp"
+  }
+  ```
+  - `txn_id` *(int, required)*: Transaction ID.
+  - `phone` *(string, optional)*: Recipient 10-digit mobile number. Overrides customer's saved phone if provided. Validates strictly against standard 10-digit format (`[6-9][0-9]{9}`).
+  - `send_via` *(string, optional)*: `"whatsapp" | "sms" | "none"` (default `"none"`).
+- **Validation Errors** `400 Bad Request`:
+  - `INVALID_PHONE_NUMBER`: Returned if phone is provided but does not match the 10-digit format.
+  - `VALIDATION_ERROR`: Returned if `txn_id` is missing.
+- **Response** `200 OK`:
+  ```json
+  {
+    "message": "Receipt generated.",
+    "receipt_url": "/api/v1/receipts/101/view",
+    "whatsapp_url": "https://wa.me/919876543210?text=...",
+    "whatsapp_text": "🏪 Sharma Kirana\n🧾 Invoice: #INV-00101\n...",
+    "phone": "9876543210",
+    "sent": false,
+    "delivery_note": "Digital receipt generated."
+  }
+  ```
 
 ---
 
@@ -514,3 +538,241 @@ PWA web application manifest (standalone mode, theme colors, icons).
 
 ### `GET /sw.js`
 Network-first service worker JavaScript enabling offline cache fallback.
+
+---
+
+## 15. Action Chatbot & AI Assistant (`/api/v1/chat`)
+
+### `POST /api/v1/chat/turn`
+Core interaction endpoint for Chotu Assistant. Handles direct SQL chip queries, voice/text utterances, fast local regex short-circuits, and Google Gemini interpretation.
+- **Request**:
+  ```json
+  {
+    "session_id": "sess-4a8b-9c1d",
+    "text": "Today's sales?",
+    "source": "text",
+    "actions": [
+      { "tool": "tool_sales_query", "params": { "date_range": "today" } }
+    ],
+    "draft_bill_id": "draft-uuid-optional"
+  }
+  ```
+  - `session_id` *(string, required)*: Active chat session identifier.
+  - `text` *(string, optional)*: Merchant query text or spoken voice transcript.
+  - `source` *(string, optional)*: `"text" | "voice" | "chip"` (default `"text"`).
+  - `actions` *(array, optional)*: Pre-structured tool actions for direct SQL execution (e.g. from top reference chips), completely bypassing Gemini.
+- **Response** `200 OK` (Immediate SQL or Read Execution):
+  ```json
+  {
+    "status": "success",
+    "reply": "Aaj ki total bikri ₹1,250.00 hai (3 bills).",
+    "results": [
+      {
+        "tool": "tool_sales_query",
+        "result": { "total_sales": 1250.0, "bill_count": 3, "date_label": "Aaj" }
+      }
+    ]
+  }
+  ```
+- **Response** `200 OK` (Awaiting Confirmation for High-Risk Write Action):
+  ```json
+  {
+    "status": "awaiting_confirm",
+    "pending_id": "pen-8f3a",
+    "is_high_risk": true,
+    "reply": "Tata Salt ka stock 10 packet update karein?",
+    "card": {
+      "pending_id": "pen-8f3a",
+      "summary": "Update stock for Tata Salt to 10 packet",
+      "actions": [{ "tool": "tool_manage_stock", "params": { "product_name": "Tata Salt", "new_stock": 10 } }]
+    }
+  }
+  ```
+
+### `POST /api/v1/chat/confirm`
+Explicit confirmation of a pending high-risk action proposed by the assistant.
+- **Request**:
+  ```json
+  {
+    "session_id": "sess-4a8b-9c1d",
+    "pending_id": "pen-8f3a",
+    "source": "button"
+  }
+  ```
+- **Response** `200 OK`:
+  ```json
+  {
+    "status": "success",
+    "message": "Stock update ho gaya.",
+    "results": [{ "tool": "tool_manage_stock", "result": { "success": true } }]
+  }
+  ```
+- **Error** `409 Conflict`: Returned if `pending_id` does not match the session's active proposal or has expired.
+
+### `POST /api/v1/chat/cancel`
+Cancels any pending proposal card in the active session.
+- **Request**:
+  ```json
+  {
+    "session_id": "sess-4a8b-9c1d"
+  }
+  ```
+- **Response** `200 OK`:
+  ```json
+  {
+    "status": "cancelled",
+    "message": "Action cancel kar diya gaya."
+  }
+  ```
+
+### `GET /api/v1/chat/session`
+Retrieves or initializes the active chat session for the current store and authenticated user.
+- **Response** `200 OK`:
+  ```json
+  {
+    "session_id": "sess-4a8b-9c1d",
+    "state": "idle",
+    "language": "hi",
+    "created_at": "2026-10-11T12:00:00Z"
+  }
+  ```
+
+---
+
+## 16. Sarvam AI Text-to-Speech (`/api/v1/voice/tts`)
+
+### `POST /api/v1/voice/tts`
+Synthesizes spoken audio for assistant responses, bill read-back, and product clarifications using Sarvam AI's Indian English & Hindi voice engine (`bulbul:v4-flash`, speaker `aayan`).
+- **Authentication**: Requires authenticated session (`@login_required`).
+- **Request**:
+  ```json
+  {
+    "text": "Bill read-back: 2 packet Fortune Oil for 280 rupees. Total amount is 280 rupees. Please confirm.",
+    "language_code": "hi-IN",
+    "speaker": "aayan",
+    "model": "bulbul:v4-flash",
+    "pace": 1.25
+  }
+  ```
+  - `text` *(string, required)*: Text to synthesize. Markdown, emojis, and symbols are sanitized automatically.
+  - `language_code` *(string, optional)*: Language code normalized to BCP-47 (`hi-IN`, `mr-IN`, `en-IN`, etc., default `"hi-IN"`).
+  - `speaker` *(string, optional)*: Persona identifier (default `"aayan"`).
+  - `model` *(string, optional)*: Sarvam TTS model (default `"bulbul:v4-flash"`).
+  - `pace` *(float, optional)*: Voice playback rate multiplier (default `1.0` or `SARVAM_TTS_PACE`). Bill read-back and clarification prompts pass `1.25` for accelerated speed.
+- **Response** `200 OK`:
+  ```json
+  {
+    "status": "success",
+    "audio_base64": "UklGRi...",
+    "mime_type": "audio/mp3",
+    "speaker": "aayan",
+    "model": "bulbul:v4-flash",
+    "cached": false
+  }
+  ```
+- **Response** `200 OK (Graceful Degradation)`: If `SARVAM_API_KEY` is not configured or upstream API fails:
+  ```json
+  {
+    "status": "fallback",
+    "message": "SARVAM_API_KEY is not configured",
+    "audio_base64": null,
+    "fallback": "native_speech_synthesis"
+  }
+  ```
+
+---
+
+## 17. "Ask Anything" Text-to-SQL Analytics (`/api/v1/brain`)
+
+Protected under the `BRAIN_ENABLED` feature flag (returns `404` when disabled) and restricted to the `'owner'` role (`@require_role('owner')`).
+
+### `POST /api/v1/brain/sql/ask`
+Accepts a natural language analytical question in Marathi, Hindi, Hinglish, or English, converts it to validated read-only SQL, executes it against store-isolated CTE views, and returns the tabular result with a local natural language summary.
+
+- **Authentication**: Requires authenticated session + Owner role.
+- **Rate Limit**: 10 requests / minute, 100 requests / day per user.
+- **Request**:
+  ```json
+  {
+    "question": "Last 3 days madhe konte products kami vikle?",
+    "language": "mr",
+    "product_id": null,
+    "customer_id": null
+  }
+  ```
+- **Response** `200 OK (Success)`:
+  ```json
+  {
+    "status": "success",
+    "question": "Last 3 days madhe konte products kami vikle?",
+    "summary": "2 उत्पादने सापडली. अव्वल: Fortune Sunlite Oil 1L (1).",
+    "columns": [
+      { "name": "product_name", "type": "text" },
+      { "name": "total_sold", "type": "number" }
+    ],
+    "rows": [
+      { "product_name": "Fortune Sunlite Oil 1L", "total_sold": 1 },
+      { "product_name": "Tata Salt 1kg", "total_sold": 3 }
+    ],
+    "row_count": 2,
+    "truncated": false,
+    "sql_shown": "SELECT product_name, SUM(quantity) AS total_sold FROM v_sale_items WHERE sale_date_ist >= :days_ago_7 GROUP BY product_name ORDER BY total_sold ASC LIMIT 10",
+    "chart_hint": "bar",
+    "elapsed_ms": 1,
+    "llm_calls": 1,
+    "params_used": {
+      "days_ago_7": "2026-10-06"
+    }
+  }
+  ```
+
+- **Response** `200 OK (Disambiguation Needed — 0 LLM calls)`:
+  Returned when pre-LLM fuzzy matching detects multiple potential product or customer candidates:
+  ```json
+  {
+    "status": "disambiguation_needed",
+    "disambiguation_type": "product",
+    "candidates": [
+      { "id": 1, "name": "Parle-G Glucose Biscuit 50g" },
+      { "id": 2, "name": "Parle-G Glucose Biscuit 250g" }
+    ],
+    "message": "Multiple products matched your query. Please select one:"
+  }
+  ```
+
+- **Error Codes**:
+  - `400 Bad Request`: `{"error_code": "EMPTY_QUESTION", "message": "Question cannot be empty."}`
+  - `403 Forbidden`: `{"error": "FORBIDDEN", "message": "Owner access required."}` (for Helper users)
+  - `404 Not Found`: Returned when `BRAIN_ENABLED=false`.
+  - `422 Unprocessable Entity`: `{"status": "error", "error_code": "SQL_GENERATION_FAILED", "message": "...", "llm_calls": 2}`
+  - `429 Too Many Requests`: `{"status": "error", "error_code": "RATE_LIMIT_EXCEEDED", "message": "Rate limit exceeded (10 queries/min)..."}`
+  - `504 Gateway Timeout`: `{"status": "error", "error_code": "EXECUTION_TIMEOUT", "message": "Query exceeded execution time limit."}`
+
+### `GET /api/v1/brain/sql/history`
+Retrieves recent text-to-SQL audit logs from `brain_query_logs` for the active store.
+- **Authentication**: Owner only.
+- **Query Params**: `limit` (default: 20, max: 100).
+- **Response** `200 OK`:
+  ```json
+  {
+    "status": "success",
+    "history": [
+      {
+        "id": 14,
+        "question": "Is mahine ka profit kitna hua?",
+        "generated_sql": "SELECT ROUND(SUM(line_profit), 2) AS total_profit FROM v_sale_items WHERE sale_date_ist >= :month_start",
+        "referenced_views": "v_sale_items",
+        "execution_ms": 1,
+        "row_count": 1,
+        "error_code": null,
+        "created_at": "2026-10-13T12:00:00Z"
+      }
+    ],
+    "count": 1
+  }
+  ```
+
+### `GET /brain/ask`
+Renders the dedicated "Ask Anything" Web UI dashboard (`templates/brain/ask.html`).
+- **Authentication**: Requires authenticated session + Owner role.
+- **Response** `200 OK`: HTML document with CSS (`/static/brain/brain.css`), JS (`/static/brain/brain.js`), microphone voice capture, and Chart.js canvas.

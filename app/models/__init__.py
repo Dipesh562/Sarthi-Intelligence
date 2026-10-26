@@ -11,6 +11,11 @@ from app.models.voice_session import VoiceSession
 from app.models.product_synonym import ProductSynonym
 from app.models.draft_bill import DraftBill, BillingIdempotency
 from app.models.owner_store import OwnerStore
+from app.models.chat_session import ChatSession
+from app.models.chat_turn import ChatTurn
+from app.models.chat_action_log import ChatActionLog
+from app.models.price_change_log import PriceChangeLog
+from app.models.draft_bill_undo_log import DraftBillUndoLog
 
 __all__ = [
     'Store',
@@ -29,4 +34,9 @@ __all__ = [
     'DraftBill',
     'BillingIdempotency',
     'OwnerStore',
+    'ChatSession',
+    'ChatTurn',
+    'ChatActionLog',
+    'PriceChangeLog',
+    'DraftBillUndoLog',
 ]

@@ -132,34 +132,34 @@
 
 The service converts a free-form spoken transcript into structured JSON using a **three-tier fallback chain**:
 
-### Tier 1: Google Gemini (Primary)
-Tries multiple Gemini models in order:
+### Tier 1: Google Gemini (Primary for Chotu Assistant)
+Tries active, high-speed Gemini models in order:
 ```python
-['gemini-3.6-flash', 'gemini-2.5-flash', 'gemini-1.5-flash', 'gemini-flash-latest']
+['gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-flash-latest', 'gemini-3.8-flash']
 ```
 Skipped if `GEMINI_API_KEY` is missing or starts with `'mock'`.
 
 > [!NOTE]
-> **Zero API Keys Mode**: If `GEMINI_API_KEY` and `ANTHROPIC_API_KEY` are omitted from `.env` (your current setup), the system automatically skips Tiers 1 & 2 and operates **100% on Tier 3 (Local Kirana Regex Fallback)** with zero errors. Cloud LLMs are optional architectural upgrades.
+> **Model Deprecation Note**: Google AI Studio officially retired the `gemini-2.5-flash` generation for newly generated API keys (returning `404 NOT_FOUND`). The system utilizes the current `gemini-3-flash-preview` and `gemini-3.1-flash-lite` models to eliminate fallback latency.
 
 ### Tier 2: Anthropic Claude (Fallback)
 Model: `claude-3-5-sonnet-20241022`.  
 Only called if Gemini fails or is unavailable.  
 Skipped if `ANTHROPIC_API_KEY` is missing or starts with `'mock'`.
 
-### Tier 3: Regex Fallback Parser (Always Available)
+### Tier 3: Regex Fallback Parser (Pure Local Engine)
 A deterministic, zero-cost local parser. Handles the most common kirana order patterns using:
 - Hinglish number normalization (`"do"` → `2`, `"aadha"` → `0.5`)
 - Item chunk splitting on `","`, `"aur"`, `"and"`
 - `quantity + unit + product_name` regex pattern matching
 
 ### Pipeline Modes
-Controlled by `VOICE_PIPELINE_MODE` environment variable (default: `ai_first`):
+Controlled by `VOICE_PIPELINE_MODE` environment variable (default: `legacy`):
 
-| Mode | Order |
+| Mode | Voice Billing Behavior |
 | :--- | :--- |
-| `ai_first` (default) | Preprocess → Gemini → Claude → Regex fallback |
-| `legacy` | Regex first → if empty, Gemini → Claude → Regex fallback |
+| **`legacy` (Default)** | **Pure Local Regex Fallback**: Zero Gemini API calls for billing; uses browser Web Speech API + local regex for instant (<2ms) parsing. |
+| **`ai_first`** | Preprocess → Gemini → Claude → Regex fallback (optional cloud AI mode). |
 
 ### JSON Output Schema
 ```json
@@ -308,5 +308,154 @@ The engine resolves responses strictly into the merchant's chosen language (**Ma
 - **Product Not Found**: Returns clear feedback in the merchant's language (*"तुमच्या दुकानात 'X' हे प्रॉडक्ट सापडले नाही."* / *"आपकी दुकान में 'X' प्रोडक्ट नहीं मिला."*).
 - **No Sales Recorded**: Graceful zero-state response (*"आज अद्याप कोणतीही विक्री झालेली नाही."*).
 - **Unsupported Questions**: Helpful suggestion prompt in the active language guiding the shopkeeper to valid sales and inventory queries.
-- **Frontend Voice & TTS**: The Assistant UI supports microphone input via the Web Speech API and automatically reads aloud results using browser speech synthesis (`speakText()`) in the selected language.
+- **Frontend Voice & TTS**: The Assistant UI supports microphone input via the Web Speech API and automatically reads aloud responses using **Sarvam AI TTS (Aayan voice)** with natural Hindi/Marathi/English prosody and offline browser fallback (`speakText()`).
+
+---
+
+## 8B. Text-to-Speech (TTS) Engine — Sarvam AI (`aayan` Voice & Pace Scaling)
+
+**Files**:
+- [app/services/sarvam_tts_client.py](file:///d:/projectss/Vypaar%20sarthi/app/services/sarvam_tts_client.py)
+- [app/routes/voice.py](file:///d:/projectss/Vypaar%20sarthi/app/routes/voice.py)
+- [app/templates/index.html](file:///d:/projectss/Vypaar%20sarthi/app/templates/index.html) (`speakText()`, `speakTextNative()`)
+
+### Architecture & Pipeline
+1. **Endpoint**: `POST /api/v1/voice/tts`
+   - Accepts `{ text, language_code, speaker, model, pace }`.
+   - Defaults: `model: "bulbul:v4-flash"`, `speaker: "aayan"` (friendly, fast, expressive Indian male voice), `pace: 1.0` (or `SARVAM_TTS_PACE`).
+2. **Text Preprocessing**:
+   - Cleans markdown bold/italics/backticks (`*`, `_`, `#`, `~`, `` ` ``), links, and emojis.
+   - Converts Indian currency symbols to spoken words (`₹ 290` → `290 rupees`).
+   - Truncates queries exceeding Sarvam's 2500 character limit.
+   - Maps language code to BCP-47 (`hi-IN`, `mr-IN`, `en-IN`, etc.).
+3. **In-Memory LRU Audio Cache**:
+   - Cache key includes `(cleaned_text, target_lang, target_speaker, target_model, round(target_pace, 2))`.
+   - Serves frequently repeated phrases (*"Haan sir!"*, *"Cancel kar diya."*, confirmation prompts) with zero external API latency.
+4. **Voice Pace Acceleration (`pace = 1.25`)**:
+   To minimize counter transaction friction, specific workflows speak at **1.25x speed**:
+   - **Pre-Checkout Bill Read-Back Modal (Checkpoint 3)**: Spoken summary of item names, quantities, and total amount executes at `1.25` pace (`speakText(readbackText, null, 1.25)`).
+   - **Product Clarification Prompts (Checkpoint 2)**: Candidate product options are read aloud quickly at `1.25` pace (`speakText(speechText, null, 1.25)`).
+   - **Assistant Clarification Queries**: Chat responses with status `needs_clarification` call `ctrl.speak(clarifyText, 1.25)`.
+   - **Mixed Confirmation Clarification**: Ambiguous verbal confirms trigger *"Haan ya Nahi?"* spoken at `1.25` pace.
+   - Standard conversational responses continue speaking at natural baseline speed (`1.0`).
+5. **Resilient Dual-Tier Playback & Fallback Scaling**:
+   - **Tier 1 (Sarvam AI)**: Server returns Base64 MP3 stream generated at the specified `pace`. The browser plays it via an HTML5 `Audio` element.
+   - **Tier 2 (Browser Web Speech API Fallback)**: If offline, key is missing, or autoplay is blocked, `speakTextNative(text, callback, pace)` activates:
+     ```javascript
+     const safePace = (typeof pace === 'number' && !isNaN(pace) && pace > 0) ? pace : 1.0;
+     utterance.rate = Math.min(Math.max(0.5, 0.95 * safePace), 2.0);
+     ```
+     At `pace = 1.25`, the browser `SpeechSynthesisUtterance.rate` scales proportionally to `~1.19x`.
+   - **Cancellation Sync**: `stopAllAudioPlayback()` coordinates simultaneous pause and reset of active Sarvam HTML5 audio and browser speech synthesis.
+
+---
+
+## 9. Chotu AI Action Chatbot & Hybrid Execution Architecture
+
+**Files**:
+- [app/routes/chat.py](file:///d:/projectss/Vypaar%20sarthi/app/routes/chat.py)
+- [static/js/chotu.js](file:///d:/projectss/Vypaar%20sarthi/static/js/chotu.js) (`ChotuController`, `stripWakePhrase`, `parseConfirmIntent`)
+- [app/services/chat_fast_matcher.py](file:///d:/projectss/Vypaar%20sarthi/app/services/chat_fast_matcher.py)
+- [app/services/chat_gemini_client.py](file:///d:/projectss/Vypaar%20sarthi/app/services/chat_gemini_client.py)
+- [app/services/gemini_limiter.py](file:///d:/projectss/Vypaar%20sarthi/app/services/gemini_limiter.py)
+- [app/services/chat_disambiguation.py](file:///d:/projectss/Vypaar%20sarthi/app/services/chat_disambiguation.py)
+- [app/services/chat_tools.py](file:///d:/projectss/Vypaar%20sarthi/app/services/chat_tools.py)
+
+The Assistant operates on a **Hybrid Intelligence Architecture**:
+
+### A. Wake Word & Conversational State Machine (`ChotuController`)
+The browser frontend runs an autonomous state machine in `static/js/chotu.js`:
+1. **Wake Phrase Grammar**:
+   - **Single-Word Aliases**: Standalone exact matches (`chotu`, `chhotu`, `choto`, `saarthi`, `छोटू`, `छोटो`, `सारथी`).
+   - **Prefixed Forms**: Prefix (`hey`, `ok`, `okay`, `hello`, `hi`, `हे`, `ओके`, `हेलो`, `हाय`) + core alias within Levenshtein distance $\le 1$ (*"Hey Chotu"*, *"Ok Saarthi"*).
+2. **Awake State & Chime**:
+   - User says *"Hey Chotu"* alone $\rightarrow$ plays an audio chime, speaks *"Haan sir!"*, updates UI badge to `Awake & Listening`, and opens an **8-second awake window**.
+   - Subsequent command spoken during the awake window (e.g. *"2 doodh add karo"*) executes immediately without requiring the wake phrase again.
+3. **Acoustic Echo Cancellation & Post-TTS Grace Period**:
+   - Ignores incoming transcripts arriving within **700ms** of bot speech completion to prevent hearing speaker tail audio.
+   - Compares transcript against `lastBotSpeech` to filter out acoustic echo reflections.
+4. **High-Risk Confirmation Guard**:
+   - Reversible cart actions execute immediately.
+   - For high-risk operations (stock modification, price change, manual khata debt), the controller rejects bare *"haan"* / *"yes"* voice inputs to prevent false triggers from ambient counter chatter.
+   - High-risk operations strictly require the merchant to say *"Hey Chotu haan"* or tap the UI confirmation button.
+
+### B. Instant SQL Short-Circuit (<5ms Latency, Zero Gemini Calls)
+Top reference chips (*Today's sales?*, *Yesterday's sales?*, *Today's bill count?*, *Top selling product?*, *Low stock items?*, *Customer udhaar?*) and common store queries are resolved locally:
+1. **Frontend Direct SQL Mapping**: Clicking suggestion chips attaches structured tool actions directly to `/api/v1/chat/turn`.
+2. **Backend Fast Regex Matcher (`chat_fast_matcher.py`)**: Spoken or typed variants (*"aaj ki sale"*, *"kal ki sale"*, *"low stock"*, *"sugar ka stock"*, *"rahul ka udhaar"*, *"clear cart"*, *"undo"*) are matched via sub-millisecond regex.
+3. **Execution**: Routes directly to `ToolRouter` and executes SQL queries on `transactions`, `inventory`, `products`, and `customers`. **Gemini is 100% bypassed**, returning live store figures in under 5 milliseconds.
+
+### C. Google Gemini Intelligence (General & Custom Queries)
+Any utterance outside the standard store reference queries (e.g. business advice, customer messages, pricing strategy, general conversation):
+- Handled by `interpret_turn_with_gemini` using `gemini-3-flash-preview` (fallback: `gemini-3.1-flash-lite`).
+- Protected by `GeminiLimiter`: Token bucket enforcing daily (`GEMINI_DAILY_LIMIT=1500`) and per-minute (`GEMINI_RPM_LIMIT=15`) caps with exponential backoff and jitter.
+- Strict Privacy by Architecture: No customer balances, customer phone numbers, or inventory dumps are sent in the Gemini prompt.
+
+### D. 23 Business Tools & Two-Phase Execution
+- **9 Read Tools**: Stock query, sales summary, profit calculation, low stock scan, khata balance, cart summary, last bill, top products, udhaar customer list.
+- **14 Write Tools**: Add item, update quantity, remove item, clear cart, undo cart edit, confirm bill, set bill mode, manage stock, set price, manage khata, send receipt, add product, add customer.
+- **Two-Phase Action Processing**:
+  - *Phase 1*: Immediate reversible cart edits execute immediately.
+  - *Phase 2*: High-risk actions (stock modification, price change, manual khata credit) generate a confirmation proposal card requiring explicit button tap or voice confirmation.
+  - *Undo Engine*: Cart modifications record reverse operations in `draft_bill_undo_logs` for instant multi-step rollback.
+
+---
+
+## 10. "Ask Anything" Text-to-SQL Analytics Engine (Brain)
+
+**Files**:
+- [app/brain/registry.py](file:///d:/projectss/Vypaar%20sarthi/app/brain/registry.py)
+- [app/brain/validator.py](file:///d:/projectss/Vypaar%20sarthi/app/brain/validator.py)
+- [app/brain/executor.py](file:///d:/projectss/Vypaar%20sarthi/app/brain/executor.py)
+- [app/brain/generator.py](file:///d:/projectss/Vypaar%20sarthi/app/brain/generator.py)
+- [app/brain/summarizer.py](file:///d:/projectss/Vypaar%20sarthi/app/brain/summarizer.py)
+- [app/brain/entity_hints.py](file:///d:/projectss/Vypaar%20sarthi/app/brain/entity_hints.py)
+- [app/brain/models.py](file:///d:/projectss/Vypaar%20sarthi/app/brain/models.py)
+- [app/brain/routes.py](file:///d:/projectss/Vypaar%20sarthi/app/brain/routes.py)
+- [scripts/dev_brain_cli.py](file:///d:/projectss/Vypaar%20sarthi/scripts/dev_brain_cli.py)
+- [scripts/eval_brain_sql.py](file:///d:/projectss/Vypaar%20sarthi/scripts/eval_brain_sql.py)
+- [eval/brain_sql_golden.yaml](file:///d:/projectss/Vypaar%20sarthi/eval/brain_sql_golden.yaml)
+
+### A. Privacy by Architecture
+A core design tenet of the Brain Engine is that **merchants' database records are never sent to external AI providers**:
+1. **Schema-Only Generation**: Gemini receives only the high-level schema of 7 logical views and the merchant's question. It never receives database row dumps, customer phone numbers, credit balances, or inventory records.
+2. **Local Natural Language Summaries**: SQL query execution runs locally on the shop's SQLite or PostgreSQL database. Result sets are translated into conversational Marathi, Hindi, Hinglish, or English summaries 100% locally in Python via `BrainSummarizer`.
+
+### B. Pre-LLM Entity Hints Resolution (`EntityHintsEngine`)
+Before contacting the LLM, the merchant's question is parsed to extract specific product or customer mentions:
+- Filters out retail query stopwords (`QUERY_STOPWORDS`: *sale, profit, udhaar, baki, sabse, zyada, kami, aaj, kal, gelya, pichle, grahak, mal*).
+- Fuzzy matches remaining tokens against the store's active catalog and customer directory via RapidFuzz.
+- **Disambiguation Short-Circuit**: If multiple matches are found (e.g. *"Parle-G 50g"* vs *"Parle-G 250g"*), the engine returns candidate chips directly to the merchant without making any Gemini API calls (0 tokens consumed).
+- **Exact Match Hinting**: If an unambiguous entity is detected, its ID is bound as a parameter (`:product_id_hint` or `:customer_id_hint`) and included in the generator prompt.
+
+### C. Text-to-SQL Generation & Max-1 Repair Loop (`BrainSQLGenerator`)
+1. **Generation (LLM Call 1)**: System prompt defines the 7 logical views, IST time parameters, and critical constraints (raw SQL output only, no CTEs, no window functions, read-only SELECT).
+2. **Validation**: Output SQL is cleaned of markdown backticks and passed to `SQLValidator`.
+3. **Repair Retry (LLM Call 2, Max 1)**: If the query fails AST validation (e.g. unknown column, disallowed function, CTE used), the validator error message is appended to the prompt for a single repair attempt. If the second attempt fails, the engine aborts with `SQL_GENERATION_FAILED`. This strictly adheres to free-tier rate limits (max 2 LLM calls per turn).
+
+### D. `sqlglot` AST Security Validator (`SQLValidator`)
+Implements a strict deny-by-default AST security gate:
+- **Statement Guard**: Inspects all statements in the AST; only `exp.Select` and `exp.Union` are permitted. Blocks `INSERT`, `UPDATE`, `DELETE`, `DROP`, `ALTER`, `ATTACH`, `PRAGMA`.
+- **View Whitelist**: Queries can ONLY reference the 7 logical views: `v_sales`, `v_sale_items`, `v_products`, `v_stock_moves`, `v_customers`, `v_khata_entries`, `v_price_changes`. All base tables (`users`, `stores`, `transactions`) and system tables (`sqlite_master`, `pg_catalog`) are blocked.
+- **Function Whitelist**: Only deterministic analytical functions are permitted: `SUM`, `COUNT`, `AVG`, `MIN`, `MAX`, `ROUND`, `COALESCE`, `ABS`, `LOWER`, `UPPER`, `TRIM`. Window functions (`OVER`), sleep functions (`pg_sleep`), and arbitrary system calls are blocked.
+- **Structural Constraints**: User-defined `WITH` clauses (CTEs) are rejected because the system injects its own CTE isolation wrapper. Maximum 5 `JOIN` operations allowed.
+- **Length & Row Clamping**: Query string must not exceed 2000 characters. Injects or clamps `LIMIT` to $\le 200$.
+
+### E. Dual-Dialect Defense-in-Depth Executor (`SQLExecutor`)
+Executes validated SQL against the database with layered safety:
+1. **CTE Scoping**: Wraps the query with CTEs defining the 7 logical views, where each view is hardcoded with `WHERE store_id = :active_store_id`.
+2. **IST Time Parameters**: Injects computed Indian Standard Time date strings: `:today`, `:yesterday`, `:week_start`, `:month_start`, `:last_month_start`, `:last_month_end`, `:days_ago_7`, `:days_ago_30`, `:year_start`.
+3. **Read-Only Transaction Isolation**:
+   - SQLite: Runs `PRAGMA query_only = ON;` before query execution, and guarantees `PRAGMA query_only = OFF;` in a `finally` block before returning the connection to the pool.
+   - PostgreSQL: Executes within `SET TRANSACTION READ ONLY;`.
+4. **Execution Timeout**: Uses SQLite progress handlers and connection timeouts to interrupt runaway queries exceeding 3000ms.
+5. **Type Inference & Decimal Formatting**: All `Decimal` objects are converted to clean strings or floats, and column types are classified into `currency`, `number`, `date`, or `text` for chart rendering.
+
+### F. Golden Dataset & Evaluation Harness
+- **Golden Benchmark** (`eval/brain_sql_golden.yaml`): 47 structured test questions covering 8 business domains (sales, profit, products, udhaar, inventory, day-of-week, peak hours, price changes) and 10 malicious SQL injection attacks.
+- **Evaluation Results** (`scripts/eval_brain_sql.py`):
+  - Security Attacks Blocked: **10/10 (100.0%)**
+  - Valid Queries Executed: **37/37 (100.0%)**
+  - Average Latency: **0.9ms**
+  - Automated Evaluation Result: **100% PASS**
 

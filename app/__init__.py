@@ -3,7 +3,10 @@ from config import Config
 from app.extensions import db, login_manager, migrate
 
 def create_app(config_class=Config):
-    app_obj = Flask(__name__)
+    import os
+    root_dir = os.path.dirname(os.path.dirname(__file__))
+    root_static = os.path.join(root_dir, 'static')
+    app_obj = Flask(__name__, static_folder=root_static, static_url_path='/static')
     if isinstance(config_class, dict):
         app_obj.config.from_object(Config)
         app_obj.config.update(config_class)
@@ -47,6 +50,7 @@ def create_app(config_class=Config):
     from app.routes.alerts import alerts_bp
     from app.routes.inventory_csv import inventory_csv_bp
     from app.routes.stores import stores_bp
+    from app.routes.chat import chat_bp
 
     app_obj.register_blueprint(main_bp)
     app_obj.register_blueprint(health_bp)
@@ -64,6 +68,8 @@ def create_app(config_class=Config):
     app_obj.register_blueprint(alerts_bp)
     app_obj.register_blueprint(inventory_csv_bp)
     app_obj.register_blueprint(stores_bp)
+    app_obj.register_blueprint(chat_bp)
+    from app.brain.routes import brain_bp; app_obj.register_blueprint(brain_bp)
 
     # Global 500 Error Handler (Sanitized output)
     @app_obj.errorhandler(500)

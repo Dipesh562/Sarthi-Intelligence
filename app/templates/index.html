@@ -1140,6 +1140,44 @@
             color: var(--primary);
         }
 
+        .chat-confirm-card {
+            background: var(--surface);
+            border: 2px solid var(--amber);
+            border-radius: var(--radius);
+            padding: 14px 16px;
+            max-width: 90%;
+            box-shadow: var(--shadow);
+            align-self: flex-start;
+            animation: fadeInCard 0.2s ease-out;
+        }
+
+        .chat-confirm-card.confirmed {
+            border-color: var(--green);
+            background: #F0FDF4;
+        }
+
+        .chat-confirm-card.cancelled {
+            border-color: var(--text-muted);
+            background: #F9FAFB;
+            opacity: 0.85;
+        }
+
+        .chat-receipt-card {
+            background: var(--surface);
+            border: 2px solid var(--green);
+            border-radius: var(--radius);
+            padding: 14px 16px;
+            max-width: 90%;
+            box-shadow: var(--shadow);
+            align-self: flex-start;
+            animation: fadeInCard 0.2s ease-out;
+        }
+
+        @keyframes fadeInCard {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
         /* ═══ CUSTOMER CARDS ════════════════════════════════════ */
         .customer-card {
             background: var(--surface);
@@ -1340,7 +1378,7 @@
         @media (max-width: 991px) {
             .sidebar { display: none; }
             .main-content { margin-left: 0; padding-bottom: var(--bottom-nav-h); }
-            .top-header { padding: 12px 16px; }
+            .top-header { padding: 12px 16px; flex-wrap: wrap; gap: 10px; }
             .page-content { padding: 16px; }
             .stat-cards-row { grid-template-columns: repeat(2, 1fr); gap: 12px; }
             .billing-layout { grid-template-columns: 1fr; }
@@ -1478,43 +1516,43 @@
             <div class="d-flex align-items-center gap-3">
                 <div class="logo-icon"><i class="fa-solid fa-shop"></i></div>
                 <div>
-                    <div class="brand-name">Vyapar Saarthi</div>
-                    <div class="brand-tagline">Your AI Business Companion</div>
+                    <div class="brand-name" data-i18n="brand_name">Vyapar Saarthi</div>
+                    <div class="brand-tagline" data-i18n="brand_tagline">Your AI Business Companion</div>
                 </div>
             </div>
         </div>
 
         <nav class="sidebar-nav">
-            <div class="nav-section-label">Main</div>
+            <div class="nav-section-label" data-i18n="nav_section_main">Main</div>
             <a class="nav-item active" onclick="showSection('dashboard')" href="#">
                 <div class="nav-icon"><i class="fa-solid fa-house"></i></div>
-                Dashboard
+                <span data-i18n="nav_dashboard">Dashboard</span>
             </a>
             <a class="nav-item" onclick="showSection('billing')" href="#">
                 <div class="nav-icon"><i class="fa-solid fa-microphone"></i></div>
-                Voice Billing
+                <span data-i18n="nav_billing">Voice Billing</span>
             </a>
             <a class="nav-item" onclick="showSection('inventory')" href="#">
                 <div class="nav-icon"><i class="fa-solid fa-boxes-stacked"></i></div>
-                Inventory
+                <span data-i18n="nav_inventory">Inventory</span>
             </a>
             <a class="nav-item" onclick="showSection('khata')" href="#">
                 <div class="nav-icon"><i class="fa-solid fa-address-book"></i></div>
-                Customers / Khata
+                <span data-i18n="nav_khata">Customers / Khata</span>
             </a>
-            <div class="nav-section-label">Management</div>
+            <div class="nav-section-label" data-i18n="nav_section_mgmt">Management</div>
             <a class="nav-item" onclick="openStoresModal()" href="#">
                 <div class="nav-icon"><i class="fa-solid fa-store"></i></div>
-                My Stores / Outlets
+                <span data-i18n="nav_stores">My Stores / Outlets</span>
             </a>
-            <div class="nav-section-label">Insights</div>
+            <div class="nav-section-label" data-i18n="nav_section_insights">Insights</div>
             <a class="nav-item" onclick="showSection('sales')" href="#">
                 <div class="nav-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
-                Sales History
+                <span data-i18n="nav_sales">Sales History</span>
             </a>
             <a class="nav-item" onclick="showSection('assistant')" href="#">
                 <div class="nav-icon"><i class="fa-solid fa-star-of-life"></i></div>
-                AI Assistant
+                <span data-i18n="nav_assistant">AI Assistant</span>
             </a>
         </nav>
 
@@ -1523,7 +1561,7 @@
                 <div class="store-avatar" id="store-avatar-display">KK</div>
                 <div style="flex:1;min-width:0">
                     <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="store-name-display">Karvenagar Kirana</div>
-                    <div style="font-family:'Inter',sans-serif;font-size:11px;color:var(--primary);font-weight:600;" id="user-role-badge">Owner • Switch <i class="fa-solid fa-chevron-right" style="font-size:9px"></i></div>
+                    <div style="font-family:'Inter',sans-serif;font-size:11px;color:var(--primary);font-weight:600;" id="user-role-badge"><span data-i18n="owner_switch">Owner • Switch</span> <i class="fa-solid fa-chevron-right" style="font-size:9px"></i></div>
                 </div>
             </div>
         </div>
@@ -1544,11 +1582,24 @@
                 </div>
             </div>
             <div class="d-flex align-items-center gap-2">
+                <!-- Global Language Dropdown -->
+                <div class="dropdown" id="app-language-dropdown-wrapper">
+                    <button class="btn dropdown-toggle d-flex align-items-center gap-2" type="button" id="appLangDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false" style="height:38px;padding:0 12px;font-size:13px;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-weight:600;box-shadow:var(--shadow-sm);">
+                        <i class="fa-solid fa-language" style="color:var(--primary);font-size:15px"></i>
+                        <span id="current-lang-label">🇬🇧 English</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="appLangDropdownBtn" style="border-radius:10px;border:1px solid var(--border);padding:6px;min-width:170px;z-index:1060;">
+                        <li><button class="dropdown-item d-flex align-items-center justify-content-between rounded py-2 px-3" type="button" onclick="setAppLanguage('en')"><span>🇬🇧 English</span><span class="badge bg-light text-muted small" style="font-size:10px;">EN</span></button></li>
+                        <li><button class="dropdown-item d-flex align-items-center justify-content-between rounded py-2 px-3" type="button" onclick="setAppLanguage('hi')"><span>🇮🇳 हिंदी (Hindi)</span><span class="badge bg-light text-muted small" style="font-size:10px;">HI</span></button></li>
+                        <li><button class="dropdown-item d-flex align-items-center justify-content-between rounded py-2 px-3" type="button" onclick="setAppLanguage('mr')"><span>🚩 मराठी (Marathi)</span><span class="badge bg-light text-muted small" style="font-size:10px;">MR</span></button></li>
+                        <li><button class="dropdown-item d-flex align-items-center justify-content-between rounded py-2 px-3" type="button" onclick="setAppLanguage('hinglish')"><span>🇮🇳 Hinglish</span><span class="badge bg-light text-muted small" style="font-size:10px;">HIN</span></button></li>
+                    </ul>
+                </div>
                 <button class="btn-vs-primary" onclick="showAddStoreModal()" style="height:38px;padding:0 14px;font-size:13px">
-                    <i class="fa-solid fa-plus me-1"></i> Add Store
+                    <i class="fa-solid fa-plus me-1"></i> <span data-i18n="btn_add_store">Add Store</span>
                 </button>
                 <button class="btn-ghost" onclick="autoLoginOwner()" style="background:var(--surface2);border:none;border-radius:8px;padding:8px 14px;font-family:'Inter',sans-serif;font-size:13px;font-weight:500;color:var(--text-secondary);cursor:pointer;" title="Refresh Data">
-                    <i class="fa-solid fa-arrows-rotate me-1"></i> Refresh
+                    <i class="fa-solid fa-arrows-rotate me-1"></i> <span data-i18n="btn_refresh">Refresh</span>
                 </button>
             </div>
         </div>
@@ -1564,27 +1615,27 @@
                 <!-- Stat Cards -->
                 <div class="stat-cards-row">
                     <div class="stat-card blue">
-                        <div class="stat-label">Today's Revenue</div>
+                        <div class="stat-label" data-i18n="stat_revenue_label">Today's Revenue</div>
                         <div class="stat-value" id="stat-revenue">₹0</div>
-                        <div class="stat-sub"><i class="fa-solid fa-arrow-trend-up" style="color:var(--green)"></i> Live aggregate</div>
+                        <div class="stat-sub"><i class="fa-solid fa-arrow-trend-up" style="color:var(--green)"></i> <span data-i18n="stat_revenue_sub">Live aggregate</span></div>
                         <div class="stat-icon"><i class="fa-solid fa-rupee-sign"></i></div>
                     </div>
                     <div class="stat-card purple">
-                        <div class="stat-label">Bills Today</div>
+                        <div class="stat-label" data-i18n="stat_bills_label">Bills Today</div>
                         <div class="stat-value" id="stat-txns">0</div>
-                        <div class="stat-sub"><i class="fa-solid fa-receipt"></i> Confirmed bills</div>
+                        <div class="stat-sub"><i class="fa-solid fa-receipt"></i> <span data-i18n="stat_bills_sub">Confirmed bills</span></div>
                         <div class="stat-icon"><i class="fa-solid fa-receipt"></i></div>
                     </div>
                     <div class="stat-card amber">
-                        <div class="stat-label">Pending Khata</div>
+                        <div class="stat-label" data-i18n="stat_khata_label">Pending Khata</div>
                         <div class="stat-value" id="stat-udhaar">₹0</div>
-                        <div class="stat-sub"><i class="fa-solid fa-book-open"></i> Outstanding udhaar</div>
+                        <div class="stat-sub"><i class="fa-solid fa-book-open"></i> <span data-i18n="stat_khata_sub">Outstanding udhaar</span></div>
                         <div class="stat-icon"><i class="fa-solid fa-book-open"></i></div>
                     </div>
                     <div class="stat-card red">
-                        <div class="stat-label">Low Stock Alerts</div>
+                        <div class="stat-label" data-i18n="stat_alerts_label">Low Stock Alerts</div>
                         <div class="stat-value" id="stat-alerts">0</div>
-                        <div class="stat-sub"><i class="fa-solid fa-triangle-exclamation"></i> Items need reorder</div>
+                        <div class="stat-sub"><i class="fa-solid fa-triangle-exclamation"></i> <span data-i18n="stat_alerts_sub">Items need reorder</span></div>
                         <div class="stat-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
                     </div>
                 </div>
@@ -1595,8 +1646,8 @@
                         <i class="fa-solid fa-microphone"></i>
                     </div>
                     <div>
-                        <div class="btn-title">🎤 Start Voice Billing</div>
-                        <div class="btn-sub">Speak in Hindi, English, or Marathi — e.g. "2 packet fortune oil aur 1 aata do"</div>
+                        <div class="btn-title" data-i18n="hero_voice_title">🎤 Start Voice Billing</div>
+                        <div class="btn-sub" data-i18n="hero_voice_sub">Speak in Hindi, English, or Marathi — e.g. "2 packet fortune oil aur 1 aata do"</div>
                     </div>
                     <i class="fa-solid fa-chevron-right ms-auto" style="opacity:0.6;font-size:18px"></i>
                 </button>
@@ -1605,19 +1656,19 @@
                 <div class="quick-actions">
                     <div class="quick-action-btn" onclick="showAddProductModal()">
                         <div class="qa-icon qa-blue"><i class="fa-solid fa-plus"></i></div>
-                        <div class="qa-label">Add Product</div>
+                        <div class="qa-label" data-i18n="qa_add_product">Add Product</div>
                     </div>
                     <div class="quick-action-btn" onclick="showSection('inventory')">
                         <div class="qa-icon qa-green"><i class="fa-solid fa-boxes-stacked"></i></div>
-                        <div class="qa-label">Inventory</div>
+                        <div class="qa-label" data-i18n="qa_inventory">Inventory</div>
                     </div>
                     <div class="quick-action-btn" onclick="showSection('khata')">
                         <div class="qa-icon qa-purple"><i class="fa-solid fa-address-book"></i></div>
-                        <div class="qa-label">Khata</div>
+                        <div class="qa-label" data-i18n="qa_khata">Khata</div>
                     </div>
                     <div class="quick-action-btn" onclick="showSection('assistant')">
                         <div class="qa-icon qa-indigo"><i class="fa-solid fa-star-of-life"></i></div>
-                        <div class="qa-label">Ask AI</div>
+                        <div class="qa-label" data-i18n="qa_ask_ai">Ask AI</div>
                     </div>
                 </div>
 
@@ -1628,7 +1679,7 @@
             ══════════════════════════════════════════════════ -->
             <div id="section-billing" class="app-section">
                 <div class="section-header">
-                    <h2><i class="fa-solid fa-microphone me-2" style="color:var(--orange)"></i>Voice Billing</h2>
+                    <h2><i class="fa-solid fa-microphone me-2" style="color:var(--orange)"></i><span data-i18n="billing_header">Voice Billing</span></h2>
                 </div>
 
                 <div class="billing-layout">
@@ -1636,11 +1687,11 @@
                     <div>
                         <div class="card-vs mb-4">
                             <div class="card-header-vs">
-                                <h5 class="card-title-vs"><i class="fa-solid fa-microphone text-orange me-2" style="color:var(--orange)"></i>Voice Terminal</h5>
+                                <h5 class="card-title-vs"><i class="fa-solid fa-microphone text-orange me-2" style="color:var(--orange)"></i><span data-i18n="voice_terminal_title">Voice Terminal</span></h5>
                                 <button id="voice-lang-toggle" onclick="toggleSpeechLang()" class="badge-vs badge-vs-blue" style="border:none;cursor:pointer" title="Click to toggle voice recognition language">🌐 HI (Hindi)</button>
                             </div>
                             <div class="card-body-vs text-center">
-                                <p style="font-size:13px;color:var(--text-secondary);margin-bottom:20px;">Tap the microphone and speak your order clearly</p>
+                                <p style="font-size:13px;color:var(--text-secondary);margin-bottom:20px;" data-i18n="voice_terminal_sub">Tap the microphone and speak your order clearly</p>
 
                                 <button id="mic-btn" class="mic-btn-large" onclick="toggleVoiceRecording()">
                                     <i class="fa-solid fa-microphone" id="mic-icon"></i>
@@ -1649,24 +1700,24 @@
                                 <!-- DONE button: visible only while listening -->
                                 <div class="d-none" id="mic-done-btn" style="margin-top:12px;">
                                     <button onclick="stopAndProcessVoice()" style="background:var(--red);color:white;border:none;border-radius:var(--radius-full);padding:8px 24px;font-family:'Inter',sans-serif;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(239,68,68,0.35);">
-                                        <i class="fa-solid fa-stop"></i> Done Listening
+                                        <i class="fa-solid fa-stop"></i> <span data-i18n="mic_done_listening">Done Listening</span>
                                     </button>
                                 </div>
 
-                                <div id="recording-status" style="font-family:'Inter',sans-serif;font-size:13px;font-weight:500;color:var(--text-secondary);margin-top:14px;margin-bottom:14px;">Tap mic to start speaking</div>
+                                <div id="recording-status" style="font-family:'Inter',sans-serif;font-size:13px;font-weight:500;color:var(--text-secondary);margin-top:14px;margin-bottom:14px;" data-i18n="mic_tap_to_start">Tap mic to start speaking</div>
 
                                 <!-- Text Input Alternative -->
                                 <div class="voice-input-area">
                                     <i class="fa-solid fa-keyboard" style="color:var(--text-muted);font-size:15px"></i>
-                                    <input type="text" id="voice-input-text" placeholder='Or type here (e.g. "2 packet fortune oil aur 1 packet aata do")' onkeydown="if(event.key==='Enter')processVoiceInputText()">
+                                    <input type="text" id="voice-input-text" data-i18n-placeholder="voice_input_placeholder" placeholder='Or type here (e.g. "2 packet fortune oil aur 1 packet aata do")' onkeydown="if(event.key==='Enter')processVoiceInputText()">
                                     <button onclick="processVoiceInputText()" style="background:var(--primary);border:none;border-radius:6px;width:32px;height:32px;color:white;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
                                         <i class="fa-solid fa-paper-plane" style="font-size:13px"></i>
                                     </button>
                                 </div>
 
                                 <div class="d-flex gap-2 justify-content-center flex-wrap">
-                                    <button class="filter-chip" onclick="setQuickVoice('2 packet fortune oil aur 1 packet aata do')">Try: "2 packet fortune oil aur 1 packet aata do"</button>
-                                    <button class="filter-chip" onclick="setQuickVoice('1 packet oil do')">Try Ambiguous: "1 packet oil do"</button>
+                                    <button class="filter-chip" onclick="setQuickVoice('2 packet fortune oil aur 1 packet aata do')" data-i18n="try_sample_1">Try: "2 packet fortune oil aur 1 packet aata do"</button>
+                                    <button class="filter-chip" onclick="setQuickVoice('1 packet oil do')" data-i18n="try_sample_2">Try Ambiguous: "1 packet oil do"</button>
                                 </div>
                             </div>
                         </div>
@@ -1677,11 +1728,11 @@
                         <div class="card-vs">
                             <div class="card-header-vs">
                                 <div class="d-flex align-items-center gap-2">
-                                    <h5 class="card-title-vs mb-0"><i class="fa-solid fa-cart-shopping me-2" style="color:var(--green)"></i>Active Draft Bill</h5>
-                                    <span class="badge-vs badge-vs-blue font-inter" id="draft-id-badge" style="font-size:11px">No Draft</span>
+                                    <h5 class="card-title-vs mb-0"><i class="fa-solid fa-cart-shopping me-2" style="color:var(--green)"></i><span data-i18n="active_draft_title">Active Draft Bill</span></h5>
+                                    <span class="badge-vs badge-vs-blue font-inter" id="draft-id-badge" style="font-size:11px" data-i18n="draft_no_draft">No Draft</span>
                                 </div>
                                 <button class="btn-vs-ghost text-danger p-0" style="font-size:12px;text-decoration:none;" onclick="clearCurrentDraft()" title="Clear bill">
-                                    <i class="fa-solid fa-trash-can me-1"></i>Clear
+                                    <i class="fa-solid fa-trash-can me-1"></i><span data-i18n="btn_clear_draft">Clear</span>
                                 </button>
                             </div>
                             <div class="card-body-vs">
@@ -1689,13 +1740,13 @@
                                 <!-- Quick Product Search & Manual Add -->
                                 <div class="quick-add-bar">
                                     <i class="fa-solid fa-magnifying-glass quick-add-search-icon"></i>
-                                    <input type="text" id="bill-quick-search" class="input-vs" placeholder="Quick Search & Add Item (e.g. Sugar, Atta)..." onkeyup="onBillSearchInput(this.value)" autocomplete="off">
+                                    <input type="text" id="bill-quick-search" class="input-vs" data-i18n-placeholder="quick_search_placeholder" placeholder="Quick Search & Add Item (e.g. Sugar, Atta)..." onkeyup="onBillSearchInput(this.value)" autocomplete="off">
                                     <div id="bill-search-dropdown" class="search-results-dropdown d-none"></div>
                                 </div>
 
                                 <!-- Clarification Box -->
                                 <div id="clarification-box" class="clarify-box d-none">
-                                    <div class="clarify-title"><i class="fa-solid fa-circle-question me-1"></i> AI Clarification Needed</div>
+                                    <div class="clarify-title"><i class="fa-solid fa-circle-question me-1"></i> <span data-i18n="clarification_title">AI Clarification Needed</span></div>
                                     <p id="clarification-question" class="clarify-q"></p>
                                     <div id="clarification-candidates" class="clarify-candidates"></div>
                                 </div>
@@ -1704,13 +1755,13 @@
                                 <div id="bill-items-container" style="min-height:120px">
                                     <div id="bill-empty-state" class="empty-state" style="padding:32px 16px;">
                                         <div class="empty-icon" style="width:52px;height:52px;font-size:24px;">🛒</div>
-                                        <h4 style="font-size:14px;margin-bottom:4px;">No items yet</h4>
-                                        <p style="font-size:12px;margin-bottom:0">Speak or search product above to add items to bill</p>
+                                        <h4 style="font-size:14px;margin-bottom:4px;" data-i18n="cart_empty_title">No items yet</h4>
+                                        <p style="font-size:12px;margin-bottom:0" data-i18n="cart_empty_sub">Speak or search product above to add items to bill</p>
                                     </div>
                                     <div id="bill-items-list" class="d-none">
                                         <!-- Header row -->
                                         <div style="display:grid;grid-template-columns:1fr 105px 65px 70px 32px;gap:6px;padding:0 0 8px;font-family:'Inter',sans-serif;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-secondary);border-bottom:1px solid var(--border);">
-                                            <span>Item</span><span>Qty</span><span>Price</span><span style="text-align:right">Total</span><span></span>
+                                            <span data-i18n="th_item">Item</span><span data-i18n="th_qty">Qty</span><span data-i18n="th_price">Price</span><span style="text-align:right" data-i18n="th_total">Total</span><span></span>
                                         </div>
                                         <div id="cart-items-body"></div>
                                     </div>
@@ -1718,25 +1769,25 @@
 
                                 <!-- Total Row -->
                                 <div class="bill-total-row">
-                                    <span class="total-label">Grand Total</span>
+                                    <span class="total-label" data-i18n="grand_total">Grand Total</span>
                                     <span class="total-value" id="cart-total-display">₹0.00</span>
                                 </div>
 
                                 <!-- Customer Select -->
                                 <div class="form-group-vs">
-                                    <label class="label-vs">Customer (Required for Udhaar)</label>
+                                    <label class="label-vs" data-i18n="customer_select_label">Customer (Required for Udhaar)</label>
                                     <select id="bill-customer-select" class="select-vs">
-                                        <option value="">— Cash / Walk-in Sale —</option>
+                                        <option value="" data-i18n="customer_walkin">— Cash / Walk-in Sale —</option>
                                     </select>
                                 </div>
 
                                 <!-- Action Buttons -->
                                 <div class="d-flex gap-2">
                                     <button id="btn-confirm-paid" class="btn-vs-green" style="flex:1;justify-content:center;height:48px;" onclick="confirmCurrentBill('paid')" disabled>
-                                        <i class="fa-solid fa-check-circle"></i> Cash Paid
+                                        <i class="fa-solid fa-check-circle"></i> <span data-i18n="btn_cash_paid">Cash Paid</span>
                                     </button>
                                     <button id="btn-confirm-udhaar" class="btn-vs-amber" style="flex:1;justify-content:center;height:48px;" onclick="confirmCurrentBill('udhaar')" disabled>
-                                        <i class="fa-solid fa-book-bookmark"></i> Add to Udhaar
+                                        <i class="fa-solid fa-book-bookmark"></i> <span data-i18n="btn_add_udhaar">Add to Udhaar</span>
                                     </button>
                                 </div>
                             </div>
@@ -1750,29 +1801,29 @@
             ══════════════════════════════════════════════════ -->
             <div id="section-inventory" class="app-section">
                 <div class="section-header">
-                    <h2><i class="fa-solid fa-boxes-stacked me-2" style="color:var(--green)"></i>Inventory</h2>
+                    <h2><i class="fa-solid fa-boxes-stacked me-2" style="color:var(--green)"></i><span data-i18n="inv_header">Inventory</span></h2>
                     <div class="d-flex gap-2">
                         <button class="btn-vs-secondary" onclick="showCsvImportModal()">
-                            <i class="fa-solid fa-file-csv"></i> Import CSV
+                            <i class="fa-solid fa-file-csv"></i> <span data-i18n="btn_import_csv">Import CSV</span>
                         </button>
                         <button class="btn-vs-primary" onclick="showAddProductModal()">
-                            <i class="fa-solid fa-plus"></i> Add Product
+                            <i class="fa-solid fa-plus"></i> <span data-i18n="qa_add_product">Add Product</span>
                         </button>
                     </div>
                 </div>
 
                 <!-- Stats Strip -->
                 <div class="stats-strip" id="inv-stats-strip">
-                    <span class="badge-vs badge-vs-blue" style="padding:6px 14px;font-size:12px"><i class="fa-solid fa-boxes-stacked me-1"></i> Total: <span id="inv-total-count">—</span></span>
-                    <span class="badge-vs badge-vs-amber" style="padding:6px 14px;font-size:12px"><i class="fa-solid fa-triangle-exclamation me-1"></i> Low Stock: <span id="inv-low-count">—</span></span>
-                    <span class="badge-vs badge-vs-red" style="padding:6px 14px;font-size:12px"><i class="fa-solid fa-circle-xmark me-1"></i> Out of Stock: <span id="inv-out-count">—</span></span>
+                    <span class="badge-vs badge-vs-blue" style="padding:6px 14px;font-size:12px"><i class="fa-solid fa-boxes-stacked me-1"></i> <span data-i18n="badge_total_products">Total</span>: <span id="inv-total-count">—</span></span>
+                    <span class="badge-vs badge-vs-amber" style="padding:6px 14px;font-size:12px"><i class="fa-solid fa-triangle-exclamation me-1"></i> <span data-i18n="badge_low_stock">Low Stock</span>: <span id="inv-low-count">—</span></span>
+                    <span class="badge-vs badge-vs-red" style="padding:6px 14px;font-size:12px"><i class="fa-solid fa-circle-xmark me-1"></i> <span data-i18n="badge_out_of_stock">Out of Stock</span>: <span id="inv-out-count">—</span></span>
                 </div>
 
                 <div class="card-vs">
                     <div class="card-header-vs">
                         <div class="search-bar" style="max-width:340px;flex:1">
                             <span class="search-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
-                            <input type="text" id="inventory-search-input" placeholder="Search products, brands, SKU..." onkeydown="if(event.key==='Enter')loadInventory()">
+                            <input type="text" id="inventory-search-input" data-i18n-placeholder="inv_search_placeholder" placeholder="Search products, brands, SKU..." onkeydown="if(event.key==='Enter')loadInventory()">
                         </div>
                         <button class="btn-vs-ghost" onclick="loadInventory()"><i class="fa-solid fa-rotate"></i></button>
                     </div>
@@ -1781,11 +1832,11 @@
                         <table class="table-vs" id="inventory-table">
                             <thead>
                                 <tr>
-                                    <th>Product</th>
-                                    <th>Price</th>
-                                    <th>Stock</th>
-                                    <th>Status</th>
-                                    <th>Actions</th>
+                                    <th data-i18n="th_product">Product</th>
+                                    <th data-i18n="th_price">Price</th>
+                                    <th data-i18n="th_stock">Stock</th>
+                                    <th data-i18n="th_status">Status</th>
+                                    <th data-i18n="th_actions">Actions</th>
                                 </tr>
                             </thead>
                             <tbody id="inventory-table-body">
@@ -1793,8 +1844,8 @@
                                     <td colspan="5">
                                         <div class="empty-state">
                                             <div class="empty-icon">📦</div>
-                                            <h4>No products yet</h4>
-                                            <p>Add your first product to start billing faster</p>
+                                            <h4 data-i18n="inv_empty_title">No products yet</h4>
+                                            <p data-i18n="inv_empty_sub">Add your first product to start billing faster</p>
                                             <button class="btn-vs-primary" onclick="showAddProductModal()"><i class="fa-solid fa-plus"></i> Add Product</button>
                                         </div>
                                     </td>
@@ -1810,17 +1861,17 @@
             ══════════════════════════════════════════════════ -->
             <div id="section-khata" class="app-section">
                 <div class="section-header">
-                    <h2><i class="fa-solid fa-address-book me-2" style="color:#7C3AED"></i>Customers / Khata</h2>
+                    <h2><i class="fa-solid fa-address-book me-2" style="color:#7C3AED"></i><span data-i18n="khata_header">Customers / Khata</span></h2>
                     <button class="btn-vs-primary" onclick="showAddCustomerModal()">
-                        <i class="fa-solid fa-user-plus"></i> Add Customer
+                        <i class="fa-solid fa-user-plus"></i> <span data-i18n="btn_add_customer">Add Customer</span>
                     </button>
                 </div>
 
                 <!-- Outstanding summary card -->
                 <div class="stat-card amber mb-4" style="max-width:320px">
-                    <div class="stat-label">Total Outstanding</div>
+                    <div class="stat-label" data-i18n="khata_outstanding_label">Total Outstanding</div>
                     <div class="stat-value" id="khata-total-outstanding">₹0</div>
-                    <div class="stat-sub"><i class="fa-solid fa-book"></i> Across all customers</div>
+                    <div class="stat-sub"><i class="fa-solid fa-book"></i> <span data-i18n="khata_outstanding_sub">Across all customers</span></div>
                     <div class="stat-icon"><i class="fa-solid fa-book-open"></i></div>
                 </div>
 
@@ -1828,15 +1879,15 @@
                     <div class="card-header-vs">
                         <div class="search-bar" style="max-width:300px">
                             <span class="search-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
-                            <input type="text" placeholder="Search customer name...">
+                            <input type="text" data-i18n-placeholder="khata_search_placeholder" placeholder="Search customer name...">
                         </div>
                     </div>
                     <div class="card-body-vs" style="padding-top:8px">
                         <div id="khata-customers-list">
                             <div class="empty-state">
                                 <div class="empty-icon">👤</div>
-                                <h4>No customers yet</h4>
-                                <p>Add customers to start managing Khata and track udhaar</p>
+                                <h4 data-i18n="khata_empty_title">No customers yet</h4>
+                                <p data-i18n="khata_empty_sub">Add customers to start managing Khata and track udhaar</p>
                                 <button class="btn-vs-primary" onclick="showAddCustomerModal()"><i class="fa-solid fa-user-plus"></i> Add Customer</button>
                             </div>
                         </div>
@@ -1850,36 +1901,49 @@
             ══════════════════════════════════════════════════ -->
             <div id="section-assistant" class="app-section">
                 <div class="section-header">
-                    <h2><i class="fa-solid fa-star-of-life me-2" style="color:var(--primary)"></i>Vyapar Saarthi AI</h2>
+                    <h2><i class="fa-solid fa-star-of-life me-2" style="color:var(--primary)"></i><span data-i18n="assistant_header">Chotu — Action Chatbot & AI Assistant</span></h2>
                 </div>
 
                 <div class="card-vs" style="max-width:720px">
                     <div class="card-header-vs" style="flex-direction:column;align-items:flex-start;gap:4px">
-                        <h5 class="card-title-vs">AI Business Assistant</h5>
-                        <p style="font-size:13px;color:var(--text-secondary);margin:0">Ask sales & business queries in Marathi, Hindi, or English</p>
+                        <div class="d-flex justify-content-between align-items-center w-100">
+                            <div>
+                                <h5 class="card-title-vs" data-i18n="assistant_card_title"><i class="fa-solid fa-robot me-2" style="color:var(--primary)"></i>AI Assistant (Chotu AI)</h5>
+                                <p style="font-size:13px;color:var(--text-secondary);margin:0" data-i18n="assistant_card_sub">Instant SQL store data & Gemini AI assistance by voice or text</p>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1" style="font-size:12px" title="Powered by Sarvam AI TTS">
+                                    <i class="fa-solid fa-volume-high me-1"></i> Voice: Sarvam Aayan
+                                </span>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" style="font-size:12px">
+                                    <i class="fa-solid fa-circle-check me-1"></i> Active
+                                </span>
+                            </div>
+                        </div>
                     </div>
                     <div class="card-body-vs">
-                        <div class="chat-suggestions">
-                            <button class="chat-suggest-chip" onclick="askAI('Aaj kiti sale zali?')">आज किती सेल झाली?</button>
-                            <button class="chat-suggest-chip" onclick="askAI('Aaj ka total sale kitna hua?')">आज कितनी बिक्री हुई?</button>
-                            <button class="chat-suggest-chip" onclick="askAI('Kal kiti sales zali?')">काल किती सेल झाली?</button>
-                            <button class="chat-suggest-chip" onclick="askAI('Aaj kiti bills banle?')">आज किती बिल्स बनले?</button>
-                            <button class="chat-suggest-chip" onclick="askAI('Sagleat jast konta product vikla?')">सर्वात जास्त काय विकले?</button>
-                            <button class="chat-suggest-chip" onclick="askAI('Maggi kiti vikli?')">मॅगी किती विकली?</button>
-                            <button class="chat-suggest-chip" onclick="askAI('Kaunsa item low stock mein hai?')">Low stock</button>
-                            <button class="chat-suggest-chip" onclick="askAI('Rahul ka kitna udhaar hai?')">Customer balance</button>
+                        <div class="privacy-note p-2 mb-3 rounded" id="chotu-privacy-note" style="background:var(--primary-light);font-size:12px;color:var(--text-secondary);border:1px solid #bfdbfe;">
+                            🎙 <strong>Voice & Speech:</strong> Chotu speaks using <strong>Sarvam AI (Aayan voice persona)</strong> with natural Hindi/Marathi/English expression, backed by automatic offline browser fallback.
+                        </div>
+                        <div class="chat-suggestions" id="chat-suggestions-container">
+                            <button class="chat-suggest-chip" onclick="askAI(this.innerText)"><i class="fa-solid fa-chart-line me-1 text-primary"></i> Today's sales?</button>
+                            <button class="chat-suggest-chip" onclick="askAI(this.innerText)"><i class="fa-solid fa-calendar-day me-1 text-primary"></i> Yesterday's sales?</button>
+                            <button class="chat-suggest-chip" onclick="askAI(this.innerText)"><i class="fa-solid fa-receipt me-1 text-primary"></i> Today's bill count?</button>
+                            <button class="chat-suggest-chip" onclick="askAI(this.innerText)"><i class="fa-solid fa-trophy me-1 text-warning"></i> Top selling product?</button>
+                            <button class="chat-suggest-chip" onclick="askAI(this.innerText)"><i class="fa-solid fa-box-open me-1 text-danger"></i> Low stock items?</button>
+                            <button class="chat-suggest-chip" onclick="askAI(this.innerText)"><i class="fa-solid fa-book me-1 text-success"></i> Customer udhaar?</button>
                         </div>
 
                         <div id="chat-window" class="chat-window">
-                            <div class="chat-bubble chat-bubble-ai">
-                                🙏 Namaste! Main aapka Vyapar Saarthi AI assistant hoon. Aap mujhse store sales, top products, bill count, low stock ya udhaar ke baare mein Marathi, Hindi ya English mein pooch sakte hain!
+                            <div class="chat-bubble chat-bubble-ai" id="chat-welcome-bubble" data-i18n="assistant_welcome">
+                                🙏 Welcome! I am your Vyapar Saarthi AI Assistant. You can ask me about store sales, top products, bill count, low stock, or udhaar balance anytime!
                             </div>
                         </div>
 
                         <hr class="divider-vs">
 
                         <div class="input-group-vs">
-                            <input type="text" id="assistant-input-text" class="input-vs" placeholder='उदा. "आज किती सेल झाली?" / "Aaj ka total sale kitna hua?"' onkeydown="if(event.key==='Enter')submitAssistantQuery()">
+                            <input type="text" id="assistant-input-text" class="input-vs" data-i18n-placeholder="assistant_input_placeholder" placeholder='Ask anything (e.g. "What is today's total sale?")...' onkeydown="if(event.key==='Enter')submitAssistantQuery()">
                             <button class="btn-vs-secondary" id="btn-assistant-mic" onclick="toggleAssistantVoiceInput()" title="Speak question" style="border-radius:0;padding:0 14px">
                                 <i class="fa-solid fa-microphone" id="assistant-mic-icon"></i>
                             </button>
@@ -1896,8 +1960,8 @@
             ══════════════════════════════════════════════════ -->
             <div id="section-sales" class="app-section">
                 <div class="section-header d-flex align-items-center justify-content-between">
-                    <h2><i class="fa-solid fa-clock-rotate-left me-2" style="color:var(--primary)"></i>Sales History</h2>
-                    <button class="btn-vs-secondary" onclick="loadSalesHistory()"><i class="fa-solid fa-rotate me-1"></i>Refresh</button>
+                    <h2><i class="fa-solid fa-clock-rotate-left me-2" style="color:var(--primary)"></i><span data-i18n="sales_header">Sales History</span></h2>
+                    <button class="btn-vs-secondary" onclick="loadSalesHistory()"><i class="fa-solid fa-rotate me-1"></i><span data-i18n="btn_refresh_sales">Refresh</span></button>
                 </div>
 
                 <div class="card-vs">
@@ -1906,17 +1970,17 @@
                             <table class="table-vs" style="width:100%">
                                 <thead>
                                     <tr>
-                                        <th>Invoice #</th>
-                                        <th>Date & Time</th>
-                                        <th>Customer</th>
-                                        <th>Items</th>
-                                        <th>Status</th>
-                                        <th>Total</th>
-                                        <th>Receipt</th>
+                                        <th data-i18n="th_invoice">Invoice #</th>
+                                        <th data-i18n="th_datetime">Date & Time</th>
+                                        <th data-i18n="th_customer">Customer</th>
+                                        <th data-i18n="th_items_count">Items</th>
+                                        <th data-i18n="th_status">Status</th>
+                                        <th data-i18n="th_total">Total</th>
+                                        <th data-i18n="th_receipt">Receipt</th>
                                     </tr>
                                 </thead>
                                 <tbody id="sales-history-tbody">
-                                    <tr><td colspan="7" class="text-center p-4">Loading sales history...</td></tr>
+                                    <tr><td colspan="7" class="text-center p-4" data-i18n="sales_loading">Loading sales history...</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -1931,27 +1995,27 @@
     <nav class="bottom-nav">
         <button class="bnav-item active" onclick="showSection('dashboard')" id="bnav-dashboard">
             <span class="bnav-icon"><i class="fa-solid fa-house"></i></span>
-            Home
+            <span data-i18n="bnav_home">Home</span>
         </button>
         <button class="bnav-item" onclick="showSection('inventory')" id="bnav-inventory">
             <span class="bnav-icon"><i class="fa-solid fa-boxes-stacked"></i></span>
-            Inventory
+            <span data-i18n="bnav_inventory">Inventory</span>
         </button>
         <button class="bnav-item billing-fab" onclick="showSection('billing')" id="bnav-billing">
             <span class="bnav-icon"><i class="fa-solid fa-microphone"></i></span>
-            Billing
+            <span data-i18n="bnav_billing">Billing</span>
         </button>
         <button class="bnav-item" onclick="showSection('khata')" id="bnav-khata">
             <span class="bnav-icon"><i class="fa-solid fa-address-book"></i></span>
-            Khata
+            <span data-i18n="bnav_khata">Khata</span>
         </button>
         <button class="bnav-item" onclick="showSection('sales')" id="bnav-sales">
             <span class="bnav-icon"><i class="fa-solid fa-clock-rotate-left"></i></span>
-            History
+            <span data-i18n="bnav_history">History</span>
         </button>
         <button class="bnav-item" onclick="showSection('assistant')" id="bnav-assistant">
             <span class="bnav-icon"><i class="fa-solid fa-star-of-life"></i></span>
-            AI
+            <span data-i18n="bnav_ai">AI</span>
         </button>
     </nav>
 
@@ -1967,42 +2031,42 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content-vs modal-content border-0">
                 <div class="modal-header-vs">
-                    <h5><i class="fa-solid fa-plus-circle me-2" style="color:var(--primary)"></i>Add New Product</h5>
+                    <h5><i class="fa-solid fa-plus-circle me-2" style="color:var(--primary)"></i><span data-i18n="modal_add_product_title">Add New Product</span></h5>
                     <button class="close-btn" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="modal-body-vs">
-                    <div class="form-section-label">Basic Information</div>
+                    <div class="form-section-label" data-i18n="section_basic_info">Basic Information</div>
                     <div class="form-group-vs">
-                        <label class="label-vs">Product Name <span class="required">*</span></label>
+                        <label class="label-vs"><span data-i18n="lbl_product_name">Product Name</span> <span class="required">*</span></label>
                         <input type="text" id="new-prod-name" class="input-vs" placeholder="e.g. Tata Salt 1kg">
                     </div>
                     <div class="form-row-2">
                         <div class="form-group-vs">
-                            <label class="label-vs">Brand</label>
+                            <label class="label-vs" data-i18n="lbl_brand">Brand</label>
                             <input type="text" id="new-prod-brand" class="input-vs" placeholder="e.g. Tata">
                         </div>
                         <div class="form-group-vs">
-                            <label class="label-vs">Category</label>
+                            <label class="label-vs" data-i18n="lbl_category">Category</label>
                             <input type="text" id="new-prod-category" class="input-vs" placeholder="e.g. Groceries">
                         </div>
                     </div>
 
-                    <div class="form-section-label">Pricing</div>
+                    <div class="form-section-label" data-i18n="section_pricing">Pricing</div>
                     <div class="form-row-2">
                         <div class="form-group-vs">
-                            <label class="label-vs">Selling Price (₹) <span class="required">*</span></label>
+                            <label class="label-vs"><span data-i18n="lbl_sell_price">Selling Price (₹)</span> <span class="required">*</span></label>
                             <input type="number" id="new-prod-price" class="input-vs" placeholder="e.g. 28" min="0" step="0.01">
                         </div>
                         <div class="form-group-vs">
-                            <label class="label-vs">Cost Price (₹)</label>
+                            <label class="label-vs" data-i18n="lbl_cost_price">Cost Price (₹)</label>
                             <input type="number" id="new-prod-cost" class="input-vs" placeholder="e.g. 22" min="0" step="0.01">
                         </div>
                     </div>
 
-                    <div class="form-section-label">Stock</div>
+                    <div class="form-section-label" data-i18n="section_stock">Stock</div>
                     <div class="form-row-2">
                         <div class="form-group-vs">
-                            <label class="label-vs">Unit <span class="required">*</span></label>
+                            <label class="label-vs"><span data-i18n="lbl_unit">Unit</span> <span class="required">*</span></label>
                             <select id="new-prod-unit" class="select-vs">
                                 <option value="piece">Piece</option>
                                 <option value="packet" selected>Packet</option>
@@ -2015,34 +2079,34 @@
                             </select>
                         </div>
                         <div class="form-group-vs">
-                            <label class="label-vs">Current Stock <span class="required">*</span></label>
+                            <label class="label-vs"><span data-i18n="lbl_current_stock">Current Stock</span> <span class="required">*</span></label>
                             <input type="number" id="new-prod-stock" class="input-vs" value="10" min="0" placeholder="e.g. 40">
                         </div>
                     </div>
                     <div class="form-row-2">
                         <div class="form-group-vs">
-                            <label class="label-vs">Low Stock Alert</label>
+                            <label class="label-vs" data-i18n="lbl_low_stock_alert">Low Stock Alert</label>
                             <input type="number" id="new-prod-threshold" class="input-vs" value="2" min="0" placeholder="e.g. 5">
                         </div>
                         <div class="form-group-vs">
-                            <label class="label-vs">SKU</label>
+                            <label class="label-vs" data-i18n="lbl_sku">SKU</label>
                             <input type="text" id="new-prod-sku" class="input-vs" placeholder="e.g. PRD-001">
                         </div>
                     </div>
                     <div class="form-row-2">
                         <div class="form-group-vs">
-                            <label class="label-vs">Barcode</label>
+                            <label class="label-vs" data-i18n="lbl_barcode">Barcode</label>
                             <input type="text" id="new-prod-barcode" class="input-vs" placeholder="e.g. 8901234567890">
                         </div>
                         <div class="form-group-vs">
-                            <label class="label-vs">Image URL</label>
+                            <label class="label-vs" data-i18n="lbl_image_url">Image URL</label>
                             <input type="url" id="new-prod-image" class="input-vs" placeholder="https://...">
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer-vs">
-                    <button class="btn-vs-ghost" data-bs-dismiss="modal">Cancel</button>
-                    <button class="btn-vs-primary" onclick="submitAddProduct()"><i class="fa-solid fa-save me-1"></i>Save Product</button>
+                    <button class="btn-vs-ghost" data-bs-dismiss="modal" data-i18n="btn_cancel">Cancel</button>
+                    <button class="btn-vs-primary" onclick="submitAddProduct()"><i class="fa-solid fa-save me-1"></i><span data-i18n="btn_save_product">Save Product</span></button>
                 </div>
             </div>
         </div>
@@ -2053,7 +2117,7 @@
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content-vs modal-content border-0">
                 <div class="modal-header-vs">
-                    <h5><i class="fa-solid fa-pen me-2" style="color:var(--primary)"></i>Edit Product</h5>
+                    <h5><i class="fa-solid fa-pen me-2" style="color:var(--primary)"></i><span data-i18n="modal_edit_product_title">Edit Product</span></h5>
                     <button class="close-btn" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="modal-body-vs">
@@ -2077,7 +2141,7 @@
                             </select>
                         </div>
                         <div class="form-group-vs">
-                            <label class="label-vs">Category</label>
+                            <label class="label-vs" data-i18n="lbl_category">Category</label>
                             <input type="text" id="edit-prod-category" class="input-vs" placeholder="e.g. Groceries">
                         </div>
                     </div>
@@ -2087,38 +2151,38 @@
                             <input type="number" id="edit-prod-price" class="input-vs" min="0" step="0.01">
                         </div>
                         <div class="form-group-vs">
-                            <label class="label-vs">Cost Price (₹)</label>
+                            <label class="label-vs" data-i18n="lbl_cost_price">Cost Price (₹)</label>
                             <input type="number" id="edit-prod-cost" class="input-vs" min="0" step="0.01">
                         </div>
                     </div>
                     <div class="form-group-vs">
-                        <label class="label-vs">Brand</label>
+                        <label class="label-vs" data-i18n="lbl_brand">Brand</label>
                         <input type="text" id="edit-prod-brand" class="input-vs" placeholder="e.g. Fortune">
                     </div>
                     <div class="form-row-2">
                         <div class="form-group-vs">
-                            <label class="label-vs">Low Stock Alert</label>
+                            <label class="label-vs" data-i18n="lbl_low_stock_alert">Low Stock Alert</label>
                             <input type="number" id="edit-prod-threshold" class="input-vs" min="0">
                         </div>
                         <div class="form-group-vs">
-                            <label class="label-vs">SKU</label>
+                            <label class="label-vs" data-i18n="lbl_sku">SKU</label>
                             <input type="text" id="edit-prod-sku" class="input-vs">
                         </div>
                     </div>
                     <div class="form-row-2">
                         <div class="form-group-vs">
-                            <label class="label-vs">Barcode</label>
+                            <label class="label-vs" data-i18n="lbl_barcode">Barcode</label>
                             <input type="text" id="edit-prod-barcode" class="input-vs">
                         </div>
                         <div class="form-group-vs">
-                            <label class="label-vs">Image URL</label>
+                            <label class="label-vs" data-i18n="lbl_image_url">Image URL</label>
                             <input type="url" id="edit-prod-image" class="input-vs">
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer-vs">
-                    <button class="btn-vs-ghost" data-bs-dismiss="modal">Cancel</button>
-                    <button class="btn-vs-primary" onclick="submitEditProduct()"><i class="fa-solid fa-save me-1"></i>Update Product</button>
+                    <button class="btn-vs-ghost" data-bs-dismiss="modal" data-i18n="btn_cancel">Cancel</button>
+                    <button class="btn-vs-primary" onclick="submitEditProduct()"><i class="fa-solid fa-save me-1"></i><span data-i18n="btn_update_product">Update Product</span></button>
                 </div>
             </div>
         </div>
@@ -2129,12 +2193,12 @@
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content-vs modal-content border-0">
                 <div class="modal-header-vs">
-                    <h5><i class="fa-solid fa-file-csv me-2" style="color:var(--green)"></i>Import Products via CSV</h5>
+                    <h5><i class="fa-solid fa-file-csv me-2" style="color:var(--green)"></i><span data-i18n="modal_csv_title">Import Products via CSV</span></h5>
                     <button class="close-btn" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="modal-body-vs">
                     <div class="form-group-vs">
-                        <label class="label-vs">Select CSV File</label>
+                        <label class="label-vs" data-i18n="lbl_select_csv">Select CSV File</label>
                         <input class="input-vs" type="file" id="csvFileInput" accept=".csv" style="height:auto;padding:10px 14px">
                         <p style="font-size:12px;color:var(--text-muted);margin-top:6px">Columns: name, brand, category, price, cost_price, unit, stock, threshold, sku, barcode</p>
                     </div>
@@ -2156,8 +2220,8 @@
                     </div>
                 </div>
                 <div class="modal-footer-vs">
-                    <button class="btn-vs-secondary" onclick="previewCsv()">Preview</button>
-                    <button class="btn-vs-primary" id="btnConfirmImport" onclick="confirmImport()" disabled><i class="fa-solid fa-check me-1"></i>Confirm Import</button>
+                    <button class="btn-vs-secondary" onclick="previewCsv()" data-i18n="btn_preview">Preview</button>
+                    <button class="btn-vs-primary" id="btnConfirmImport" onclick="confirmImport()" disabled><i class="fa-solid fa-check me-1"></i><span data-i18n="btn_confirm_import">Confirm Import</span></button>
                 </div>
             </div>
         </div>
@@ -2168,22 +2232,22 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content-vs modal-content border-0">
                 <div class="modal-header-vs">
-                    <h5><i class="fa-solid fa-user-plus me-2" style="color:#7C3AED"></i>Add Customer</h5>
+                    <h5><i class="fa-solid fa-user-plus me-2" style="color:#7C3AED"></i><span data-i18n="modal_add_cust_title">Add Customer</span></h5>
                     <button class="close-btn" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="modal-body-vs">
                     <div class="form-group-vs">
-                        <label class="label-vs">Customer Name <span class="required">*</span></label>
+                        <label class="label-vs"><span data-i18n="lbl_cust_name">Customer Name</span> <span class="required">*</span></label>
                         <input type="text" id="new-cust-name" class="input-vs" placeholder="e.g. Rahul Patil">
                     </div>
                     <div class="form-group-vs">
-                        <label class="label-vs">Phone Number</label>
+                        <label class="label-vs" data-i18n="lbl_cust_phone">Phone Number</label>
                         <input type="text" id="new-cust-phone" class="input-vs" placeholder="e.g. 98765 43210">
                     </div>
                 </div>
                 <div class="modal-footer-vs">
-                    <button class="btn-vs-ghost" data-bs-dismiss="modal">Cancel</button>
-                    <button class="btn-vs-primary" onclick="submitAddCustomer()" style="width:100%"><i class="fa-solid fa-user-plus me-1"></i>Create Customer</button>
+                    <button class="btn-vs-ghost" data-bs-dismiss="modal" data-i18n="btn_cancel">Cancel</button>
+                    <button class="btn-vs-primary" onclick="submitAddCustomer()" style="width:100%"><i class="fa-solid fa-user-plus me-1"></i><span data-i18n="btn_create_cust">Create Customer</span></button>
                 </div>
             </div>
         </div>
@@ -2194,23 +2258,103 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content-vs modal-content border-0">
                 <div class="modal-header-vs">
-                    <h5><i class="fa-solid fa-money-bill-wave me-2" style="color:var(--green)"></i>Record Udhaar Payment</h5>
+                    <h5><i class="fa-solid fa-money-bill-wave me-2" style="color:var(--green)"></i><span data-i18n="modal_payment_title">Record Udhaar Payment</span></h5>
                     <button class="close-btn" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="modal-body-vs">
                     <input type="hidden" id="pay-cust-id">
                     <div style="background:var(--amber-light);border:1px solid var(--amber);border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:16px">
-                        <span style="font-size:13px;color:#92400E;font-weight:500">Recording payment for: </span>
+                        <span style="font-size:13px;color:#92400E;font-weight:500" data-i18n="payment_for_label">Recording payment for: </span>
                         <strong id="pay-cust-name" style="color:#D97706"></strong>
                     </div>
                     <div class="form-group-vs">
-                        <label class="label-vs">Amount Paid (₹) <span class="required">*</span></label>
+                        <label class="label-vs"><span data-i18n="lbl_amount_paid">Amount Paid (₹)</span> <span class="required">*</span></label>
                         <input type="number" id="pay-amount" class="input-vs" placeholder="e.g. 100" min="0">
                     </div>
                 </div>
                 <div class="modal-footer-vs">
-                    <button class="btn-vs-ghost" data-bs-dismiss="modal">Cancel</button>
-                    <button class="btn-vs-green" onclick="submitRecordPayment()" style="width:100%;justify-content:center;height:48px"><i class="fa-solid fa-check-circle me-1"></i>Record Payment</button>
+                    <button class="btn-vs-ghost" data-bs-dismiss="modal" data-i18n="btn_cancel">Cancel</button>
+                    <button class="btn-vs-green" onclick="submitRecordPayment()" style="width:100%;justify-content:center;height:48px"><i class="fa-solid fa-check-circle me-1"></i><span data-i18n="btn_record_payment">Record Payment</span></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Digital Bill (WhatsApp) Prompt Modal -->
+    <div class="modal fade" id="modalDigitalBillOption" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content-vs modal-content border-0">
+                <div class="modal-header-vs">
+                    <h5 id="digital-bill-modal-title"><i class="fa-brands fa-whatsapp me-2" style="color:var(--green)"></i><span data-i18n="modal_digital_title">Digital Bill / डिजिटल बिल</span></h5>
+                    <button class="close-btn" onclick="skipDigitalBill()"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="modal-body-vs">
+                    <div id="digital-bill-invoice-info" style="background:var(--primary-light);border:1px solid rgba(26,111,255,0.2);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center">
+                        <div>
+                            <span style="font-size:12px;color:var(--text-secondary)">Invoice Number</span>
+                            <div id="digital-bill-invoice-num" style="font-weight:700;color:var(--primary)">#INV-000</div>
+                        </div>
+                        <div class="text-end">
+                            <span style="font-size:12px;color:var(--text-secondary)">Bill Total</span>
+                            <div id="digital-bill-total-amt" style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:18px;color:var(--green)">₹0.00</div>
+                        </div>
+                    </div>
+
+                    <!-- Step 1: "Do you want digital bill?" (Paid / Walk-in) -->
+                    <div id="digital-bill-step-ask">
+                        <div class="text-center py-2 mb-3">
+                            <div style="width:58px;height:58px;border-radius:50%;background:var(--green-light);color:var(--green);display:inline-flex;align-items:center;justify-content:center;font-size:30px;margin-bottom:12px">
+                                <i class="fa-brands fa-whatsapp"></i>
+                            </div>
+                            <h5 style="font-weight:700;margin-bottom:4px" data-i18n="modal_digital_ask">Do you want digital bill?</h5>
+                            <p style="font-size:13px;color:var(--text-secondary);margin:0" data-i18n="modal_digital_sub">
+                                क्या आप ग्राहक को व्हाट्सएप पर डिजिटल बिल भेजना चाहते हैं?
+                            </p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn-vs-ghost flex-fill justify-content-center" onclick="skipDigitalBill()">
+                                <i class="fa-solid fa-xmark me-1"></i><span data-i18n="btn_skip_digital">No / Skip</span>
+                            </button>
+                            <button type="button" class="btn-vs-green flex-fill justify-content-center" onclick="showDigitalBillPhoneInput()">
+                                <i class="fa-brands fa-whatsapp me-1"></i><span data-i18n="btn_send_whatsapp">Yes / Send</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Customer WhatsApp Number Input -->
+                    <div id="digital-bill-step-phone" class="d-none">
+                        <div class="mb-3 text-center" id="digital-bill-phone-headline">
+                            <h6 style="font-weight:700;margin-bottom:2px" data-i18n="modal_digital_phone_title">Customer's WhatsApp Number</h6>
+                            <p class="text-secondary small mb-0" data-i18n="modal_digital_phone_sub">Enter 10-digit mobile number to share the bill link</p>
+                        </div>
+                        <div class="form-group-vs mb-2">
+                            <label class="label-vs d-flex justify-content-between">
+                                <span><span data-i18n="lbl_mobile_number">Mobile Number</span> <span class="required">*</span></span>
+                                <span style="font-size:11px;color:var(--text-secondary)" data-i18n="lbl_mobile_digits">10 Digits (Standard)</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0 fw-bold text-muted" style="border-radius:var(--radius-sm) 0 0 var(--radius-sm)">+91</span>
+                                <input type="tel" id="digital-bill-phone-input" class="input-vs" style="border-radius:0 var(--radius-sm) var(--radius-sm) 0;border-left:none" maxlength="10" placeholder="e.g. 9876543210" oninput="onDigitalBillPhoneInput(this)" onkeydown="if(event.key==='Enter') submitSendWhatsAppBill()">
+                            </div>
+                            <div id="digital-bill-phone-error" class="text-danger small mt-1 d-none" style="font-weight:600">
+                                <i class="fa-solid fa-circle-exclamation me-1"></i><span id="digital-bill-phone-error-text">Please enter a valid 10-digit mobile number.</span>
+                            </div>
+                        </div>
+                        <div class="small text-muted mb-3" style="font-size:12px;background:var(--card-hover-bg);padding:8px 12px;border-radius:var(--radius-sm)">
+                            <i class="fa-solid fa-info-circle me-1 text-primary"></i><span data-i18n="digital_info_text">Formatted invoice and digital bill receipt link will open in WhatsApp.</span>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn-vs-ghost" id="digital-bill-back-btn" onclick="backToDigitalBillAsk()">
+                                <i class="fa-solid fa-arrow-left me-1"></i><span data-i18n="btn_back">Back</span>
+                            </button>
+                            <button type="button" class="btn-vs-secondary d-none" id="digital-bill-skip-btn" onclick="skipDigitalBill()" data-i18n="btn_skip_view">
+                                Skip & View Receipt
+                            </button>
+                            <button type="button" class="btn-vs-green flex-fill justify-content-center" id="btn-submit-digital-bill" onclick="submitSendWhatsAppBill()">
+                                <i class="fa-brands fa-whatsapp me-1"></i><span data-i18n="btn_submit_digital">Send on WhatsApp</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -2221,16 +2365,16 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content-vs modal-content border-0">
                 <div class="modal-header-vs">
-                    <h5><i class="fa-solid fa-file-invoice-dollar me-2" style="color:var(--green)"></i>Generated Bill Receipt</h5>
+                    <h5><i class="fa-solid fa-file-invoice-dollar me-2" style="color:var(--green)"></i><span data-i18n="modal_receipt_title">Generated Bill Receipt</span></h5>
                     <button class="close-btn" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="modal-body-vs p-0">
                     <iframe id="receipt-iframe" src="about:blank" style="width:100%;height:440px;border:none;border-radius:0 0 var(--radius-sm) var(--radius-sm)"></iframe>
                 </div>
                 <div class="modal-footer-vs d-flex gap-2">
-                    <button class="btn-vs-secondary" onclick="printReceiptIframe()"><i class="fa-solid fa-print me-1"></i>Print</button>
-                    <a id="receipt-whatsapp-btn" href="#" target="_blank" class="btn-vs-green" style="text-decoration:none;display:none"><i class="fa-brands fa-whatsapp me-1"></i>WhatsApp</a>
-                    <button class="btn-vs-primary" data-bs-dismiss="modal" style="flex:1;justify-content:center"><i class="fa-solid fa-check me-1"></i>Done</button>
+                    <button class="btn-vs-secondary" onclick="printReceiptIframe()"><i class="fa-solid fa-print me-1"></i><span data-i18n="btn_print">Print</span></button>
+                    <a id="receipt-whatsapp-btn" href="#" target="_blank" class="btn-vs-green" style="text-decoration:none;display:inline-flex;align-items:center" onclick="handleReceiptModalWhatsAppClick(event)"><i class="fa-brands fa-whatsapp me-1"></i><span data-i18n="btn_share_whatsapp">Share on WhatsApp</span></a>
+                    <button class="btn-vs-primary" data-bs-dismiss="modal" style="flex:1;justify-content:center"><i class="fa-solid fa-check me-1"></i><span data-i18n="btn_close_done">Done</span></button>
                 </div>
             </div>
         </div>
@@ -2241,11 +2385,11 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content-vs modal-content border-0">
                 <div class="modal-header-vs">
-                    <h5><i class="fa-solid fa-volume-high me-2" style="color:var(--primary)"></i>Bill Read-Back & Verification</h5>
+                    <h5><i class="fa-solid fa-volume-high me-2" style="color:var(--primary)"></i><span data-i18n="modal_readback_title">Bill Read-Back & Verification</span></h5>
                     <button class="close-btn" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="modal-body-vs">
-                    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:10px">
+                    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:10px" data-i18n="modal_readback_sub">
                         Please review the spoken read-back before confirming checkout:
                     </p>
                     <div id="readback-speech-text-box" style="background:var(--card-hover-bg);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:12px 14px;font-size:13px;line-height:1.5;color:var(--text);margin-bottom:14px;font-weight:500">
@@ -2253,14 +2397,14 @@
                     <div id="readback-items-breakdown" style="max-height:180px;overflow-y:auto;margin-bottom:12px">
                     </div>
                     <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--border-color)">
-                        <span style="font-weight:600;color:var(--text-secondary)">Total Amount:</span>
+                        <span style="font-weight:600;color:var(--text-secondary)" data-i18n="modal_readback_total">Total Amount:</span>
                         <span id="readback-total-display" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:22px;font-weight:800;color:var(--green)">₹0.00</span>
                     </div>
                 </div>
                 <div class="modal-footer-vs">
-                    <button class="btn-vs-ghost" data-bs-dismiss="modal">Edit Cart</button>
+                    <button class="btn-vs-ghost" data-bs-dismiss="modal" data-i18n="btn_edit_cart">Edit Cart</button>
                     <button class="btn-vs-green" id="btn-execute-checkout" onclick="proceedWithConfirmedCheckout()" style="height:48px;padding:0 20px;font-weight:700">
-                        <i class="fa-solid fa-check-circle me-1"></i>Confirm & Complete Sale
+                        <i class="fa-solid fa-check-circle me-1"></i><span data-i18n="btn_confirm_complete">Confirm & Complete Sale</span>
                     </button>
                 </div>
             </div>
@@ -2273,12 +2417,12 @@
             <div class="modal-content-vs modal-content border-0">
                 <div class="modal-header-vs">
                     <div>
-                        <h5 class="mb-0"><i class="fa-solid fa-store me-2" style="color:var(--primary)"></i>My Stores & Branches</h5>
-                        <p class="mb-0" style="font-size:12px;color:var(--text-secondary)">Manage your shops or switch active outlet session</p>
+                        <h5 class="mb-0"><i class="fa-solid fa-store me-2" style="color:var(--primary)"></i><span data-i18n="modal_stores_title">My Stores & Branches</span></h5>
+                        <p class="mb-0" style="font-size:12px;color:var(--text-secondary)" data-i18n="modal_stores_sub">Manage your shops or switch active outlet session</p>
                     </div>
                     <div class="d-flex align-items-center gap-2">
                         <button class="btn-vs-primary" onclick="showAddStoreModal()" style="height:36px;padding:0 14px;font-size:12px">
-                            <i class="fa-solid fa-plus me-1"></i> Add New Store
+                            <i class="fa-solid fa-plus me-1"></i> <span data-i18n="btn_add_new_store">Add New Store</span>
                         </button>
                         <button class="close-btn" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i></button>
                     </div>
@@ -2302,36 +2446,36 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content-vs modal-content border-0">
                 <div class="modal-header-vs">
-                    <h5><i class="fa-solid fa-shop me-2" style="color:var(--green)"></i>Add New Shop / Outlet</h5>
+                    <h5><i class="fa-solid fa-shop me-2" style="color:var(--green)"></i><span data-i18n="modal_add_store_title">Add New Shop / Outlet</span></h5>
                     <button class="close-btn" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="modal-body-vs">
-                    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">
+                    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px" data-i18n="modal_add_store_sub">
                         Register a new store under your account. Inventory and sales are maintained independently for each store.
                     </p>
                     <div class="form-group-vs">
-                        <label class="label-vs">Store / Shop Name <span class="required">*</span></label>
+                        <label class="label-vs"><span data-i18n="lbl_store_name">Store / Shop Name</span> <span class="required">*</span></label>
                         <input type="text" id="new-store-name" class="input-vs" placeholder="e.g. Kothrud Super Market">
                     </div>
                     <div class="form-group-vs">
-                        <label class="label-vs">Address / Location</label>
+                        <label class="label-vs" data-i18n="lbl_store_addr">Address / Location</label>
                         <input type="text" id="new-store-address" class="input-vs" placeholder="e.g. Shop 12, DP Road, Kothrud, Pune">
                     </div>
                     <div class="form-row-2">
                         <div class="form-group-vs">
-                            <label class="label-vs">Phone Number</label>
+                            <label class="label-vs" data-i18n="lbl_cust_phone">Phone Number</label>
                             <input type="text" id="new-store-phone" class="input-vs" placeholder="e.g. +91 9876543211">
                         </div>
                         <div class="form-group-vs">
-                            <label class="label-vs">GSTIN (Optional)</label>
+                            <label class="label-vs" data-i18n="lbl_store_gstin">GSTIN (Optional)</label>
                             <input type="text" id="new-store-gstin" class="input-vs" placeholder="e.g. 27AAACW1234F1Z5">
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer-vs">
-                    <button class="btn-vs-ghost" data-bs-dismiss="modal">Cancel</button>
+                    <button class="btn-vs-ghost" data-bs-dismiss="modal" data-i18n="btn_cancel">Cancel</button>
                     <button class="btn-vs-primary" onclick="submitAddStore()" style="height:44px;padding:0 20px;font-weight:700">
-                        <i class="fa-solid fa-check-circle me-1"></i> Save & Switch to Store
+                        <i class="fa-solid fa-check-circle me-1"></i> <span data-i18n="btn_create_store">Save & Switch to Store</span>
                     </button>
                 </div>
             </div>
@@ -2342,7 +2486,928 @@
          SCRIPTS
     ══════════════════════════════════════════════════════════ -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/chotu.js"></script>
     <script>
+        /* ═══ MULTI-LANGUAGE TRANSLATION SYSTEM (English, Hindi, Marathi, Hinglish) ═══ */
+        const TRANSLATIONS = {
+        "en": {
+                "brand_name": "Vyapar Saarthi",
+                "brand_tagline": "Your AI Business Companion",
+                "nav_section_main": "Main",
+                "nav_dashboard": "Dashboard",
+                "nav_billing": "Voice Billing",
+                "nav_inventory": "Inventory",
+                "nav_khata": "Customers / Khata",
+                "nav_section_mgmt": "Management",
+                "nav_stores": "My Stores / Outlets",
+                "nav_section_insights": "Insights",
+                "nav_sales": "Sales History",
+                "nav_assistant": "AI Assistant",
+                "owner_switch": "Owner • Switch",
+                "greeting_morning": "Good morning",
+                "greeting_afternoon": "Good afternoon",
+                "greeting_evening": "Good evening",
+                "btn_add_store": "Add Store",
+                "btn_refresh": "Refresh",
+                "stat_revenue_label": "Today's Revenue",
+                "stat_revenue_sub": "Live aggregate",
+                "stat_bills_label": "Bills Today",
+                "stat_bills_sub": "Confirmed bills",
+                "stat_khata_label": "Pending Khata",
+                "stat_khata_sub": "Outstanding udhaar",
+                "stat_alerts_label": "Low Stock Alerts",
+                "stat_alerts_sub": "Items need reorder",
+                "hero_voice_title": "🎤 Start Voice Billing",
+                "hero_voice_sub": "Speak in Hindi, English, or Marathi — e.g. \"2 packet fortune oil aur 1 aata do\"",
+                "qa_add_product": "Add Product",
+                "qa_inventory": "Inventory",
+                "qa_khata": "Khata",
+                "qa_ask_ai": "Ask AI",
+                "billing_header": "Voice Billing",
+                "voice_terminal_title": "Voice Terminal",
+                "voice_terminal_sub": "Tap the microphone and speak your order clearly",
+                "mic_tap_to_start": "Tap mic to start speaking",
+                "mic_listening": "Listening... Speak items clearly",
+                "mic_tap_stop": "Tap mic to stop & process",
+                "mic_done_listening": "Done Listening",
+                "voice_input_placeholder": "Or type here (e.g. \"2 packet fortune oil aur 1 packet aata do\")",
+                "try_sample_1": "Try: \"2 packet fortune oil aur 1 packet aata do\"",
+                "try_sample_2": "Try Ambiguous: \"1 packet oil do\"",
+                "active_draft_title": "Active Draft Bill",
+                "draft_no_draft": "No Draft",
+                "btn_clear_draft": "Clear",
+                "quick_search_placeholder": "Quick Search & Add Item (e.g. Sugar, Atta)...",
+                "clarification_title": "AI Clarification Needed",
+                "cart_empty_title": "No items yet",
+                "cart_empty_sub": "Speak or search product above to add items to bill",
+                "th_item": "Item",
+                "th_qty": "Qty",
+                "th_price": "Price",
+                "th_total": "Total",
+                "grand_total": "Grand Total",
+                "customer_select_label": "Customer (Required for Udhaar)",
+                "customer_walkin": "— Cash / Walk-in Sale —",
+                "btn_cash_paid": "Cash Paid",
+                "btn_add_udhaar": "Add to Udhaar",
+                "inv_header": "Inventory",
+                "btn_import_csv": "Import CSV",
+                "badge_total_products": "Total",
+                "badge_low_stock": "Low Stock",
+                "badge_out_of_stock": "Out of Stock",
+                "inv_search_placeholder": "Search products, brands, SKU...",
+                "th_product": "Product",
+                "th_stock": "Stock",
+                "th_status": "Status",
+                "th_actions": "Actions",
+                "inv_empty_title": "No products yet",
+                "inv_empty_sub": "Add your first product to start billing faster",
+                "status_in_stock": "In Stock",
+                "status_low_stock": "Low Stock",
+                "status_out_of_stock": "Out of Stock",
+                "khata_header": "Customers / Khata",
+                "btn_add_customer": "Add Customer",
+                "khata_outstanding_label": "Total Outstanding",
+                "khata_outstanding_sub": "Across all customers",
+                "khata_search_placeholder": "Search customer name...",
+                "khata_empty_title": "No customers yet",
+                "khata_empty_sub": "Add customers to start managing Khata and track udhaar",
+                "badge_pending_udhaar": "Pending Udhaar",
+                "badge_cleared": "Cleared",
+                "btn_pay": "Pay",
+                "sales_header": "Sales History",
+                "btn_refresh_sales": "Refresh",
+                "th_invoice": "Invoice #",
+                "th_datetime": "Date & Time",
+                "th_customer": "Customer",
+                "th_items_count": "Items",
+                "th_receipt": "Receipt",
+                "sales_loading": "Loading sales history...",
+                "sales_empty_title": "No sales recorded yet",
+                "sales_empty_sub": "Bills created via voice or manual billing will appear here",
+                "assistant_header": "Vyapar Saarthi AI",
+                "assistant_card_title": "AI Business Assistant",
+                "assistant_card_sub": "Ask sales & business queries in Marathi, Hindi, or English",
+                "assistant_welcome": "🙏 Welcome! I am your Vyapar Saarthi AI Assistant. You can ask me about store sales, top products, bill count, low stock, or udhaar balance anytime!",
+                "assistant_input_placeholder": "Ask anything (e.g. \"What is today's total sale?\")...",
+                "chip_today_sales": "Today's sales?",
+                "chip_yesterday_sales": "Yesterday's sales?",
+                "chip_bill_count": "Today's bill count?",
+                "chip_top_product": "Top selling product?",
+                "chip_low_stock": "Low stock items?",
+                "chip_customer_balance": "Customer udhaar?",
+                "modal_readback_title": "Bill Read-Back & Verification",
+                "modal_readback_sub": "Please review the spoken read-back before confirming checkout:",
+                "modal_readback_total": "Total Amount:",
+                "btn_edit_cart": "Edit Cart",
+                "btn_confirm_complete": "Confirm & Complete Sale",
+                "modal_digital_title": "Digital Bill / डिजिटल बिल",
+                "modal_digital_ask": "Do you want digital bill?",
+                "modal_digital_sub": "Would you like to send a digital bill link to the customer on WhatsApp?",
+                "btn_skip_digital": "No / Skip",
+                "btn_send_whatsapp": "Yes / Send",
+                "modal_digital_phone_title": "Customer's WhatsApp Number",
+                "modal_digital_phone_sub": "Enter 10-digit mobile number to share the bill link",
+                "lbl_mobile_number": "Mobile Number",
+                "lbl_mobile_digits": "10 Digits (Standard)",
+                "digital_info_text": "Formatted invoice and digital bill receipt link will open in WhatsApp.",
+                "btn_back": "Back",
+                "btn_skip_view": "Skip & View Receipt",
+                "btn_submit_digital": "Send on WhatsApp",
+                "modal_receipt_title": "Generated Bill Receipt",
+                "btn_print": "Print",
+                "btn_share_whatsapp": "Share on WhatsApp",
+                "btn_close_done": "Done",
+                "modal_add_product_title": "Add New Product",
+                "section_basic_info": "Basic Information",
+                "lbl_product_name": "Product Name",
+                "lbl_brand": "Brand",
+                "lbl_category": "Category",
+                "section_pricing": "Pricing",
+                "lbl_sell_price": "Selling Price (₹)",
+                "lbl_cost_price": "Cost Price (₹)",
+                "section_stock": "Stock",
+                "lbl_unit": "Unit",
+                "lbl_current_stock": "Current Stock",
+                "lbl_low_stock_alert": "Low Stock Alert",
+                "lbl_sku": "SKU",
+                "lbl_barcode": "Barcode",
+                "lbl_image_url": "Image URL",
+                "btn_cancel": "Cancel",
+                "btn_save_product": "Save Product",
+                "modal_edit_product_title": "Edit Product",
+                "btn_update_product": "Update Product",
+                "modal_csv_title": "Import Products via CSV",
+                "lbl_select_csv": "Select CSV File",
+                "csv_sub": "Columns: name, brand, category, price, cost_price, unit, stock, threshold, sku, barcode",
+                "csv_valid_rows": "Valid Rows",
+                "csv_invalid_rows": "Invalid Rows",
+                "csv_errors_found": "Errors Found:",
+                "btn_preview": "Preview",
+                "btn_confirm_import": "Confirm Import",
+                "modal_add_cust_title": "Add Customer",
+                "lbl_cust_name": "Customer Name",
+                "lbl_cust_phone": "Phone Number",
+                "btn_create_cust": "Create Customer",
+                "modal_payment_title": "Record Udhaar Payment",
+                "payment_for_label": "Recording payment for:",
+                "lbl_amount_paid": "Amount Paid (₹)",
+                "btn_record_payment": "Record Payment",
+                "modal_stores_title": "My Stores & Branches",
+                "modal_stores_sub": "Manage your shops or switch active outlet session",
+                "btn_add_new_store": "Add New Store",
+                "modal_stores_empty": "No Stores Found",
+                "modal_stores_empty_sub": "Click \"Add New Store\" to create your first store.",
+                "badge_active_session": "Active Session",
+                "badge_primary": "Primary",
+                "btn_current_store": "Current Store",
+                "btn_switch_store": "Switch to Store",
+                "modal_add_store_title": "Add New Shop / Outlet",
+                "modal_add_store_sub": "Register a new store under your account. Inventory and sales are maintained independently for each store.",
+                "lbl_store_name": "Store / Shop Name",
+                "lbl_store_addr": "Address / Location",
+                "lbl_store_phone": "Phone Number",
+                "lbl_store_gstin": "GSTIN (Optional)",
+                "btn_create_store": "Save & Switch to Store",
+                "bnav_home": "Home",
+                "bnav_inventory": "Inventory",
+                "bnav_billing": "Billing",
+                "bnav_khata": "Khata",
+                "bnav_history": "History",
+                "bnav_ai": "AI",
+                "toast_lang_changed": "Language changed to English",
+                "toast_draft_cleared": "Draft bill cleared",
+                "toast_items_added": "Items added to bill ✓",
+                "toast_select_cust": "Please select a customer for Udhaar"
+        },
+        "hi": {
+                "brand_name": "व्यापार सारथी",
+                "brand_tagline": "आपका AI व्यापार साथी",
+                "nav_section_main": "मुख्य",
+                "nav_dashboard": "डैशबोर्ड",
+                "nav_billing": "आवाज़ से बिलिंग",
+                "nav_inventory": "इन्वेंट्री (सामान)",
+                "nav_khata": "ग्राहक / खाता",
+                "nav_section_mgmt": "प्रबंधन",
+                "nav_stores": "मेरी दुकानें / शाखाएं",
+                "nav_section_insights": "व्यापार रिपोर्ट",
+                "nav_sales": "बिक्री का इतिहास",
+                "nav_assistant": "AI सहायक",
+                "owner_switch": "मालिक • बदलें",
+                "greeting_morning": "सुप्रभात",
+                "greeting_afternoon": "शुभ दोपहर",
+                "greeting_evening": "शुभ संध्या",
+                "btn_add_store": "दुकान जोड़ें",
+                "btn_refresh": "रिफ्रेश",
+                "stat_revenue_label": "आज की कुल बिक्री",
+                "stat_revenue_sub": "लाइव हिसाब",
+                "stat_bills_label": "आज के कुल बिल",
+                "stat_bills_sub": "सफल बिल",
+                "stat_khata_label": "बाकी उधारी (खाता)",
+                "stat_khata_sub": "ग्राहकों पर बाकी",
+                "stat_alerts_label": "कम स्टॉक अलर्ट",
+                "stat_alerts_sub": "सामान तुरंत मंगाना है",
+                "hero_voice_title": "🎤 बोलकर बिल बनाएं",
+                "hero_voice_sub": "हिंदी, मराठी या इंग्लिश में बोलें — जैसे \"2 पैकेट फॉर्च्यून तेल और 1 आटा दो\"",
+                "qa_add_product": "सामान जोड़ें",
+                "qa_inventory": "इन्वेंट्री",
+                "qa_khata": "खाता",
+                "qa_ask_ai": "AI से पूछें",
+                "billing_header": "आवाज़ से बिलिंग",
+                "voice_terminal_title": "वॉइस टर्मिनल",
+                "voice_terminal_sub": "माइक दबाकर अपना ऑर्डर साफ आवाज़ में बोलें",
+                "mic_tap_to_start": "बोलने के लिए माइक दबाएं",
+                "mic_listening": "सुन रहे हैं... सामान बोलिए",
+                "mic_tap_stop": "रोकने के लिए माइक दबाएं",
+                "mic_done_listening": "बोलना पूरा हुआ",
+                "voice_input_placeholder": "या यहाँ टाइप करें (उदा. \"2 पैकेट तेल और 1 आटा\")",
+                "try_sample_1": "ट्राई करें: \"2 packet fortune oil aur 1 packet aata do\"",
+                "try_sample_2": "ट्राई करें: \"1 packet oil do\"",
+                "active_draft_title": "चालू बिल (ड्राफ्ट)",
+                "draft_no_draft": "कोई बिल नहीं",
+                "btn_clear_draft": "हटाएं",
+                "quick_search_placeholder": "सामान खोजें और जोड़ें (उदा. चीनी, आटा)...",
+                "clarification_title": "AI स्पष्टीकरण आवश्यक",
+                "cart_empty_title": "बिल में कोई सामान नहीं",
+                "cart_empty_sub": "सामान जोड़ने के लिए बोलें या ऊपर खोजें",
+                "th_item": "सामान",
+                "th_qty": "मात्रा",
+                "th_price": "दर",
+                "th_total": "कुल",
+                "grand_total": "कुल बिल राशि",
+                "customer_select_label": "ग्राहक (उधारी के लिए आवश्यक)",
+                "customer_walkin": "— नकद / नया ग्राहक —",
+                "btn_cash_paid": "नकद भुगतान मिला",
+                "btn_add_udhaar": "उधारी में जोड़ें",
+                "inv_header": "इन्वेंट्री (सामान)",
+                "btn_import_csv": "CSV से लोड करें",
+                "badge_total_products": "कुल सामान",
+                "badge_low_stock": "कम स्टॉक",
+                "badge_out_of_stock": "खत्म हो गया",
+                "inv_search_placeholder": "सामान, ब्रांड, कोड खोजें...",
+                "th_product": "सामान",
+                "th_stock": "स्टॉक",
+                "th_status": "स्थिति",
+                "th_actions": "कार्रवाई",
+                "inv_empty_title": "कोई सामान नहीं मिला",
+                "inv_empty_sub": "तेजी से बिलिंग करने के लिए पहला सामान जोड़ें",
+                "status_in_stock": "उपलब्ध",
+                "status_low_stock": "कम स्टॉक",
+                "status_out_of_stock": "खत्म",
+                "khata_header": "ग्राहक और उधारी खाता",
+                "btn_add_customer": "नया ग्राहक जोड़ें",
+                "khata_outstanding_label": "कुल बाकी उधारी",
+                "khata_outstanding_sub": "सभी ग्राहकों की कुल उधारी",
+                "khata_search_placeholder": "ग्राहक का नाम खोजें...",
+                "khata_empty_title": "अभी कोई ग्राहक नहीं है",
+                "khata_empty_sub": "खाता और उधारी ट्रैक करने के लिए ग्राहक जोड़ें",
+                "badge_pending_udhaar": "बाकी उधारी",
+                "badge_cleared": "चुक्ता हुआ",
+                "btn_pay": "जमा करें",
+                "sales_header": "बिक्री का इतिहास",
+                "btn_refresh_sales": "रिफ्रेश",
+                "th_invoice": "चालान सं.",
+                "th_datetime": "तारीख और समय",
+                "th_customer": "ग्राहक",
+                "th_items_count": "सामान संख्या",
+                "th_receipt": "रसीद",
+                "sales_loading": "बिक्री इतिहास लोड हो रहा है...",
+                "sales_empty_title": "अभी कोई बिक्री दर्ज नहीं है",
+                "sales_empty_sub": "वॉइस या मैनुअल बिलिंग से बने बिल यहाँ दिखेंगे",
+                "assistant_header": "व्यापार सारथी AI",
+                "assistant_card_title": "AI व्यापार सहायक",
+                "assistant_card_sub": "हिंदी, मराठी या अंग्रेजी में अपनी दुकान के सवाल पूछें",
+                "assistant_welcome": "🙏 नमस्ते! मैं आपका व्यापार सारथी AI सहायक हूँ। आप मुझसे दुकान की बिक्री, सबसे ज्यादा बिकने वाले सामान, बिल संख्या, कम स्टॉक या उधारी के बारे में हिंदी, मराठी या अंग्रेजी में पूछ सकते हैं!",
+                "assistant_input_placeholder": "कुछ भी पूछें (उदा. \"आज कुल कितनी बिक्री हुई?\")...",
+                "chip_today_sales": "आज की बिक्री?",
+                "chip_yesterday_sales": "कल की बिक्री?",
+                "chip_bill_count": "आज कितने बिल बने?",
+                "chip_top_product": "सबसे ज्यादा बिका सामान?",
+                "chip_low_stock": "कम स्टॉक वाले सामान?",
+                "chip_customer_balance": "ग्राहक की उधारी?",
+                "modal_readback_title": "बिल सत्यापन और पुष्टि",
+                "modal_readback_sub": "कृपया बिक्री पूरी करने से पहले बोले गए बिल की समीक्षा करें:",
+                "modal_readback_total": "कुल राशि:",
+                "btn_edit_cart": "कार्ट बदलें",
+                "btn_confirm_complete": "पुष्टि करें और बिल पूरा करें",
+                "modal_digital_title": "डिजिटल बिल / Digital Bill",
+                "modal_digital_ask": "क्या डिजिटल बिल भेजना है?",
+                "modal_digital_sub": "क्या आप ग्राहक को व्हाट्सएप पर डिजिटल बिल की लिंक भेजना चाहते हैं?",
+                "btn_skip_digital": "नहीं / छोड़ें",
+                "btn_send_whatsapp": "हाँ / भेजें",
+                "modal_digital_phone_title": "ग्राहक का व्हाट्सएप नंबर",
+                "modal_digital_phone_sub": "बिल लिंक भेजने के लिए 10 अंकों का मोबाइल नंबर डालें",
+                "lbl_mobile_number": "मोबाइल नंबर",
+                "lbl_mobile_digits": "10 अंक (मानक)",
+                "digital_info_text": "बिल का मैसेज और डिजिटल रसीद की लिंक व्हाट्सएप में खुलेगी।",
+                "btn_back": "वापस",
+                "btn_skip_view": "छोड़ें और रसीद देखें",
+                "btn_submit_digital": "व्हाट्सएप पर भेजें",
+                "modal_receipt_title": "तैयार बिल रसीद",
+                "btn_print": "प्रिंट करें",
+                "btn_share_whatsapp": "व्हाट्सएप पर शेयर करें",
+                "btn_close_done": "संपन्न",
+                "modal_add_product_title": "नया सामान जोड़ें",
+                "section_basic_info": "मूल जानकारी",
+                "lbl_product_name": "सामान का नाम",
+                "lbl_brand": "ब्रांड",
+                "lbl_category": "श्रेणी (कैटेगरी)",
+                "section_pricing": "मूल्य निर्धारण",
+                "lbl_sell_price": "बिक्री मूल्य (₹)",
+                "lbl_cost_price": "लागत मूल्य (₹)",
+                "section_stock": "स्टॉक जानकारी",
+                "lbl_unit": "इकाई (Unit)",
+                "lbl_current_stock": "मौजूदा स्टॉक",
+                "lbl_low_stock_alert": "कम स्टॉक अलर्ट सीमा",
+                "lbl_sku": "SKU कोड",
+                "lbl_barcode": "बारकोड",
+                "lbl_image_url": "फोटो URL",
+                "btn_cancel": "रद्द करें",
+                "btn_save_product": "सामान सेव करें",
+                "modal_edit_product_title": "सामान संपादित करें",
+                "btn_update_product": "सामान अपडेट करें",
+                "modal_csv_title": "CSV से सामान लोड करें",
+                "lbl_select_csv": "CSV फ़ाइल चुनें",
+                "csv_sub": "कॉलम: name, brand, category, price, cost_price, unit, stock, threshold, sku, barcode",
+                "csv_valid_rows": "सही पंक्तियां",
+                "csv_invalid_rows": "गलत पंक्तियां",
+                "csv_errors_found": "पाई गई गलतियां:",
+                "btn_preview": "प्रीव्यू देखें",
+                "btn_confirm_import": "इम्पोर्ट पक्का करें",
+                "modal_add_cust_title": "नया ग्राहक जोड़ें",
+                "lbl_cust_name": "ग्राहक का नाम",
+                "lbl_cust_phone": "मोबाइल नंबर",
+                "btn_create_cust": "ग्राहक बनाएं",
+                "modal_payment_title": "उधारी भुगतान जमा करें",
+                "payment_for_label": "भुगतान ग्राहक:",
+                "lbl_amount_paid": "जमा राशि (₹)",
+                "btn_record_payment": "भुगतान जमा करें",
+                "modal_stores_title": "मेरी दुकानें और शाखाएं",
+                "modal_stores_sub": "अपनी दुकानें प्रबंधित करें या सक्रिय दुकान बदलें",
+                "btn_add_new_store": "नई दुकान जोड़ें",
+                "modal_stores_empty": "कोई दुकान नहीं मिली",
+                "modal_stores_empty_sub": "अपनी पहली दुकान बनाने के लिए \"नई दुकान जोड़ें\" पर क्लिक करें।",
+                "badge_active_session": "चालू दुकान",
+                "badge_primary": "मुख्य",
+                "btn_current_store": "वर्तमान दुकान",
+                "btn_switch_store": "इस दुकान में बदलें",
+                "modal_add_store_title": "नई दुकान / शाखा जोड़ें",
+                "modal_add_store_sub": "अपने खाते में एक नई दुकान दर्ज करें। हर दुकान की इन्वेंट्री और बिक्री अलग रखी जाती है।",
+                "lbl_store_name": "दुकान का नाम",
+                "lbl_store_addr": "पता / स्थान",
+                "lbl_store_phone": "फोन नंबर",
+                "lbl_store_gstin": "GSTIN (वैकल्पिक)",
+                "btn_create_store": "सेव करें और दुकान चालू करें",
+                "bnav_home": "होम",
+                "bnav_inventory": "सामान",
+                "bnav_billing": "बिलिंग",
+                "bnav_khata": "खाता",
+                "bnav_history": "इतिहास",
+                "bnav_ai": "AI",
+                "toast_lang_changed": "भाषा बदलकर हिंदी कर दी गई है",
+                "toast_draft_cleared": "बिल साफ कर दिया गया",
+                "toast_items_added": "सामान बिल में जुड़ गया ✓",
+                "toast_select_cust": "उधारी के लिए कृपया ग्राहक चुनें"
+        },
+        "mr": {
+                "brand_name": "व्यापार सारथी",
+                "brand_tagline": "आपला AI व्यवसाय साथी",
+                "nav_section_main": "मुख्य",
+                "nav_dashboard": "डॅशबोर्ड",
+                "nav_billing": "व्हॉइस बिलिंग",
+                "nav_inventory": "इन्व्हेंटरी (स्टॉक)",
+                "nav_khata": "ग्राहक / खातेवही",
+                "nav_section_mgmt": "व्यवस्थापन",
+                "nav_stores": "माझी दुकाने / शाखा",
+                "nav_section_insights": "व्यवसाय माहिती",
+                "nav_sales": "विक्रीचा इतिहास",
+                "nav_assistant": "AI सहाय्यक",
+                "owner_switch": "मालक • बदला",
+                "greeting_morning": "शुभ सकाळ",
+                "greeting_afternoon": "शुभ दुपार",
+                "greeting_evening": "शुभ संध्याकाळ",
+                "btn_add_store": "दुकान जोडा",
+                "btn_refresh": "रिफ्रेश",
+                "stat_revenue_label": "आजची एकूण विक्री",
+                "stat_revenue_sub": "थेट हिशोब",
+                "stat_bills_label": "आजची बिले",
+                "stat_bills_sub": "पूर्ण झालेली बिले",
+                "stat_khata_label": "बाकी उधारी (खातेवही)",
+                "stat_khata_sub": "ग्राहकांकडील बाकी",
+                "stat_alerts_label": "कमी स्टॉक अलर्ट",
+                "stat_alerts_sub": "माल संपत आला आहे",
+                "hero_voice_title": "🎤 बोलून बिल बनवा",
+                "hero_voice_sub": "मराठी, हिंदी किंवा इंग्रजीत बोला — उदा. \"२ पाकीट फॉर्च्यून तेल आणि १ पीठ द्या\"",
+                "qa_add_product": "माल जोडा",
+                "qa_inventory": "स्टॉक",
+                "qa_khata": "खातेवही",
+                "qa_ask_ai": "AI ला विचारा",
+                "billing_header": "व्हॉइस बिलिंग",
+                "voice_terminal_title": "व्हॉइस टर्मिनल",
+                "voice_terminal_sub": "माईक दाबा आणि तुमची ऑर्डर स्पष्ट आवाजात बोला",
+                "mic_tap_to_start": "बोलण्यासाठी माईक दाबा",
+                "mic_listening": "ऐकत आहे... मालाची नावे बोला",
+                "mic_tap_stop": "थांबवण्यासाठी माईक दाबा",
+                "mic_done_listening": "बोलणे पूर्ण झाले",
+                "voice_input_placeholder": "किंवा येथे टाईप करा (उदा. \"2 पाकीट तेल आणि 1 पीठ द्या\")",
+                "try_sample_1": "प्रयत्न करा: \"2 packet fortune oil aur 1 packet aata do\"",
+                "try_sample_2": "प्रयत्न करा: \"1 packet oil do\"",
+                "active_draft_title": "सध्याचे बिल (ड्राफ्ट)",
+                "draft_no_draft": "बिल नाही",
+                "btn_clear_draft": "साफ करा",
+                "quick_search_placeholder": "माल शोधा आणि जोडा (उदा. साखर, पीठ)...",
+                "clarification_title": "AI स्पष्टीकरण आवश्यक",
+                "cart_empty_title": "बिलात अद्याप काहीही नाही",
+                "cart_empty_sub": "माल जोडण्यासाठी बोला किंवा वर शोधा",
+                "th_item": "वस्तू / माल",
+                "th_qty": "प्रमाण",
+                "th_price": "दर",
+                "th_total": "एकूण",
+                "grand_total": "एकूण बिल रक्कम",
+                "customer_select_label": "ग्राहक (उधारीसाठी आवश्यक)",
+                "customer_walkin": "— रोख / नवीन ग्राहक —",
+                "btn_cash_paid": "रोख पैसे मिळाले",
+                "btn_add_udhaar": "उधारीमध्ये जोडा",
+                "inv_header": "इन्व्हेंटरी (स्टॉक)",
+                "btn_import_csv": "CSV मधून आणा",
+                "badge_total_products": "एकूण माल",
+                "badge_low_stock": "कमी स्टॉक",
+                "badge_out_of_stock": "संपलेला माल",
+                "inv_search_placeholder": "वस्तू, ब्रँड, कोड शोधा...",
+                "th_product": "वस्तू / माल",
+                "th_stock": "शिल्लक",
+                "th_status": "स्थिती",
+                "th_actions": "कृती",
+                "inv_empty_title": "अद्याप कोणताही माल नाही",
+                "inv_empty_sub": "जलद बिलिंग सुरू करण्यासाठी पहिली वस्तू जोडा",
+                "status_in_stock": "उपलब्ध",
+                "status_low_stock": "कमी स्टॉक",
+                "status_out_of_stock": "संपला",
+                "khata_header": "ग्राहक आणि उधारी खातेवही",
+                "btn_add_customer": "नवीन ग्राहक जोडा",
+                "khata_outstanding_label": "एकूण बाकी उधारी",
+                "khata_outstanding_sub": "सर्व ग्राहकांची एकूण उधारी",
+                "khata_search_placeholder": "ग्राहकाचे नाव शोधा...",
+                "khata_empty_title": "अद्याप एकही ग्राहक नाही",
+                "khata_empty_sub": "उधारी व्यवस्थापनासाठी ग्राहक जोडा",
+                "badge_pending_udhaar": "बाकी उधारी",
+                "badge_cleared": "पूर्ण जमा",
+                "btn_pay": "जमा करा",
+                "sales_header": "विक्रीचा इतिहास",
+                "btn_refresh_sales": "रिफ्रेश",
+                "th_invoice": "पावती क्र.",
+                "th_datetime": "तारीख आणि वेळ",
+                "th_customer": "ग्राहक",
+                "th_items_count": "वस्तू संख्या",
+                "th_receipt": "पावती",
+                "sales_loading": "विक्री इतिहास लोड होत आहे...",
+                "sales_empty_title": "अद्याप कोणतीही विक्री नोंदवलेली नाही",
+                "sales_empty_sub": "व्हॉइस किंवा मॅन्युअल बिलिंगने बनवलेली बिले येथे दिसतील",
+                "assistant_header": "व्यापार सारथी AI",
+                "assistant_card_title": "AI व्यवसाय सहाय्यक",
+                "assistant_card_sub": "मराठी, हिंदी किंवा इंग्रजीत दुकानाबाबत प्रश्न विचारा",
+                "assistant_welcome": "🙏 नमस्कार! मी आपला व्यापार सारथी AI सहाय्यक आहे. आपण मला दुकानाची विक्री, सर्वाधिक विकल्या गेलेल्या वस्तू, बिलांची संख्या, कमी स्टॉक किंवा उधारीबद्दल मराठी, हिंदी किंवा इंग्रजीत विचारू शकता!",
+                "assistant_input_placeholder": "काहीही विचारा (उदा. \"आज किती सेल झाली?\")...",
+                "chip_today_sales": "आज किती सेल झाली?",
+                "chip_yesterday_sales": "काल किती सेल झाली?",
+                "chip_bill_count": "आज किती बिले झाली?",
+                "chip_top_product": "सर्वात जास्त काय विकले?",
+                "chip_low_stock": "कोणता माल कमी आहे?",
+                "chip_customer_balance": "उधारी किती बाकी आहे?",
+                "modal_readback_title": "बिल पडताळणी व खात्री",
+                "modal_readback_sub": "कृपया विक्री पूर्ण करण्यापूर्वी वाचून दाखवलेल्या बिलाची पडताळणी करा:",
+                "modal_readback_total": "एकूण रक्कम:",
+                "btn_edit_cart": "बिल दुरुस्त करा",
+                "btn_confirm_complete": "खात्री करा आणि विक्री पूर्ण करा",
+                "modal_digital_title": "डिजिटल बिल / Digital Bill",
+                "modal_digital_ask": "डिजिटल बिल पाठवायचे आहे का?",
+                "modal_digital_sub": "आपण ग्राहकाला व्हॉट्सॲपवर डिजिटल बिलाची लिंक पाठवू इच्छिता का?",
+                "btn_skip_digital": "नाही / वगळा",
+                "btn_send_whatsapp": "होय / पाठवा",
+                "modal_digital_phone_title": "ग्राहकाचा व्हॉट्सॲप नंबर",
+                "modal_digital_phone_sub": "बिल लिंक पाठवण्यासाठी 10 अंकी मोबाईल क्रमांक टाका",
+                "lbl_mobile_number": "मोबाईल क्रमांक",
+                "lbl_mobile_digits": "10 अंक (प्रमाणित)",
+                "digital_info_text": "बिलाचा संदेश आणि पावतीची लिंक व्हॉट्सॲपमध्ये उघडेल.",
+                "btn_back": "मागे",
+                "btn_skip_view": "वगळा आणि पावती पहा",
+                "btn_submit_digital": "व्हॉट्सॲपवर पाठवा",
+                "modal_receipt_title": "तयार झालेली बिल पावती",
+                "btn_print": "प्रिंट करा",
+                "btn_share_whatsapp": "व्हॉट्सॲपवर शेअर करा",
+                "btn_close_done": "झाले",
+                "modal_add_product_title": "नवीन माल जोडा",
+                "section_basic_info": "मूलभूत माहिती",
+                "lbl_product_name": "वस्तूचे नाव",
+                "lbl_brand": "ब्रँड",
+                "lbl_category": "प्रवर्ग (कॅटेगरी)",
+                "section_pricing": "किंमत माहिती",
+                "lbl_sell_price": "विक्री किंमत (₹)",
+                "lbl_cost_price": "खरेदी किंमत (₹)",
+                "section_stock": "स्टॉक माहिती",
+                "lbl_unit": "एकक (Unit)",
+                "lbl_current_stock": "सध्याचा स्टॉक",
+                "lbl_low_stock_alert": "कमी स्टॉक अलर्ट मर्यादा",
+                "lbl_sku": "SKU कोड",
+                "lbl_barcode": "बारकोड",
+                "lbl_image_url": "फोटो URL",
+                "btn_cancel": "रद्द करा",
+                "btn_save_product": "वस्तू जतन करा",
+                "modal_edit_product_title": "वस्तू दुरुस्त करा",
+                "btn_update_product": "वस्तू अपडेट करा",
+                "modal_csv_title": "CSV द्वारे वस्तू आणा",
+                "lbl_select_csv": "CSV फाईल निवडा",
+                "csv_sub": "स्तंभ: name, brand, category, price, cost_price, unit, stock, threshold, sku, barcode",
+                "csv_valid_rows": "योग्य नोंदी",
+                "csv_invalid_rows": "अयोग्य नोंदी",
+                "csv_errors_found": "आढळलेल्या चुका:",
+                "btn_preview": "तपासा",
+                "btn_confirm_import": "इम्पोर्ट पक्के करा",
+                "modal_add_cust_title": "नवीन ग्राहक जोडा",
+                "lbl_cust_name": "ग्राहकाचे नाव",
+                "lbl_cust_phone": "मोबाईल नंबर",
+                "btn_create_cust": "ग्राहक जोडा",
+                "modal_payment_title": "उधारी जमा करा",
+                "payment_for_label": "ग्राहक नाव:",
+                "lbl_amount_paid": "जमा रक्कम (₹)",
+                "btn_record_payment": "रक्कम जमा करा",
+                "modal_stores_title": "माझी दुकाने आणि शाखा",
+                "modal_stores_sub": "दुकानांचे व्यवस्थापन करा किंवा चालू दुकान बदला",
+                "btn_add_new_store": "नवीन दुकान जोडा",
+                "modal_stores_empty": "कोणतेही दुकान सापडले नाही",
+                "modal_stores_empty_sub": "पहिले दुकान जोडण्यासाठी \"नवीन दुकान जोडा\" वर क्लिक करा.",
+                "badge_active_session": "चालू दुकान",
+                "badge_primary": "प्राथमिक",
+                "btn_current_store": "सध्याचे दुकान",
+                "btn_switch_store": "या दुकानावर जा",
+                "modal_add_store_title": "नवीन दुकान / शाखा नोंदवा",
+                "modal_add_store_sub": "खात्यावर नवीन दुकान नोंदवा. प्रत्येक दुकानाचा स्टॉक आणि विक्री स्वतंत्रपणे राखली जाते.",
+                "lbl_store_name": "दुकानाचे नाव",
+                "lbl_store_addr": "पत्ता / ठिकाण",
+                "lbl_store_phone": "फोन नंबर",
+                "lbl_store_gstin": "GSTIN (पर्यायी)",
+                "btn_create_store": "जतन करा आणि दुकान चालू करा",
+                "bnav_home": "होम",
+                "bnav_inventory": "स्टॉक",
+                "bnav_billing": "बिलिंग",
+                "bnav_khata": "खातेवही",
+                "bnav_history": "इतिहास",
+                "bnav_ai": "AI",
+                "toast_lang_changed": "भाषा मराठी करण्यात आली आहे",
+                "toast_draft_cleared": "बिल साफ केले गेले",
+                "toast_items_added": "माल बिलात जोडला गेला ✓",
+                "toast_select_cust": "उधारीसाठी कृपया ग्राहक निवडा"
+        },
+        "hinglish": {
+                "brand_name": "Vyapar Saarthi",
+                "brand_tagline": "Aapka AI Business Companion",
+                "nav_section_main": "Main",
+                "nav_dashboard": "Dashboard",
+                "nav_billing": "Voice Billing",
+                "nav_inventory": "Inventory / Samaan",
+                "nav_khata": "Customers / Khata",
+                "nav_section_mgmt": "Management",
+                "nav_stores": "Meri Dukaan / Stores",
+                "nav_section_insights": "Insights",
+                "nav_sales": "Sales History",
+                "nav_assistant": "AI Assistant",
+                "owner_switch": "Owner • Switch",
+                "greeting_morning": "Good morning",
+                "greeting_afternoon": "Good afternoon",
+                "greeting_evening": "Good evening",
+                "btn_add_store": "Store Add Karein",
+                "btn_refresh": "Refresh",
+                "stat_revenue_label": "Aaj Ki Total Sale",
+                "stat_revenue_sub": "Live hisaab",
+                "stat_bills_label": "Aaj Ke Bills",
+                "stat_bills_sub": "Total banaye gaye bills",
+                "stat_khata_label": "Pending Khata (Udhaar)",
+                "stat_khata_sub": "Customers par baaki",
+                "stat_alerts_label": "Low Stock Alerts",
+                "stat_alerts_sub": "Samaan order karna hai",
+                "hero_voice_title": "🎤 Bolkar Bill Banayein",
+                "hero_voice_sub": "Hindi, English ya Marathi mein bolein — jaise \"2 packet fortune oil aur 1 aata do\"",
+                "qa_add_product": "Item Add Karein",
+                "qa_inventory": "Inventory",
+                "qa_khata": "Khata",
+                "qa_ask_ai": "AI Se Poohein",
+                "billing_header": "Voice Billing",
+                "voice_terminal_title": "Voice Terminal",
+                "voice_terminal_sub": "Mic dabakar apna order saaf awaaz mein bolein",
+                "mic_tap_to_start": "Bolne ke liye mic dabayein",
+                "mic_listening": "Sun rahe hain... Items bolein",
+                "mic_tap_stop": "Rokne ke liye mic dabayein",
+                "mic_done_listening": "Listening Done",
+                "voice_input_placeholder": "Ya type karein (e.g. \"2 packet fortune oil aur 1 packet aata do\")",
+                "try_sample_1": "Try karein: \"2 packet fortune oil aur 1 packet aata do\"",
+                "try_sample_2": "Try karein: \"1 packet oil do\"",
+                "active_draft_title": "Current Draft Bill",
+                "draft_no_draft": "Koi Bill Nahi",
+                "btn_clear_draft": "Clear",
+                "quick_search_placeholder": "Search & Add Item (jaise Cheeni, Atta)...",
+                "clarification_title": "AI Clarification Chahiye",
+                "cart_empty_title": "Bill mein koi item nahi hai",
+                "cart_empty_sub": "Items add karne ke liye bolein ya upar search karein",
+                "th_item": "Item",
+                "th_qty": "Qty",
+                "th_price": "Price",
+                "th_total": "Total",
+                "grand_total": "Grand Total",
+                "customer_select_label": "Customer (Udhaar ke liye zaroori)",
+                "customer_walkin": "— Cash / Walk-in Sale —",
+                "btn_cash_paid": "Cash Paid (Nakhad)",
+                "btn_add_udhaar": "Udhaar Mein Dalein",
+                "inv_header": "Inventory / Stock",
+                "btn_import_csv": "CSV Import Karein",
+                "badge_total_products": "Total Items",
+                "badge_low_stock": "Low Stock",
+                "badge_out_of_stock": "Out of Stock",
+                "inv_search_placeholder": "Search items, brand, SKU...",
+                "th_product": "Product",
+                "th_stock": "Stock",
+                "th_status": "Status",
+                "th_actions": "Actions",
+                "inv_empty_title": "Koi product nahi mila",
+                "inv_empty_sub": "Fast billing ke liye pehla product add karein",
+                "status_in_stock": "In Stock",
+                "status_low_stock": "Low Stock",
+                "status_out_of_stock": "Khatam",
+                "khata_header": "Customers / Khata Udhaar",
+                "btn_add_customer": "New Customer Add Karein",
+                "khata_outstanding_label": "Total Baaki Udhaar",
+                "khata_outstanding_sub": "Sabhi customers ka milakar",
+                "khata_search_placeholder": "Customer name search karein...",
+                "khata_empty_title": "Koi customer nahi hai",
+                "khata_empty_sub": "Khata track karne ke liye customer add karein",
+                "badge_pending_udhaar": "Pending Udhaar",
+                "badge_cleared": "Cleared",
+                "btn_pay": "Pay Karein",
+                "sales_header": "Sales History",
+                "btn_refresh_sales": "Refresh",
+                "th_invoice": "Invoice #",
+                "th_datetime": "Date & Time",
+                "th_customer": "Customer",
+                "th_items_count": "Items",
+                "th_receipt": "Receipt",
+                "sales_loading": "Sales history load ho rahi hai...",
+                "sales_empty_title": "Abhi koi sale record nahi hui",
+                "sales_empty_sub": "Voice ya manual billing se banaye bills yahan dikhenge",
+                "assistant_header": "Vyapar Saarthi AI",
+                "assistant_card_title": "AI Business Assistant",
+                "assistant_card_sub": "Hinglish, Hindi ya English mein shop ke sawaal poohein",
+                "assistant_welcome": "🙏 Namaste! Main aapka Vyapar Saarthi AI assistant hoon. Aap mujhse store sales, top products, bill count, low stock ya udhaar ke baare mein Hinglish, Hindi ya English mein pooch sakte hain!",
+                "assistant_input_placeholder": "Poochhein (e.g. \"Aaj ka total sale kitna hua?\")...",
+                "chip_today_sales": "Aaj ki sale kitni hui?",
+                "chip_yesterday_sales": "Kal ki sale kitni thi?",
+                "chip_bill_count": "Aaj kitne bills bane?",
+                "chip_top_product": "Sabse jyada kaunsa bika?",
+                "chip_low_stock": "Low stock items?",
+                "chip_customer_balance": "Customer udhaar?",
+                "modal_readback_title": "Bill Read-Back & Verification",
+                "modal_readback_sub": "Checkout complete karne se pehle bill review kar lein:",
+                "modal_readback_total": "Total Amount:",
+                "btn_edit_cart": "Cart Edit Karein",
+                "btn_confirm_complete": "Confirm & Sale Complete Karein",
+                "modal_digital_title": "Digital Bill / डिजिटल बिल",
+                "modal_digital_ask": "Digital bill bhejna hai?",
+                "modal_digital_sub": "Kya aap customer ko WhatsApp par digital bill link bhejna chahte hain?",
+                "btn_skip_digital": "No / Skip Karein",
+                "btn_send_whatsapp": "Haan / WhatsApp Bhejo",
+                "modal_digital_phone_title": "Customer Ka WhatsApp Number",
+                "modal_digital_phone_sub": "Bill link share karne ke liye 10-digit mobile number dalein",
+                "lbl_mobile_number": "Mobile Number",
+                "lbl_mobile_digits": "10 Digits (Standard)",
+                "digital_info_text": "Invoice message aur digital bill receipt WhatsApp mein open hogi.",
+                "btn_back": "Back",
+                "btn_skip_view": "Skip & Receipt Dekhein",
+                "btn_submit_digital": "WhatsApp Par Send Karein",
+                "modal_receipt_title": "Generated Bill Receipt",
+                "btn_print": "Print Karein",
+                "btn_share_whatsapp": "WhatsApp Par Share Karein",
+                "btn_close_done": "Done",
+                "modal_add_product_title": "New Product Add Karein",
+                "section_basic_info": "Basic Information",
+                "lbl_product_name": "Product Name",
+                "lbl_brand": "Brand",
+                "lbl_category": "Category",
+                "section_pricing": "Pricing",
+                "lbl_sell_price": "Selling Price (₹)",
+                "lbl_cost_price": "Cost Price (₹)",
+                "section_stock": "Stock Details",
+                "lbl_unit": "Unit",
+                "lbl_current_stock": "Current Stock",
+                "lbl_low_stock_alert": "Low Stock Alert Limit",
+                "lbl_sku": "SKU Code",
+                "lbl_barcode": "Barcode",
+                "lbl_image_url": "Image URL",
+                "btn_cancel": "Cancel",
+                "btn_save_product": "Product Save Karein",
+                "modal_edit_product_title": "Product Edit Karein",
+                "btn_update_product": "Product Update Karein",
+                "modal_csv_title": "CSV Se Products Import Karein",
+                "lbl_select_csv": "CSV File Choose Karein",
+                "csv_sub": "Columns: name, brand, category, price, cost_price, unit, stock, threshold, sku, barcode",
+                "csv_valid_rows": "Valid Rows",
+                "csv_invalid_rows": "Invalid Rows",
+                "csv_errors_found": "Errors Found:",
+                "btn_preview": "Preview",
+                "btn_confirm_import": "Import Confirm Karein",
+                "modal_add_cust_title": "New Customer Add Karein",
+                "lbl_cust_name": "Customer Name",
+                "lbl_cust_phone": "Mobile Number",
+                "btn_create_cust": "Customer Create Karein",
+                "modal_payment_title": "Udhaar Payment Jama Karein",
+                "payment_for_label": "Payment for:",
+                "lbl_amount_paid": "Amount Paid (₹)",
+                "btn_record_payment": "Payment Record Karein",
+                "modal_stores_title": "Meri Dukaan & Branches",
+                "modal_stores_sub": "Stores manage karein ya active store switch karein",
+                "btn_add_new_store": "New Store Add Karein",
+                "modal_stores_empty": "Koi Store Nahi Mila",
+                "modal_stores_empty_sub": "Pehla store banane ke liye \"New Store Add Karein\" par click karein.",
+                "badge_active_session": "Active Session",
+                "badge_primary": "Primary",
+                "btn_current_store": "Current Store",
+                "btn_switch_store": "Is Store Par Switch Karein",
+                "modal_add_store_title": "New Shop / Branch Add Karein",
+                "modal_add_store_sub": "Apne account mein naya store register karein. Har store ka stock aur sales alag maintain hota hai.",
+                "lbl_store_name": "Store / Dukaan Ka Name",
+                "lbl_store_addr": "Address / Location",
+                "lbl_store_phone": "Phone Number",
+                "lbl_store_gstin": "GSTIN (Optional)",
+                "btn_create_store": "Save & Switch Karein",
+                "bnav_home": "Home",
+                "bnav_inventory": "Inventory",
+                "bnav_billing": "Billing",
+                "bnav_khata": "Khata",
+                "bnav_history": "History",
+                "bnav_ai": "AI",
+                "toast_lang_changed": "Language Hinglish kar di gayi hai",
+                "toast_draft_cleared": "Draft bill clear ho gaya",
+                "toast_items_added": "Items bill mein add ho gaye ✓",
+                "toast_select_cust": "Udhaar ke liye customer select karein"
+        }
+};
+
+        let currentAppLang = localStorage.getItem('app_language') || 'en';
+
+        function t(key, fallback = '') {
+            if (TRANSLATIONS[currentAppLang] && TRANSLATIONS[currentAppLang][key]) {
+                return TRANSLATIONS[currentAppLang][key];
+            }
+            if (TRANSLATIONS['en'] && TRANSLATIONS['en'][key]) {
+                return TRANSLATIONS['en'][key];
+            }
+            return fallback || key;
+        }
+
+        function updateHeaderGreeting() {
+            const el = document.getElementById('header-greeting-user');
+            if (!el) return;
+            const hour = new Date().getHours();
+            let greetKey = 'greeting_morning';
+            let defaultGreeting = 'Good morning';
+            if (hour >= 12 && hour < 17) {
+                greetKey = 'greeting_afternoon';
+                defaultGreeting = 'Good afternoon';
+            } else if (hour >= 17 || hour < 4) {
+                greetKey = 'greeting_evening';
+                defaultGreeting = 'Good evening';
+            }
+            el.innerText = `${t(greetKey, defaultGreeting)}, Ramesh! 👋`;
+        }
+
+        function updateAssistantUI(lang) {
+            const container = document.getElementById('chat-suggestions-container');
+            if (container) {
+                let chips = [];
+                if (lang === 'mr') {
+                    chips = [
+                        'आज किती सेल झाली?',
+                        'काल किती सेल झाली?',
+                        'आज किती बिले झाली?',
+                        'सर्वात जास्त काय विकले?',
+                        'कोणता माल कमी आहे?',
+                        'उधारी किती बाकी आहे?'
+                    ];
+                } else if (lang === 'hi') {
+                    chips = [
+                        'आज कितनी बिक्री हुई?',
+                        'कल कितनी बिक्री हुई?',
+                        'आज कितने बिल बने?',
+                        'सबसे ज्यादा बिका सामान?',
+                        'कम स्टॉक वाले सामान?',
+                        'ग्राहक की उधारी?'
+                    ];
+                } else if (lang === 'hinglish') {
+                    chips = [
+                        'Aaj ki sale kitni hui?',
+                        'Kal ki sale kitni thi?',
+                        'Aaj kitne bills bane?',
+                        'Sabse jyada kaunsa bika?',
+                        'Low stock items?',
+                        'Customer udhaar?'
+                    ];
+                } else {
+                    chips = [
+                        "Today's sales?",
+                        "Yesterday's sales?",
+                        "Today's bill count?",
+                        "Top selling product?",
+                        "Low stock items?",
+                        "Customer udhaar?"
+                    ];
+                }
+                container.innerHTML = chips.map(c => `<button class="chat-suggest-chip" onclick="askAI(this.innerText)">${c}</button>`).join('');
+            }
+
+            const welcomeBubble = document.getElementById('chat-welcome-bubble');
+            if (welcomeBubble) {
+                welcomeBubble.innerText = t('assistant_welcome');
+            }
+        }
+
+        function setAppLanguage(lang, skipToast = false) {
+            currentAppLang = lang;
+            localStorage.setItem('app_language', lang);
+
+            // Update Dropdown button display
+            const labelEl = document.getElementById('current-lang-label');
+            if (labelEl) {
+                if (lang === 'mr') labelEl.innerText = '🚩 मराठी';
+                else if (lang === 'hi') labelEl.innerText = '🇮🇳 हिंदी';
+                else if (lang === 'hinglish') labelEl.innerText = '🇮🇳 Hinglish';
+                else labelEl.innerText = '🇬🇧 English';
+            }
+
+            // Sync speech recognition language
+            if (lang === 'mr') {
+                selectedSpeechLang = 'mr-IN';
+            } else if (lang === 'hi' || lang === 'hinglish') {
+                selectedSpeechLang = 'hi-IN';
+            } else {
+                selectedSpeechLang = 'en-IN';
+            }
+            localStorage.setItem('voice_lang', selectedSpeechLang);
+            if (recognition) {
+                recognition.lang = selectedSpeechLang;
+            }
+            const voiceLangBtn = document.getElementById('voice-lang-toggle');
+            if (voiceLangBtn) {
+                if (selectedSpeechLang === 'mr-IN') voiceLangBtn.innerText = '🌐 MR (Marathi)';
+                else if (selectedSpeechLang === 'hi-IN') voiceLangBtn.innerText = '🌐 HI (Hindi)';
+                else voiceLangBtn.innerText = '🌐 EN (Hinglish/English)';
+            }
+
+            // Translate all static data-i18n elements
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (key) {
+                    el.innerText = t(key, el.innerText);
+                }
+            });
+
+            // Translate all input placeholders
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-i18n-placeholder');
+                if (key) {
+                    el.placeholder = t(key, el.placeholder);
+                }
+            });
+
+            // Update greeting
+            updateHeaderGreeting();
+
+            // Update AI Assistant suggestions & welcome
+            updateAssistantUI(lang);
+
+            // Re-render dynamic elements
+            const walkinOpt = document.querySelector('#bill-customer-select option[value=""]');
+            if (walkinOpt) {
+                walkinOpt.innerText = t('customer_walkin', '— Cash / Walk-in Sale —');
+            }
+
+            if (currentDraftBill) {
+                renderDraftBill(currentDraftBill);
+            } else {
+                const draftBadge = document.getElementById('draft-id-badge');
+                if (draftBadge) draftBadge.innerText = t('draft_no_draft', 'No Draft');
+            }
+
+            if (document.getElementById('section-inventory')?.classList.contains('active')) {
+                loadInventory();
+            }
+            if (document.getElementById('section-khata')?.classList.contains('active')) {
+                loadKhata();
+            }
+            if (document.getElementById('section-sales')?.classList.contains('active')) {
+                loadSalesHistory();
+            }
+
+            if (!skipToast) {
+                showToast(t('toast_lang_changed', 'Language updated'), 'info');
+            }
+        }
+
         /* ═══ NAVIGATION ═════════════════════════════════════════ */
         function showSection(section) {
             // Hide all sections
@@ -2412,6 +3477,10 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
+            // Restore saved language preference (English, Hindi, Marathi, Hinglish)
+            const savedLang = localStorage.getItem('app_language') || 'en';
+            setAppLanguage(savedLang, true);
+
             autoLoginOwner();
             _useMediaRecorderFallback = !_hasSpeechApi();
             if (!_useMediaRecorderFallback) {
@@ -2422,6 +3491,14 @@
                 setMicStatus('Tap mic to start recording (audio mode)', '');
                 const langBtn = document.getElementById('voice-lang-toggle');
                 if (langBtn) langBtn.style.display = 'none'; // lang toggle irrelevant for server-side STT
+            }
+
+            // Cancel any active readback speech when readback modal is closed/dismissed
+            const readbackModalEl = document.getElementById('modalReadbackConfirm');
+            if (readbackModalEl) {
+                readbackModalEl.addEventListener('hidden.bs.modal', () => {
+                    stopAllAudioPlayback();
+                });
             }
         });
 
@@ -2447,12 +3524,30 @@
             showToast(`Voice recognition language set to ${langLabels[selectedSpeechLang]}`, 'info');
         }
 
+        function _isMobile() {
+            return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(navigator.userAgent);
+        }
+
+        function cleanSpeechTranscript(text) {
+            if (!text) return "";
+            let cleaned = text.trim();
+            // Deduplicate repeated consecutive words (e.g. "don't don't don't" -> "don't")
+            cleaned = cleaned.replace(/\b([a-zA-Z0-9_\u0900-\u097F']+)(?:\s+\1\b)+/gi, '$1');
+            // Deduplicate repeated 2-word phrases (e.g. "don't Surf don't Surf" -> "don't Surf")
+            cleaned = cleaned.replace(/\b([a-zA-Z0-9_\u0900-\u097F']+\s+[a-zA-Z0-9_\u0900-\u097F']+)(?:\s+\1\b)+/gi, '$1');
+            // Deduplicate repeated 3-word phrases
+            cleaned = cleaned.replace(/\b([a-zA-Z0-9_\u0900-\u097F']+\s+[a-zA-Z0-9_\u0900-\u097F']+\s+[a-zA-Z0-9_\u0900-\u097F']+)(?:\s+\1\b)+/gi, '$1');
+            return cleaned.trim();
+        }
+
         function initSpeechRecognition() {
             const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRec) { _useMediaRecorderFallback = true; return; }
 
             recognition = new SpeechRec();
-            recognition.continuous = true;
+            // On mobile devices (especially Android Chrome), continuous=true triggers a known Chromium bug
+            // causing repeating words/interim stutter loops. Non-continuous gives clean single-order capture.
+            recognition.continuous = !_isMobile();
             recognition.interimResults = true;
             recognition.lang = selectedSpeechLang;
             recognition.maxAlternatives = 1;
@@ -2484,12 +3579,14 @@
                         interim += event.results[i][0].transcript;
                     }
                 }
+                const combined = (finalTranscript + interim).trim();
+                const cleaned = cleanSpeechTranscript(combined);
                 const inputBox = document.getElementById('voice-input-text');
-                inputBox.value = (finalTranscript + interim).trim();
+                inputBox.value = cleaned;
                 if (interim) {
                     setMicStatus(
                         '<i class="fa-solid fa-circle" style="color:var(--red)"></i> ' +
-                        '<em style="color:var(--text-secondary)">' + interim + '</em>',
+                        '<em style="color:var(--text-secondary)">' + cleanSpeechTranscript(interim) + '</em>',
                         'Keep speaking...'
                     );
                 }
@@ -2990,9 +4087,9 @@
                 if (data.length === 0) {
                     tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state">
                         <div class="empty-icon">📦</div>
-                        <h4>No products found</h4>
-                        <p>Add your first product to start billing faster</p>
-                        <button class="btn-vs-primary" onclick="showAddProductModal()"><i class="fa-solid fa-plus me-1"></i>Add Product</button>
+                        <h4>${t('inv_empty_title', 'No products found')}</h4>
+                        <p>${t('inv_empty_sub', 'Add your first product to start billing faster')}</p>
+                        <button class="btn-vs-primary" onclick="showAddProductModal()"><i class="fa-solid fa-plus me-1"></i>${t('qa_add_product', 'Add Product')}</button>
                     </div></td></tr>`;
                     return;
                 }
@@ -3002,11 +4099,11 @@
 
                     let badge = '';
                     if (p.stock_status === 'out_of_stock') {
-                        badge = '<span class="badge-vs badge-vs-red">Out of Stock</span>';
+                        badge = `<span class="badge-vs badge-vs-red">${t('status_out_of_stock', 'Out of Stock')}</span>`;
                     } else if (p.stock_status === 'low_stock') {
-                        badge = '<span class="badge-vs badge-vs-amber">Low Stock</span>';
+                        badge = `<span class="badge-vs badge-vs-amber">${t('status_low_stock', 'Low Stock')}</span>`;
                     } else {
-                        badge = '<span class="badge-vs badge-vs-green">In Stock</span>';
+                        badge = `<span class="badge-vs badge-vs-green">${t('status_in_stock', 'In Stock')}</span>`;
                     }
 
                     const isLow = p.stock_status === 'out_of_stock' || p.stock_status === 'low_stock';
@@ -3048,7 +4145,7 @@
                 if (!res.ok) return;
                 const data = await res.json();
                 const custSelect = document.getElementById('bill-customer-select');
-                custSelect.innerHTML = '<option value="">— Cash / Walk-in Sale —</option>';
+                custSelect.innerHTML = '<option value="" data-i18n="customer_walkin">— Cash / Walk-in Sale —</option>';
 
                 const listEl = document.getElementById('khata-customers-list');
                 const tableEl = document.getElementById('khata-table-body');
@@ -3072,7 +4169,7 @@
 
                 data.forEach(c => {
                     totalOutstanding += c.balance;
-                    custSelect.innerHTML += `<option value="${c.customer_id}">${c.name} (${c.phone || 'No phone'}) — ₹${c.balance.toFixed(0)}</option>`;
+                    custSelect.innerHTML += `<option value="${c.customer_id}" data-phone="${escapeHtml(c.phone || '')}" data-name="${escapeHtml(c.name)}">${c.name} (${c.phone || 'No phone'}) — ₹${c.balance.toFixed(0)}</option>`;
 
                     const initials = c.name.split(' ').map(w => w[0]).join('').toUpperCase().substring(0, 2);
                     const isPaid = c.balance <= 0;
@@ -3083,11 +4180,11 @@
                             <div class="customer-info">
                                 <div class="customer-name">${escapeHtml(c.name)}</div>
                                 <div class="customer-phone">${escapeHtml(c.phone || 'No phone')}</div>
-                                ${!isPaid ? `<span class="badge-vs badge-vs-amber" style="margin-top:4px">Pending Udhaar</span>` : `<span class="badge-vs badge-vs-green" style="margin-top:4px">Cleared</span>`}
+                                ${!isPaid ? `<span class="badge-vs badge-vs-amber" style="margin-top:4px">${t('badge_pending_udhaar', 'Pending Udhaar')}</span>` : `<span class="badge-vs badge-vs-green" style="margin-top:4px">${t('badge_cleared', 'Cleared')}</span>`}
                             </div>
                             <div style="text-align:right">
                                 <div class="customer-balance ${isPaid ? 'paid' : ''}">₹${c.balance.toFixed(0)}</div>
-                                ${!isPaid ? `<button class="btn-vs-primary" style="margin-top:8px;font-size:12px;height:34px;padding:0 12px" onclick="openPaymentModal(${c.customer_id}, '${c.name.replace(/'/g, "\\'")}')"><i class="fa-solid fa-money-bill-wave me-1"></i>Pay</button>` : ''}
+                                ${!isPaid ? `<button class="btn-vs-primary" style="margin-top:8px;font-size:12px;height:34px;padding:0 12px" onclick="openPaymentModal(${c.customer_id}, '${c.name.replace(/'/g, "\\'")}')"><i class="fa-solid fa-money-bill-wave me-1"></i>${t('btn_pay', 'Pay')}</button>` : ''}
                             </div>
                         </div>
                     `;
@@ -3124,8 +4221,8 @@
                 if (!data.sales || data.sales.length === 0) {
                     tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">
                         <div class="empty-icon">🧾</div>
-                        <h4>No sales recorded yet</h4>
-                        <p>Bills created via voice or manual billing will appear here</p>
+                        <h4>${t('sales_empty_title', 'No sales recorded yet')}</h4>
+                        <p>${t('sales_empty_sub', 'Bills created via voice or manual billing will appear here')}</p>
                     </div></td></tr>`;
                     return;
                 }
@@ -3146,7 +4243,7 @@
                             <td><strong style="font-family:'Plus Jakarta Sans',sans-serif;color:var(--green)">₹${s.total.toFixed(2)}</strong></td>
                             <td>
                                 <a class="btn-vs-ghost" href="/api/v1/receipts/${s.txn_id}/view" target="_blank" style="padding:4px 10px;font-size:12px">
-                                    <i class="fa-solid fa-eye me-1"></i>Receipt
+                                    <i class="fa-solid fa-eye me-1"></i>${t('th_receipt', 'Receipt')}
                                 </a>
                             </td>
                         </tr>
@@ -3157,8 +4254,27 @@
             }
         }
 
-        /* ═══ SPEECH SYNTHESIS HELPER ══════════════════════════ */
-        function speakText(text, onEndCallback) {
+        /* ═══ SPEECH SYNTHESIS HELPER (SARVAM AI TTS + NATIVE FALLBACK) ════════ */
+        let currentSarvamAudio = null;
+        let activeTtsRequestId = 0;
+
+        function stopAllAudioPlayback() {
+            activeTtsRequestId++;
+            if (currentSarvamAudio) {
+                try {
+                    currentSarvamAudio.pause();
+                    currentSarvamAudio.currentTime = 0;
+                } catch(e) {}
+                currentSarvamAudio = null;
+            }
+            if ('speechSynthesis' in window) {
+                try {
+                    window.speechSynthesis.cancel();
+                } catch(e) {}
+            }
+        }
+
+        function speakTextNative(text, onEndCallback, pace = 1.0) {
             if (!text) {
                 if (onEndCallback) onEndCallback();
                 return;
@@ -3171,7 +4287,8 @@
             try {
                 window.speechSynthesis.cancel();
                 const utterance = new SpeechSynthesisUtterance(text);
-                utterance.rate = 0.95;
+                const safePace = (typeof pace === 'number' && !isNaN(pace) && pace > 0) ? pace : 1.0;
+                utterance.rate = Math.min(Math.max(0.5, 0.95 * safePace), 2.0);
 
                 const voices = window.speechSynthesis.getVoices();
                 let targetLang = selectedSpeechLang || 'hi-IN';
@@ -3196,6 +4313,83 @@
             } catch(e) {
                 console.warn('SpeechSynthesis exception:', e);
                 if (onEndCallback) onEndCallback();
+            }
+        }
+
+        async function speakText(text, onEndCallback, pace = 1.0) {
+            if (!text) {
+                if (onEndCallback) onEndCallback();
+                return;
+            }
+
+            const targetPace = (typeof pace === 'number' && !isNaN(pace) && pace > 0) ? pace : 1.0;
+
+            stopAllAudioPlayback();
+            const currentReqId = ++activeTtsRequestId;
+
+            // Attempt Sarvam AI Text-to-Speech (Aayan Voice Persona for Chotu)
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 6000);
+
+                const response = await fetch('/api/v1/voice/tts', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        text: text,
+                        language_code: selectedSpeechLang || 'hi-IN',
+                        speaker: 'aayan',
+                        pace: targetPace
+                    }),
+                    signal: controller.signal
+                });
+                clearTimeout(timeoutId);
+
+                // If another speech request superseded this one, discard
+                if (currentReqId !== activeTtsRequestId) return;
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data && data.status === 'success' && data.audio_base64) {
+                        const mimeType = data.mime_type || 'audio/mp3';
+                        const audioSrc = `data:${mimeType};base64,${data.audio_base64}`;
+                        const audio = new Audio(audioSrc);
+                        currentSarvamAudio = audio;
+
+                        let callbackExecuted = false;
+                        const handleDone = () => {
+                            if (!callbackExecuted) {
+                                callbackExecuted = true;
+                                currentSarvamAudio = null;
+                                if (onEndCallback) onEndCallback();
+                            }
+                        };
+
+                        audio.onended = handleDone;
+                        audio.onerror = (err) => {
+                            console.warn('Sarvam audio playback error, falling back to native TTS:', err);
+                            handleDone();
+                            speakTextNative(text, onEndCallback, targetPace);
+                        };
+
+                        const playPromise = audio.play();
+                        if (playPromise !== undefined) {
+                            playPromise.catch(err => {
+                                console.warn('Audio play prevented (autoplay policy), falling back to native TTS:', err);
+                                handleDone();
+                                speakTextNative(text, onEndCallback, targetPace);
+                            });
+                        }
+                        return;
+                    }
+                }
+            } catch(err) {
+                console.warn('Sarvam TTS request bypassed/failed, falling back to browser SpeechSynthesis:', err);
+            }
+
+            // Resilient fallback: Native browser Web Speech API
+            if (currentReqId === activeTtsRequestId) {
+                speakTextNative(text, onEndCallback, targetPace);
             }
         }
 
@@ -3335,7 +4529,7 @@
                 // No candidates — skip this item and advance the queue
                 _clarificationQueue.shift();
                 showToast((item && item.question) ? item.question : "Product not found. Skipping.", 'info');
-                speakText((item && item.question) ? item.question : "Product not found. Skipping.");
+                speakText((item && item.question) ? item.question : "Product not found. Skipping.", null, 1.25);
                 // Short delay so the toast/speech is readable before next item
                 setTimeout(() => processNextClarification(), 1200);
                 return;
@@ -3359,7 +4553,7 @@
             });
 
             const speechText = item.speech_text || spokenParts.join(' ');
-            speakText(speechText);
+            speakText(speechText, null, 1.25);
         }
 
         function hideClarification() {
@@ -3406,10 +4600,11 @@
                     hideClarification();
                     renderDraftBill(data, 'paid');
                     showSection('billing');
-                    // Speak readback text if available
-                    const readback = data.readback_text || `Bill updated. Total is ₹${data.total ? data.total.toFixed(2) : '0'}.`;
+                    // Store readback text on draft if available (only spoken later when merchant clicks Cash Paid)
+                    if (data.readback_text && currentDraftBill) {
+                        currentDraftBill.readback_text = data.readback_text;
+                    }
                     showToast('Items added to bill ✓', 'success');
-                    speakText(readback);
                     statusEl.innerHTML = originalStatus;
                 } else if (data.error) {
                     showToast(data.error.message || 'Failed to create bill.', 'error');
@@ -3545,7 +4740,7 @@
         function clearCurrentDraft() {
             currentDraftBill = null;
             const badge = document.getElementById('draft-id-badge');
-            if (badge) badge.innerText = 'No Draft';
+            if (badge) badge.innerText = t('draft_no_draft', 'No Draft');
             const totalDisplay = document.getElementById('cart-total-display');
             if (totalDisplay) totalDisplay.innerText = '₹0.00';
             const emptyState = document.getElementById('bill-empty-state');
@@ -3658,7 +4853,7 @@
             let breakdownHtml = '';
             currentDraftBill.line_items.forEach(i => {
                 breakdownHtml += `
-                    <div class="d-flex justify-content-between align-items-center py-2 style="border-bottom:1px solid var(--border-color)">
+                    <div class="d-flex justify-content-between align-items-center py-2" style="border-bottom:1px solid var(--border-color)">
                         <div><strong>${escapeHtml(i.name)}</strong> (${i.quantity} ${escapeHtml(i.unit)})</div>
                         <div style="font-weight:700;color:var(--green)">₹${i.line_total.toFixed(2)}</div>
                     </div>
@@ -3666,8 +4861,8 @@
             });
             document.getElementById('readback-items-breakdown').innerHTML = breakdownHtml;
 
-            // Speak read-back out loud
-            speakText(readbackText);
+            // Speak read-back out loud (at brisk 1.25 pace for fast confirmation)
+            speakText(readbackText, null, 1.25);
 
             // Open Bootstrap Modal
             const modalEl = document.getElementById('modalReadbackConfirm');
@@ -3678,6 +4873,8 @@
         }
 
         function proceedWithConfirmedCheckout() {
+            // Cancel speech when proceeding to final bill generation
+            stopAllAudioPlayback();
             isReadbackConfirmed = true;
             const modalEl = document.getElementById('modalReadbackConfirm');
             if (modalEl) {
@@ -3695,10 +4892,24 @@
             return 'uuid-' + Date.now() + '-' + Math.random().toString(36).substring(2, 11) + '-' + Math.random().toString(36).substring(2, 11);
         }
 
-        function openDigitalReceiptModal(txnId) {
+        let currentCompletedTxn = null;
+        let currentGeneratedWhatsAppUrl = null;
+
+        function openDigitalReceiptModal(txnId, whatsappUrl = null) {
+            currentGeneratedWhatsAppUrl = whatsappUrl || currentGeneratedWhatsAppUrl;
             const iframe = document.getElementById('receipt-iframe');
             if (iframe) {
                 iframe.src = `/api/v1/receipts/${txnId}/view`;
+            }
+            const waBtn = document.getElementById('receipt-whatsapp-btn');
+            if (waBtn) {
+                if (currentGeneratedWhatsAppUrl) {
+                    waBtn.href = currentGeneratedWhatsAppUrl;
+                    waBtn.style.display = 'inline-flex';
+                } else {
+                    waBtn.href = '#';
+                    waBtn.style.display = 'inline-flex';
+                }
             }
             const modalEl = document.getElementById('modalReceiptViewer');
             if (modalEl) {
@@ -3707,11 +4918,221 @@
             }
         }
 
+        function handleReceiptModalWhatsAppClick(e) {
+            if (currentGeneratedWhatsAppUrl && currentGeneratedWhatsAppUrl !== '#') {
+                return;
+            }
+            e.preventDefault();
+            if (currentCompletedTxn) {
+                openDigitalBillModal(currentCompletedTxn, false, true /* fromReceiptViewer */);
+            } else {
+                showToast("No active bill available to share", "error");
+            }
+        }
+
         function printReceiptIframe() {
             const iframe = document.getElementById('receipt-iframe');
             if (iframe && iframe.contentWindow) {
                 iframe.contentWindow.focus();
                 iframe.contentWindow.print();
+            }
+        }
+
+        /* ═══ WHATSAPP DIGITAL BILL MODAL FLOW ══════════════════ */
+        function validate10DigitPhone(rawPhone) {
+            if (!rawPhone || !rawPhone.trim()) {
+                return { valid: false, error: "Please enter customer's 10-digit WhatsApp number." };
+            }
+            let digits = rawPhone.replace(/\D/g, '');
+            if (digits.length === 12 && digits.startsWith('91')) {
+                digits = digits.slice(2);
+            } else if (digits.length === 11 && digits.startsWith('0')) {
+                digits = digits.slice(1);
+            }
+
+            if (digits.length === 0) {
+                return { valid: false, error: "Please enter a valid 10-digit mobile number." };
+            }
+            if (digits.length !== 10) {
+                return { valid: false, error: `Mobile number must be exactly 10 digits (currently ${digits.length} digits).` };
+            }
+            if (!/^[6-9]/.test(digits)) {
+                return { valid: false, error: "Mobile number must start with 6, 7, 8, or 9 (Indian standard)." };
+            }
+            return { valid: true, digits: digits };
+        }
+
+        function onDigitalBillPhoneInput(input) {
+            input.value = input.value.replace(/\D/g, '').slice(0, 10);
+            const errEl = document.getElementById('digital-bill-phone-error');
+            if (input.value.length === 10 && /^[6-9]/.test(input.value)) {
+                if (errEl) errEl.classList.add('d-none');
+                input.style.borderColor = 'var(--green)';
+            } else {
+                input.style.borderColor = '';
+            }
+        }
+
+        function openDigitalBillModal(txnData, isUdhaarWithoutPhone = false, fromReceiptViewer = false) {
+            currentCompletedTxn = txnData;
+            document.getElementById('digital-bill-invoice-num').innerText = `#${txnData.invoice_number}`;
+            document.getElementById('digital-bill-total-amt').innerText = `₹${txnData.total.toFixed(2)}`;
+
+            const askStep = document.getElementById('digital-bill-step-ask');
+            const phoneStep = document.getElementById('digital-bill-step-phone');
+            const backBtn = document.getElementById('digital-bill-back-btn');
+            const skipBtn = document.getElementById('digital-bill-skip-btn');
+            const phoneInput = document.getElementById('digital-bill-phone-input');
+            const errorDiv = document.getElementById('digital-bill-phone-error');
+
+            if (errorDiv) errorDiv.classList.add('d-none');
+            if (phoneInput) {
+                phoneInput.style.borderColor = '';
+                const existingPhone = txnData.customer_phone ? txnData.customer_phone.replace(/\D/g, '').slice(-10) : '';
+                phoneInput.value = existingPhone;
+            }
+
+            if (isUdhaarWithoutPhone || fromReceiptViewer) {
+                askStep.classList.add('d-none');
+                phoneStep.classList.remove('d-none');
+                if (isUdhaarWithoutPhone) {
+                    document.getElementById('digital-bill-phone-headline').innerHTML = `
+                        <h6 style="font-weight:700;margin-bottom:2px">Udhaar Customer WhatsApp Bill</h6>
+                        <p class="text-secondary small mb-0">Customer has no phone saved. Please enter 10-digit number to share bill:</p>
+                    `;
+                    backBtn.classList.add('d-none');
+                    skipBtn.classList.remove('d-none');
+                } else {
+                    document.getElementById('digital-bill-phone-headline').innerHTML = `
+                        <h6 style="font-weight:700;margin-bottom:2px">Customer's WhatsApp Number</h6>
+                        <p class="text-secondary small mb-0">Enter 10-digit mobile number to share the bill link</p>
+                    `;
+                    backBtn.classList.add('d-none');
+                    skipBtn.classList.remove('d-none');
+                }
+            } else {
+                askStep.classList.remove('d-none');
+                phoneStep.classList.add('d-none');
+                backBtn.classList.remove('d-none');
+                skipBtn.classList.add('d-none');
+            }
+
+            const modalEl = document.getElementById('modalDigitalBillOption');
+            if (modalEl) {
+                const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                modal.show();
+                if (isUdhaarWithoutPhone || fromReceiptViewer) {
+                    setTimeout(() => { if (phoneInput) phoneInput.focus(); }, 300);
+                }
+            }
+        }
+
+        function showDigitalBillPhoneInput() {
+            document.getElementById('digital-bill-step-ask').classList.add('d-none');
+            document.getElementById('digital-bill-step-phone').classList.remove('d-none');
+            document.getElementById('digital-bill-back-btn').classList.remove('d-none');
+            document.getElementById('digital-bill-skip-btn').classList.add('d-none');
+            const input = document.getElementById('digital-bill-phone-input');
+            setTimeout(() => { if (input) input.focus(); }, 200);
+        }
+
+        function backToDigitalBillAsk() {
+            document.getElementById('digital-bill-step-ask').classList.remove('d-none');
+            document.getElementById('digital-bill-step-phone').classList.add('d-none');
+            const errEl = document.getElementById('digital-bill-phone-error');
+            if (errEl) errEl.classList.add('d-none');
+            const phoneInput = document.getElementById('digital-bill-phone-input');
+            if (phoneInput) phoneInput.style.borderColor = '';
+        }
+
+        function skipDigitalBill() {
+            const modalEl = document.getElementById('modalDigitalBillOption');
+            if (modalEl) {
+                const modal = bootstrap.Modal.getInstance(modalEl);
+                if (modal) modal.hide();
+            }
+            if (currentCompletedTxn) {
+                openDigitalReceiptModal(currentCompletedTxn.txn_id, currentGeneratedWhatsAppUrl);
+            }
+        }
+
+        async function submitSendWhatsAppBill() {
+            const phoneInput = document.getElementById('digital-bill-phone-input');
+            const errorDiv = document.getElementById('digital-bill-phone-error');
+            const errorText = document.getElementById('digital-bill-phone-error-text');
+
+            const validation = validate10DigitPhone(phoneInput.value);
+            if (!validation.valid) {
+                if (errorText) errorText.innerText = validation.error;
+                if (errorDiv) errorDiv.classList.remove('d-none');
+                phoneInput.style.borderColor = 'var(--red)';
+                phoneInput.focus();
+                return;
+            }
+
+            if (errorDiv) errorDiv.classList.add('d-none');
+            phoneInput.style.borderColor = 'var(--green)';
+
+            const submitBtn = document.getElementById('btn-submit-digital-bill');
+            const origHtml = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Sending...';
+
+            try {
+                await sendWhatsAppBillDirectly(currentCompletedTxn.txn_id, validation.digits, false);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = origHtml;
+            }
+        }
+
+        async function sendWhatsAppBillDirectly(txnId, cleanPhone, isAutoUdhaar = false) {
+            try {
+                const res = await fetch('/api/v1/receipts/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        txn_id: txnId,
+                        send_via: 'whatsapp',
+                        phone: cleanPhone
+                    })
+                });
+
+                const data = await res.json();
+                if (res.ok && data.whatsapp_url) {
+                    currentGeneratedWhatsAppUrl = data.whatsapp_url;
+
+                    // Open WhatsApp in new tab / application
+                    window.open(data.whatsapp_url, '_blank');
+
+                    if (isAutoUdhaar) {
+                        showToast(`✓ Udhaar bill sent directly to customer's WhatsApp (+91 ${cleanPhone})!`, 'success');
+                    } else {
+                        showToast(`✓ Digital bill sent to WhatsApp (+91 ${cleanPhone})!`, 'success');
+                    }
+
+                    // Hide prompt modal if open
+                    const modalEl = document.getElementById('modalDigitalBillOption');
+                    if (modalEl) {
+                        const modal = bootstrap.Modal.getInstance(modalEl);
+                        if (modal) modal.hide();
+                    }
+
+                    // Open digital receipt modal with pre-wired WhatsApp button
+                    openDigitalReceiptModal(txnId, data.whatsapp_url);
+                } else {
+                    const errMsg = data.error ? data.error.message : "Failed to generate WhatsApp bill";
+                    showToast(errMsg, 'error');
+                    const errorDiv = document.getElementById('digital-bill-phone-error');
+                    const errorText = document.getElementById('digital-bill-phone-error-text');
+                    if (errorDiv && errorText) {
+                        errorText.innerText = errMsg;
+                        errorDiv.classList.remove('d-none');
+                    }
+                }
+            } catch (err) {
+                console.error("WhatsApp bill generation error:", err);
+                showToast("Connection error while preparing WhatsApp bill", 'error');
             }
         }
 
@@ -3745,6 +5166,8 @@
         }
 
         async function executeBillCheckout(paymentStatus) {
+            // Ensure no voice readback continues during or after final bill generation
+            stopAllAudioPlayback();
             if (!currentDraftBill || !currentDraftBill.line_items || currentDraftBill.line_items.length === 0) {
                 showToast("Please add items to bill first!", 'error');
                 return;
@@ -3767,8 +5190,8 @@
                 if (res.ok) {
                     showToast(`✓ Invoice ${data.invoice_number} created successfully!`, 'success');
 
-                    // Open digital receipt in modal directly on screen
-                    openDigitalReceiptModal(data.txn_id);
+                    currentCompletedTxn = data;
+                    currentGeneratedWhatsAppUrl = null;
 
                     currentDraftBill = null;
                     isReadbackConfirmed = false;
@@ -3783,6 +5206,28 @@
                     document.getElementById('btn-confirm-udhaar').disabled = true;
                     document.getElementById('voice-input-text').value = '';
                     refreshAllData();
+
+                    // Determine WhatsApp Flow
+                    const isUdhaar = (paymentStatus === 'udhaar') || (data.payment_status === 'udhaar');
+                    let custPhone = data.customer_phone;
+                    if (!custPhone && custId) {
+                        const selOpt = document.getElementById('bill-customer-select')?.selectedOptions[0];
+                        if (selOpt && selOpt.dataset.phone) custPhone = selOpt.dataset.phone;
+                    }
+                    const cleanPhone = custPhone ? custPhone.replace(/\D/g, '').slice(-10) : '';
+
+                    if (isUdhaar) {
+                        // Udhaar person: directly send to WhatsApp without asking if 10-digit phone is available
+                        if (cleanPhone.length === 10 && /^[6-9]/.test(cleanPhone)) {
+                            sendWhatsAppBillDirectly(data.txn_id, cleanPhone, true /* isAutoUdhaar */);
+                        } else {
+                            // Udhaar customer has no phone number saved: prompt to enter phone
+                            openDigitalBillModal(data, true /* isUdhaarWithoutPhone */);
+                        }
+                    } else {
+                        // Normal / Paid bill: Ask "Do you want digital bill?"
+                        openDigitalBillModal(data, false /* isUdhaar */);
+                    }
                 } else {
                     showToast(data.error ? data.error.message : "Confirmation failed", 'error');
                 }
@@ -4081,14 +5526,99 @@
             }
         }
 
-        /* ═══ AI ASSISTANT ═══════════════════════════════════════ */
-        function askAI(question) {
-            document.getElementById('assistant-input-text').value = question;
-            submitAssistantQuery();
-        }
-
+        /* ═══ CHOTU ACTION CHATBOT & ASSISTANT ═════════════════════ */
+        let currentChatSessionId = null;
+        let chotuCtrl = null;
+        let isChotuContinuousActive = false;
+        let continuousRecognition = null;
+        let chotuRestartCount = 0;
         let isAssistantRecording = false;
         let assistantRecognition = null;
+
+        function playChotuChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+                osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12); // A5
+                gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.35);
+            } catch (e) {
+                console.warn("Audio chime failed:", e);
+            }
+        }
+
+        async function ensureChatSession() {
+            if (currentChatSessionId) return currentChatSessionId;
+            try {
+                const res = await fetch('/api/v1/chat/session');
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.session && data.session.session_id) {
+                        currentChatSessionId = data.session.session_id;
+                        return currentChatSessionId;
+                    }
+                }
+            } catch (e) {
+                console.warn("Failed to retrieve chat session:", e);
+            }
+            return null;
+        }
+
+        function getChotuController() {
+            if (!chotuCtrl && window.ChotuController) {
+                chotuCtrl = new ChotuController({
+                    send: async (payload) => {
+                        if (payload.action === 'confirm') {
+                            await handleConfirmAction(payload.pending_id, payload.source || 'voice', payload.text);
+                        } else if (payload.action === 'cancel') {
+                            await handleCancelAction();
+                        } else if (payload.text) {
+                            await submitAssistantQuery(payload.text, payload.source || 'voice');
+                        }
+                    },
+                    speak: (text, pace = 1.0) => {
+                        speakText(text, () => {
+                            if (chotuCtrl) chotuCtrl.onBotSpoke(text);
+                        }, pace);
+                    },
+                    playChime: playChotuChime,
+                    onWakeStateChange: (isAwake) => {
+                        const label = document.getElementById('chotu-status-label');
+                        const tag = document.getElementById('chotu-mode-tag');
+                        if (isAwake) {
+                            if (label) label.innerHTML = '<i class="fa-solid fa-microphone text-success me-1"></i> <strong class="text-success">Haan sir, boliye! Sun raha hoon...</strong>';
+                            if (tag) {
+                                tag.className = "badge bg-success";
+                                tag.innerText = "Awake & Listening";
+                            }
+                        } else {
+                            if (label) label.innerHTML = '<i class="fa-solid fa-circle-dot text-danger fa-fade me-1"></i> <strong id="chotu-listening-badge">Chotu Sun Raha Hai...</strong> (Boliye: "Hey Chotu...")';
+                            if (tag) {
+                                tag.className = "badge bg-secondary";
+                                tag.innerText = "Wake Word Mode";
+                            }
+                        }
+                    }
+                });
+            }
+            return chotuCtrl;
+        }
+
+        function askAI(question) {
+            if (document.getElementById('assistant-input-text')) {
+                document.getElementById('assistant-input-text').value = question;
+            }
+            submitAssistantQuery(question, 'chip');
+        }
 
         function toggleAssistantVoiceInput() {
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -4121,9 +5651,14 @@
 
                 assistantRecognition.onresult = (event) => {
                     const transcript = event.results[0][0].transcript;
-                    if (transcript && input) {
-                        input.value = transcript;
-                        submitAssistantQuery();
+                    if (transcript) {
+                        if (input) {
+                            input.value = transcript;
+                            input.focus();
+                        }
+                        if (micIcon) micIcon.style.color = '';
+                        isAssistantRecording = false;
+                        showToast("Voice captured. Press Enter or Send to submit.", "info");
                     }
                 };
 
@@ -4146,46 +5681,400 @@
             }
         }
 
-        async function submitAssistantQuery() {
+        async function submitAssistantQuery(customQuery = null, source = 'text') {
             const input = document.getElementById('assistant-input-text');
-            const q = input.value.trim();
+            const q = (customQuery !== null ? customQuery : (input ? input.value : '')).trim();
             if (!q) return;
 
             const chat = document.getElementById('chat-window');
-            chat.innerHTML += `<div class="chat-bubble chat-bubble-user">${q}</div>`;
-            input.value = '';
-            chat.scrollTop = chat.scrollHeight;
+            if (chat) {
+                chat.innerHTML += `<div class="chat-bubble chat-bubble-user">${escapeHtml(q)}</div>`;
+                if (input && customQuery === null) input.value = '';
+                chat.scrollTop = chat.scrollHeight;
+            }
 
-            // Loading indicator
+            // Reference options mapped directly to fast local SQL tools (No Gemini call)
+            const sqlChipMap = {
+                "Today's sales?": [{"tool": "tool_sales_query", "params": {"date_range": "today"}}],
+                "Yesterday's sales?": [{"tool": "tool_sales_query", "params": {"date_range": "yesterday"}}],
+                "Today's bill count?": [{"tool": "tool_sales_query", "params": {"date_range": "today"}}],
+                "Top selling product?": [{"tool": "tool_top_products", "params": {"date_range": "today", "limit": 5}}],
+                "Low stock items?": [{"tool": "tool_low_stock_query", "params": {}}],
+                "Customer udhaar?": [{"tool": "tool_list_udhaar_customers", "params": {"operation": "list"}}]
+            };
+
+            const isDirectSql = !!sqlChipMap[q.trim()];
             const loadingId = 'ai-loading-' + Date.now();
-            chat.innerHTML += `<div class="chat-bubble chat-bubble-ai" id="${loadingId}" style="color:var(--text-muted)"><span class="loading-dots">Thinking</span></div>`;
-            chat.scrollTop = chat.scrollHeight;
+            if (chat) {
+                const loadingMsg = isDirectSql ? "Database se record nikal raha hai..." : "Chotu soch raha hai...";
+                const loadingIcon = isDirectSql ? "fa-database" : "fa-spinner";
+                chat.innerHTML += `<div class="chat-bubble chat-bubble-ai" id="${loadingId}" style="color:var(--text-muted)"><span class="loading-dots"><i class="fa-solid ${loadingIcon} fa-spin me-1"></i> ${loadingMsg}</span></div>`;
+                chat.scrollTop = chat.scrollHeight;
+            }
+
+            const sessId = await ensureChatSession();
+            const draftId = (typeof currentDraftBill !== 'undefined' && currentDraftBill) ? currentDraftBill.draft_bill_id : null;
+            const ctrl = getChotuController();
+
+            const reqBody = {
+                session_id: sessId,
+                text: q,
+                source: source,
+                draft_bill_id: draftId
+            };
+            if (isDirectSql) {
+                reqBody.actions = sqlChipMap[q.trim()];
+            }
 
             try {
-                const res = await fetch('/api/v1/assistant/query', {
+                const res = await fetch('/api/v1/chat/turn', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ 
-                        question: q,
-                        language: selectedSpeechLang || 'hi-IN'
-                    })
+                    body: JSON.stringify(reqBody)
                 });
 
                 const data = await res.json();
                 const loadingEl = document.getElementById(loadingId);
                 if (loadingEl) loadingEl.remove();
 
-                chat.innerHTML += `<div class="chat-bubble chat-bubble-ai">${data.answer_text}</div>`;
-                chat.scrollTop = chat.scrollHeight;
-
-                if (data.answer_text) {
-                    speakText(data.answer_text);
+                if (res.status === 422 || res.status === 409) {
+                    const errMsg = data.message || data.error || "Kuch galat hua.";
+                    if (chat) {
+                        chat.innerHTML += `<div class="chat-bubble chat-bubble-ai text-danger"><i class="fa-solid fa-triangle-exclamation me-1"></i> ${escapeHtml(errMsg)}</div>`;
+                        chat.scrollTop = chat.scrollHeight;
+                    }
+                    if (ctrl) ctrl.speak(errMsg);
+                    return;
                 }
-            } catch (e) {
-                console.error(e);
+
+                if (data.status === 'awaiting_confirm') {
+                    renderConfirmationCard(data);
+                    if (ctrl) {
+                        ctrl.startConfirmWindow(data.pending_id, !!data.is_high_risk);
+                        ctrl.speak(data.reply);
+                    }
+                    return;
+                }
+
+                if (data.status === 'needs_clarification') {
+                    const clarifyText = data.reply || data.message || "Kripya saaf bataiye.";
+                    if (chat) {
+                        chat.innerHTML += `<div class="chat-bubble chat-bubble-ai text-warning"><i class="fa-solid fa-circle-question me-1"></i> ${escapeHtml(clarifyText)}</div>`;
+                        chat.scrollTop = chat.scrollHeight;
+                    }
+                    if (ctrl) ctrl.speak(clarifyText, 1.25);
+                    return;
+                }
+
+                if (data.status === 'not_found' || data.status === 'cart_empty') {
+                    const nfText = data.reply || data.message || "Item nahi mila.";
+                    if (chat) {
+                        chat.innerHTML += `<div class="chat-bubble chat-bubble-ai text-warning"><i class="fa-solid fa-circle-exclamation me-1"></i> ${escapeHtml(nfText)}</div>`;
+                        chat.scrollTop = chat.scrollHeight;
+                    }
+                    if (ctrl) ctrl.speak(nfText);
+                    return;
+                }
+
+                if (data.status === 'success' || data.status === 'partial_failure') {
+                    const replyText = data.message || data.reply || "Sab actions complete ho gaye.";
+                    if (chat) {
+                        chat.innerHTML += `<div class="chat-bubble chat-bubble-ai">${escapeHtml(replyText)}</div>`;
+                        chat.scrollTop = chat.scrollHeight;
+                    }
+
+                    // Check for bill completion receipt
+                    renderReceiptIfAny(data);
+
+                    // Refresh active draft bill in UI if cart was mutated
+                    if (data.draft_bill) {
+                        if (data.draft_bill.line_items && data.draft_bill.line_items.length > 0) {
+                            renderDraftBill(data.draft_bill);
+                        } else {
+                            clearCurrentDraft();
+                        }
+                    }
+
+                    // Refresh store entities
+                    if (typeof loadInventory === 'function') loadInventory();
+                    if (typeof loadSalesHistory === 'function') loadSalesHistory();
+
+                    if (ctrl) ctrl.speak(replyText);
+                    return;
+                }
+
+                if (data.status === 'cancelled') {
+                    const cancelMsg = data.message || "Action cancel kar diya gaya.";
+                    if (chat) {
+                        chat.innerHTML += `<div class="chat-bubble chat-bubble-ai text-muted"><i class="fa-solid fa-ban me-1"></i> ${escapeHtml(cancelMsg)}</div>`;
+                        chat.scrollTop = chat.scrollHeight;
+                    }
+                    if (ctrl) ctrl.speak(cancelMsg);
+                    return;
+                }
+
+                if (data.reply) {
+                    if (chat) {
+                        chat.innerHTML += `<div class="chat-bubble chat-bubble-ai">${escapeHtml(data.reply)}</div>`;
+                        chat.scrollTop = chat.scrollHeight;
+                    }
+                    if (ctrl) ctrl.speak(data.reply);
+                    return;
+                }
+
+                if (data.message) {
+                    if (chat) {
+                        chat.innerHTML += `<div class="chat-bubble chat-bubble-ai">${escapeHtml(data.message)}</div>`;
+                        chat.scrollTop = chat.scrollHeight;
+                    }
+                    if (ctrl) ctrl.speak(data.message);
+                }
+            } catch (err) {
+                console.error("Chat turn error:", err);
                 const loadingEl = document.getElementById(loadingId);
-                if (loadingEl) loadingEl.textContent = "Something went wrong. Please try again.";
+                if (loadingEl) loadingEl.textContent = "Error: Unable to connect to Chotu.";
             }
+        }
+
+        function renderConfirmationCard(data) {
+            const chat = document.getElementById('chat-window');
+            if (!chat) return;
+
+            const cardId = 'confirm-card-' + data.pending_id;
+            const replyText = data.reply || "Kya aap is action ko confirm karna chahte hain?";
+            const riskBadge = data.is_high_risk ? '<span class="badge bg-warning text-dark ms-2"><i class="fa-solid fa-shield-halved me-1"></i>High Risk</span>' : '';
+
+            const html = `
+                <div class="chat-confirm-card" id="${cardId}">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <strong style="color:var(--amber)"><i class="fa-solid fa-circle-question me-1"></i> Action Confirmation</strong>
+                        ${riskBadge}
+                    </div>
+                    <p style="font-size:14px;margin-bottom:12px;color:var(--text);font-weight:500;">${escapeHtml(replyText)}</p>
+                    <div class="d-flex gap-2" id="btns-${cardId}">
+                        <button class="btn btn-sm btn-success px-3" onclick="handleConfirmAction('${data.pending_id}')">
+                            <i class="fa-solid fa-check me-1"></i> Haan (Confirm)
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger px-3" onclick="handleCancelAction()">
+                            <i class="fa-solid fa-xmark me-1"></i> Nahi (Cancel)
+                        </button>
+                    </div>
+                </div>
+            `;
+            chat.innerHTML += html;
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        async function handleConfirmAction(pendingId, source = 'button', text = null) {
+            const sessId = await ensureChatSession();
+            const ctrl = getChotuController();
+            const btnGroup = document.getElementById(`btns-confirm-card-${pendingId}`);
+            if (btnGroup) {
+                btnGroup.innerHTML = `<span class="text-muted"><i class="fa-solid fa-spinner fa-spin me-1"></i> Processing...</span>`;
+            }
+
+            try {
+                const res = await fetch('/api/v1/chat/confirm', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        session_id: sessId,
+                        pending_id: pendingId,
+                        source: source,
+                        text: text
+                    })
+                });
+
+                const data = await res.json();
+                const card = document.getElementById(`confirm-card-${pendingId}`);
+
+                if (res.status === 409 || res.status === 422) {
+                    const msg = data.message || data.error || "Confirmation failed.";
+                    if (card) {
+                        card.className = "chat-confirm-card cancelled";
+                        card.innerHTML += `<div class="text-danger mt-2" style="font-size:13px"><i class="fa-solid fa-circle-exclamation me-1"></i> ${escapeHtml(msg)}</div>`;
+                    }
+                    showToast(msg, "warning");
+                    if (ctrl) ctrl.speak(msg);
+                    return;
+                }
+
+                if (card) {
+                    card.className = "chat-confirm-card confirmed";
+                    const btnBox = document.getElementById(`btns-confirm-card-${pendingId}`);
+                    if (btnBox) {
+                        btnBox.innerHTML = `<span class="badge bg-success p-2"><i class="fa-solid fa-check-circle me-1"></i> Action Confirmed</span>`;
+                    }
+                }
+
+                if (ctrl) ctrl.clearConfirmWindow();
+
+                // Refresh app components
+                if (typeof loadInventory === 'function') loadInventory();
+                if (typeof loadCustomers === 'function') loadCustomers();
+                if (typeof loadSalesHistory === 'function') loadSalesHistory();
+
+                // Check for bill receipt
+                renderReceiptIfAny(data);
+
+                const successReply = data.message || "Action kamyabi se complete ho gaya.";
+                showToast("✓ " + successReply, "success");
+                if (ctrl) ctrl.speak(successReply);
+            } catch (err) {
+                console.error("Confirm error:", err);
+                showToast("Network error while confirming.", "danger");
+            }
+        }
+
+        async function handleCancelAction() {
+            const sessId = await ensureChatSession();
+            const ctrl = getChotuController();
+            if (ctrl) ctrl.clearConfirmWindow();
+
+            try {
+                await fetch('/api/v1/chat/cancel', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ session_id: sessId })
+                });
+
+                const chat = document.getElementById('chat-window');
+                if (chat) {
+                    chat.innerHTML += `<div class="chat-bubble chat-bubble-ai text-muted"><i class="fa-solid fa-ban me-1"></i> Action cancel kar diya gaya.</div>`;
+                    chat.scrollTop = chat.scrollHeight;
+                }
+                const cards = document.querySelectorAll('.chat-confirm-card:not(.confirmed)');
+                cards.forEach(c => {
+                    c.className = "chat-confirm-card cancelled";
+                    const btns = c.querySelector('[id^="btns-confirm-card-"]');
+                    if (btns) btns.innerHTML = `<span class="badge bg-secondary">Cancelled</span>`;
+                });
+
+                if (ctrl) ctrl.speak("Cancel kar diya.");
+            } catch (e) {
+                console.warn("Cancel request error:", e);
+            }
+        }
+
+        function renderReceiptIfAny(data) {
+            const chat = document.getElementById('chat-window');
+            if (!chat || !data.results) return;
+
+            data.results.forEach(item => {
+                const r = item.result || {};
+                if (item.tool === 'tool_confirm_bill' && (r.invoice_number || r.bill_id)) {
+                    const inv = r.invoice_number || ('BILL-' + r.bill_id);
+                    const total = r.total_amount || 0;
+                    const custName = r.customer_name || 'Customer';
+                    const custPhone = r.customer_phone ? String(r.customer_phone).replace(/\D/g, '').slice(-10) : '';
+                    const receiptMsg = `Namaste ${custName}! Karvenagar Kirana se aapka bill:\nInvoice: ${inv}\nTotal: Rs ${total}\nDhanyawad!`;
+                    const waUrl = custPhone ? `https://wa.me/91${custPhone}?text=${encodeURIComponent(receiptMsg)}` : `https://wa.me/?text=${encodeURIComponent(receiptMsg)}`;
+
+                    const receiptHtml = `
+                        <div class="chat-receipt-card my-2">
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <strong style="color:var(--green)"><i class="fa-solid fa-receipt me-1"></i> Bill Generated: ${escapeHtml(inv)}</strong>
+                                <span class="badge bg-success">Rs ${total}</span>
+                            </div>
+                            <div style="font-size:13px;color:var(--text-secondary);margin-bottom:10px;">
+                                Customer: ${escapeHtml(custName)} ${custPhone ? ('(+91 ' + custPhone + ')') : ''}
+                            </div>
+                            <a href="${waUrl}" target="_blank" class="btn btn-sm btn-success d-inline-flex align-items-center gap-1">
+                                <i class="fa-brands fa-whatsapp"></i> Share Receipt on WhatsApp
+                            </a>
+                        </div>
+                    `;
+                    chat.innerHTML += receiptHtml;
+                    chat.scrollTop = chat.scrollHeight;
+                }
+            });
+        }
+
+        function toggleChotuContinuousMode() {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) {
+                showToast("Continuous speech recognition is not supported on this browser (Chrome / Edge recommended).", "warning");
+                return;
+            }
+
+            const btn = document.getElementById('btn-toggle-chotu');
+            const btnText = document.getElementById('chotu-btn-text');
+            const statusBar = document.getElementById('chotu-status-bar');
+            const ctrl = getChotuController();
+
+            if (isChotuContinuousActive) {
+                isChotuContinuousActive = false;
+                if (continuousRecognition) {
+                    try { continuousRecognition.stop(); } catch(e) {}
+                    continuousRecognition = null;
+                }
+                if (btn) {
+                    btn.className = "btn btn-sm btn-outline-primary";
+                    if (btnText) btnText.innerText = "Start Chotu Mode";
+                }
+                if (statusBar) statusBar.classList.add('d-none');
+                showToast("Chotu Hands-Free mode turned off.", "info");
+                return;
+            }
+
+            // Start continuous mode
+            isChotuContinuousActive = true;
+            chotuRestartCount = 0;
+            if (btn) {
+                btn.className = "btn btn-sm btn-danger";
+                if (btnText) btnText.innerText = "Stop Chotu Mode";
+            }
+            if (statusBar) statusBar.classList.remove('d-none');
+
+            ensureChatSession();
+
+            function initContinuousRecognizer() {
+                if (!isChotuContinuousActive) return;
+                try {
+                    const recognizer = new SR();
+                    recognizer.continuous = true;
+                    recognizer.interimResults = false;
+                    recognizer.lang = selectedSpeechLang || 'hi-IN';
+
+                    recognizer.onstart = () => {
+                        chotuRestartCount = 0;
+                    };
+
+                    recognizer.onaudiostart = () => {
+                        chotuRestartCount = 0;
+                    };
+
+                    recognizer.onresult = (event) => {
+                        const res = event.results[event.results.length - 1];
+                        if (res && res[0] && res[0].transcript) {
+                            const spoken = res[0].transcript;
+                            if (ctrl) ctrl.handleIncomingTranscript(spoken);
+                        }
+                    };
+
+                    recognizer.onerror = (event) => {
+                        console.warn("Chotu continuous speech error:", event.error);
+                    };
+
+                    recognizer.onend = () => {
+                        if (isChotuContinuousActive) {
+                            const delay = Math.min(500 * Math.pow(2, chotuRestartCount++), 8000);
+                            setTimeout(() => {
+                                if (isChotuContinuousActive) initContinuousRecognizer();
+                            }, delay);
+                        }
+                    };
+
+                    continuousRecognition = recognizer;
+                    recognizer.start();
+                } catch (e) {
+                    console.warn("Recognizer startup exception:", e);
+                }
+            }
+
+            initContinuousRecognizer();
+            playChotuChime();
+            showToast("🎙 Chotu Hands-Free Mode active! Boliye: 'Hey Chotu...'", "success");
         }
 
         /* ═══ PWA SERVICE WORKER REGISTRATION ═══════════════════ */

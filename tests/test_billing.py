@@ -120,3 +120,83 @@ def test_receipt_auth_idor(client):
     # Unauthenticated access to receipt view should be rejected (401)
     res_unauth = client.get(f'/api/v1/receipts/{txn_id}/view')
     assert res_unauth.status_code == 401
+
+def test_whatsapp_bill_generation_and_phone_validation(client):
+    # 1. Register owner & login
+    client.post('/api/v1/auth/register_owner', json={
+        "store_name": "Sharma General Store",
+        "name": "Ramesh Sharma",
+        "phone": "9876500000",
+        "password": "pass"
+    })
+    
+    # 2. Create Product & Customer with phone
+    res_p = client.post('/api/v1/products', json={
+        "name": "Tata Salt 1kg",
+        "unit": "packet",
+        "price": 25.0,
+        "quantity_on_hand": 50.0
+    })
+    prod_id = res_p.get_json()['product']['product_id']
+
+    res_c = client.post('/api/v1/customers', json={"name": "Suresh Kumar", "phone": "9876543210"})
+    cust_id = res_c.get_json()['customer']['customer_id']
+
+    # 3. Create & confirm bill
+    res_draft = client.post('/api/v1/billing/create', json={
+        "customer_id": cust_id,
+        "items": [{"product_id": prod_id, "quantity": 2.0}]
+    })
+    draft_id = res_draft.get_json()['draft_bill_id']
+
+    res_conf = client.post('/api/v1/billing/confirm', json={
+        "draft_bill_id": draft_id,
+        "payment_status": "udhaar",
+        "customer_id": cust_id,
+        "idempotency_key": str(uuid.uuid4())
+    })
+    txn_id = res_conf.get_json()['txn_id']
+
+    # 4. Generate receipt without passing phone -> should inherit customer's 10-digit phone
+    res_rcpt = client.post('/api/v1/receipts/generate', json={
+        "txn_id": txn_id,
+        "send_via": "whatsapp"
+    })
+    assert res_rcpt.status_code == 200
+    rcpt_data = res_rcpt.get_json()
+    assert rcpt_data['phone'] == "9876543210"
+    assert "https://wa.me/919876543210" in rcpt_data['whatsapp_url']
+    assert "Tata Salt" in rcpt_data['whatsapp_text']
+    assert "50.00" in rcpt_data['whatsapp_text']
+
+    # 5. Generate receipt passing custom 10-digit phone with +91 or 0 prefix
+    res_rcpt_custom = client.post('/api/v1/receipts/generate', json={
+        "txn_id": txn_id,
+        "phone": "+919988776655"
+    })
+    assert res_rcpt_custom.status_code == 200
+    assert res_rcpt_custom.get_json()['phone'] == "9988776655"
+    assert "https://wa.me/919988776655" in res_rcpt_custom.get_json()['whatsapp_url']
+
+    # 6. Edge case phone validation: less than 10 digits
+    res_invalid_short = client.post('/api/v1/receipts/generate', json={
+        "txn_id": txn_id,
+        "phone": "98765"
+    })
+    assert res_invalid_short.status_code == 400
+    assert res_invalid_short.get_json()['error']['code'] == "INVALID_PHONE_NUMBER"
+
+    # 7. Edge case phone validation: invalid starting digit (not 6,7,8,9)
+    res_invalid_prefix = client.post('/api/v1/receipts/generate', json={
+        "txn_id": txn_id,
+        "phone": "3123456789"
+    })
+    assert res_invalid_prefix.status_code == 400
+    assert res_invalid_prefix.get_json()['error']['code'] == "INVALID_PHONE_NUMBER"
+
+    # 8. View receipt HTML
+    res_view = client.get(f'/api/v1/receipts/{txn_id}/view')
+    assert res_view.status_code == 200
+    assert "Tata Salt" in res_view.data.decode('utf-8')
+    assert "Share on WhatsApp" in res_view.data.decode('utf-8')
+
