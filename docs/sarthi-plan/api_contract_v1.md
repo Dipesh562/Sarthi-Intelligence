@@ -45,7 +45,7 @@
 | `customers` | `customers.get_customer_khata` | `GET` | `/api/v1/customers/<int:customer_id>/khata` | `@login_required` | `owner` (P0B alignment) | N/A | Aligns with `ToolRouter` owner rule |
 | `payments` | `payments.record_payment` | `POST` | `/api/v1/payments` | `@login_required` | `@tenant_required` | `X-Idempotency-Key` (`409` conflict) | `P0B-4`: DB `idempotency_keys` replaces RAM cache |
 | `billing` | `billing.create_draft_bill` | `POST` | `/api/v1/billing/create` | `@login_required` | `@tenant_required` | N/A | `0-HF`: enforces `Customer.store_id` (`404`) |
-| `billing` | `billing.confirm_bill` | `POST` | `/api/v1/billing/confirm` | `@login_required` | `@tenant_required` | `X-Idempotency-Key` (`409` conflict) | `0-HF`: `Customer.store_id` (`404`); `P0B-4`: DB `idempotency_keys` + replay |
+| `billing` | `billing.confirm_bill` | `POST` | `/api/v1/billing/confirm` | `@login_required` | `@tenant_required` | `X-Idempotency-Key` (`409` conflict) | `0-HF`: `Customer.store_id` (`404`); `P0B-4/5`: DB `idempotency_keys`, sorted locks, atomic IST seq |
 | `billing` | `billing.void_draft_bill` | `DELETE` | `/api/v1/billing/<draft_bill_id>` | `@login_required` | `@tenant_required` | N/A | Store-scoped draft delete |
 | `receipts` | `receipts.generate_receipt` | `POST` | `/api/v1/receipts/generate` | `@login_required` | `@tenant_required` | N/A | `0-HF`: adds `Config.TWILIO_*` env attributes |
 | `receipts` | `receipts.view_receipt` | `GET` | `/api/v1/receipts/<int:txn_id>/view` | `@login_required` | `@tenant_required` | N/A | HTML receipt view |

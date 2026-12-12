@@ -14,7 +14,7 @@ class InventoryEngine:
         if not product:
             raise ValueError("PRODUCT_NOT_FOUND")
 
-        inventory = Inventory.query.filter_by(product_id=product_id).first()
+        inventory = Inventory.query.filter_by(product_id=product_id).with_for_update().first()
         if not inventory:
             inventory = Inventory(product_id=product_id, quantity_on_hand=0, low_stock_threshold=0)
             db.session.add(inventory)
