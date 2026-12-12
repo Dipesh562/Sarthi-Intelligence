@@ -1,0 +1,62 @@
+name: Vyapar Saarthi CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main, "feat/**"]
+
+jobs:
+  python-ci:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pydantic ruff pytest
+
+      - name: Run Ruff static checks
+        run: ruff check app tests scripts
+
+      - name: Run Pytest suite
+        env:
+          FLASK_ENV: testing
+          VOICE_PIPELINE_MODE: ai_first
+          GEMINI_API_KEY: mock_key_for_ci
+        run: pytest -q
+
+      - name: Run SQL Brain Golden Evaluation
+        run: python scripts/eval_brain_sql.py
+
+      - name: Run Voice Golden Evaluation (Offline Baseline)
+        run: python scripts/eval_voice_golden.py --mode offline --output-json voice_golden_baseline.json
+
+      - name: Upload Voice Golden Baseline Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice-golden-baseline
+          path: voice_golden_baseline.json
+
+  node-ci:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run JS controller tests
+        run: node --test tests/js/*.test.js
+
