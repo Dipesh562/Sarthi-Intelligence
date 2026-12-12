@@ -1,10 +1,13 @@
 import os
 import json
+import logging
 import re
 from typing import Dict, Any, List, Literal, Optional
 import anthropic
 from pydantic import BaseModel, Field, ValidationError
 from config import Config
+
+logger = logging.getLogger(__name__)
 
 
 class VoiceIntentItemSchema(BaseModel):
@@ -120,7 +123,7 @@ class AIOrchestrationService:
                         validated = VoiceIntentSchema.model_validate(parsed)
                         return validated.model_dump()
                 except (json.JSONDecodeError, ValidationError, Exception) as gemini_err:
-                    print(f"[AIOrchestrationService] Gemini ({model_name}) notice: {gemini_err}")
+                    logger.warning("AIOrchestrationService Gemini (%s) notice: %s", model_name, gemini_err)
 
         # 2. Try Anthropic Claude API
         if anthropic_key and not anthropic_key.startswith('mock') and anthropic_key != 'mock_key_for_dev':
@@ -145,7 +148,7 @@ class AIOrchestrationService:
                     validated = VoiceIntentSchema.model_validate(parsed)
                     return validated.model_dump()
             except (json.JSONDecodeError, ValidationError, Exception) as anthropic_err:
-                print(f"[AIOrchestrationService] Anthropic error: {anthropic_err}")
+                logger.warning("AIOrchestrationService Anthropic error: %s", anthropic_err)
 
         # 3. Rule-based Kirana Regex Fallback Parser
         return AIOrchestrationService._fallback_parser(transcript)

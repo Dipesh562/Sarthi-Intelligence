@@ -218,7 +218,8 @@ def generate_receipt():
                     sent = True
                     delivery_note = f"SMS receipt sent to +91{clean_phone}"
         except Exception as twilio_err:
-            print(f"[Receipts] Twilio delivery error: {twilio_err}")
+            import logging
+            logging.getLogger(__name__).warning("Receipts Twilio delivery error: %s", twilio_err)
             delivery_note = f"Receipt link ready. Twilio dispatch notice: {twilio_err}"
 
     return jsonify({

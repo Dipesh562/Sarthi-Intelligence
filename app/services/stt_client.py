@@ -1,8 +1,11 @@
 import os
 import json
+import logging
 from typing import Dict, Any
 from pydantic import BaseModel, Field, ValidationError
 from config import Config
+
+logger = logging.getLogger(__name__)
 
 
 class STTResponseSchema(BaseModel):
@@ -89,10 +92,10 @@ class STTClient:
                             "language_detected": validated.language_detected or (language_hint or "hi-IN")
                         }
                 except (json.JSONDecodeError, ValidationError, Exception) as sub_err:
-                    print(f"[STTClient] Gemini audio model ({model_name}) notice: {sub_err}")
+                    logger.warning("STTClient Gemini audio model (%s) notice: %s", model_name, sub_err)
 
         except Exception as err:
-            print(f"[STTClient] Audio transcription error: {err}")
+            logger.warning("STTClient audio transcription error: %s", err)
 
         return {
             "transcript": "",

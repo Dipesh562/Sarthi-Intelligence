@@ -52,6 +52,9 @@ class Config:
     # Voice Pipeline Mode ('ai_first' or 'legacy')
     VOICE_PIPELINE_MODE = os.environ.get('VOICE_PIPELINE_MODE', 'ai_first')
 
+    # Observability / Structured Logging
+    STRUCTURED_LOGGING = os.environ.get('STRUCTURED_LOGGING', 'true').lower() == 'true'
+
     # Ask Anything Text-to-SQL (Brain Engine)
     BRAIN_ENABLED = os.environ.get('BRAIN_ENABLED', 'false').lower() == 'true'
     BRAIN_GEMINI_MODEL = os.environ.get('BRAIN_GEMINI_MODEL')

@@ -1,6 +1,11 @@
+import logging
 from flask import Flask
 from config import Config
 from app.extensions import db, login_manager, migrate
+from app.middleware.logging_middleware import configure_logging, init_request_logging
+
+logger = logging.getLogger(__name__)
+
 
 def create_app(config_class=Config):
     import os
@@ -13,13 +18,15 @@ def create_app(config_class=Config):
     elif config_class:
         app_obj.config.from_object(config_class)
 
+    configure_logging(app_obj)
+    init_request_logging(app_obj)
+
     # Initialize extensions
     db.init_app(app_obj)
     login_manager.init_app(app_obj)
     migrate.init_app(app_obj, db)
 
     # Optional Production Sentry Exception Monitoring
-    import os
     sentry_dsn = os.environ.get('SENTRY_DSN')
     if sentry_dsn and not sentry_dsn.startswith('mock'):
         try:
@@ -29,9 +36,12 @@ def create_app(config_class=Config):
                 dsn=sentry_dsn,
                 integrations=[FlaskIntegration()],
                 traces_sample_rate=0.2,
+                send_default_pii=False,
+                environment=os.environ.get('FLASK_ENV', 'development'),
+                release=os.environ.get('APP_RELEASE', 'dev'),
             )
         except Exception as sentry_err:
-            print(f"--> Sentry init notice: {sentry_err}")
+            logger.warning("Sentry init notice: %s", sentry_err)
 
     # Register blueprints
     from app.routes.main import main_bp
@@ -126,8 +136,8 @@ def create_app(config_class=Config):
             _sync_sqlite_schema()
             db.create_all()
         except Exception as db_err:
-            print(f"--> Database Connection Warning: {db_err}")
-            print("--> Falling back to local SQLite database (vyapar_saarthi_dev.db)...")
+            logger.warning("Database connection warning: %s", db_err)
+            logger.warning("Falling back to local SQLite database (vyapar_saarthi_dev.db)")
             app_obj.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///vyapar_saarthi_dev.db'
             try:
                 db.engine.dispose()
@@ -143,10 +153,10 @@ def create_app(config_class=Config):
             try:
                 from app.models import Product
                 if Product.query.count() == 0:
-                    print("--> First boot detected: Auto-loading demo seed inventory...")
+                    logger.info("First boot detected: auto-loading demo seed inventory")
                     from seed.load_seed import run_seed_in_context
                     run_seed_in_context()
             except Exception as e:
-                print(f"--> Database init notice: {e}")
+                logger.warning("Database init notice: %s", e)
 
     return app_obj

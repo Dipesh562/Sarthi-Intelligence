@@ -1,9 +1,12 @@
+import logging
 import re
 import unicodedata
 from datetime import datetime, timezone
 from typing import List, Dict, Any
 from rapidfuzz import fuzz
 from app.models import Product, ProductSynonym
+
+logger = logging.getLogger(__name__)
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Hindi / Marathi / Devanagari → English mapping for kirana store words.
@@ -157,7 +160,7 @@ class ProductMatchingEngine:
 
             return {r[0]: float(r[1] or 0.0) for r in results}
         except Exception as e:
-            print(f"[ProductMatchingEngine] Sale count query notice: {e}")
+            logger.warning("ProductMatchingEngine sale count query notice: %s", e)
             return {}
 
     @staticmethod
