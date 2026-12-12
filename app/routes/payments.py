@@ -2,40 +2,33 @@ from decimal import Decimal
 from flask import Blueprint, request, jsonify
 from flask_login import login_required, current_user
 from app.extensions import db
+from app.middleware.idempotency import require_idempotency_key
 from app.models import Customer
 from app.services.khata_engine import KhataEngine
 from app.utils.decorators import require_role, get_active_store_id
 
 payments_bp = Blueprint('payments', __name__, url_prefix='/api/v1/payments')
 
-# In-memory idempotency cache for payment endpoints (store_id + idempotency_key -> response)
-IDEMPOTENCY_CACHE = {}
 
 @payments_bp.route('', methods=['POST'])
 @login_required
+@require_idempotency_key
 def record_payment():
     """
     POST /api/v1/payments
-    Record payment against customer's Udhaar. Supports idempotency key (API_SPEC.md §5).
+    Record payment against customer's Udhaar. Enforces X-Idempotency-Key via idempotency_keys table.
     """
     data = request.get_json() or {}
     customer_id = data.get('customer_id')
     amount = data.get('amount')
-    idempotency_key = data.get('idempotency_key')
 
-    if not all([customer_id, amount is not None, idempotency_key]):
+    if customer_id is None or amount is None:
         return jsonify({
             "error": {
                 "code": "VALIDATION_ERROR",
-                "message": "customer_id, amount, and idempotency_key are required."
+                "message": "customer_id and amount are required."
             }
         }), 400
-
-    # Idempotency check
-    cache_key = f"{get_active_store_id()}:{idempotency_key}"
-    if cache_key in IDEMPOTENCY_CACHE:
-        cached_data, cached_code = IDEMPOTENCY_CACHE[cache_key]
-        return jsonify(cached_data), cached_code
 
     customer = Customer.query.filter_by(customer_id=customer_id, store_id=get_active_store_id()).first()
     if not customer:
@@ -76,8 +69,5 @@ def record_payment():
         "amount_paid": amt_dec,
         "new_balance": new_balance
     }
-
-    # Store in idempotency cache
-    IDEMPOTENCY_CACHE[cache_key] = (response_payload, 200)
 
     return jsonify(response_payload), 200

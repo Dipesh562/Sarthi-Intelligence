@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Tuple, Dict, Any, List
 from app.extensions import db
-from app.models import ChatSession, ChatActionLog, BillingIdempotency
+from app.models import ChatSession, ChatActionLog, IdempotencyKey, BillingIdempotency
 from app.services.chat_tools import ToolRouter, HIGH_RISK_TOOLS
 from app.services.confirm_parser import strip_wake_phrase
 from app.utils.decimal_math import decimal_json_dumps, to_decimal
@@ -236,6 +236,14 @@ def recover_stuck_session(session: ChatSession):
 
     for entry in started_logs:
         if entry.tool_name == 'tool_confirm_bill':
+            idem_new = IdempotencyKey.query.filter_by(
+                store_id=session.store_id, idempotency_key=entry.action_key
+            ).first()
+            if idem_new and idem_new.response_status == 200:
+                entry.status = 'success'
+                entry.result_json = idem_new.response_body
+                db.session.commit()
+                continue
             cache_key = f"{session.store_id}:{entry.action_key}"
             idem = BillingIdempotency.query.filter_by(cache_key=cache_key).first()
             if idem:

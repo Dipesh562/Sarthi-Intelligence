@@ -1,5 +1,6 @@
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, g, request, jsonify
 from flask_login import login_required, current_user
+from app.middleware.idempotency import require_idempotency_key
 from app.services.billing_engine import BillingEngine
 from app.services.cart_session import MerchantCartSession
 from app.utils.decorators import get_active_store_id
@@ -86,17 +87,18 @@ def create_draft_bill():
 
 @billing_bp.route('/confirm', methods=['POST'])
 @login_required
+@require_idempotency_key
 def confirm_bill():
     """
     POST /api/v1/billing/confirm
     Finalises a draft bill, deducts inventory, and records transaction/Udhaar ledger entry.
-    Requires idempotency_key.
+    Requires X-Idempotency-Key header (or legacy body idempotency_key).
     """
     data = request.get_json() or {}
     draft_bill_id = data.get('draft_bill_id')
     payment_status = data.get('payment_status')
     customer_id = data.get('customer_id')
-    idempotency_key = data.get('idempotency_key')
+    idempotency_key = getattr(g, 'active_idempotency_key', None) or data.get('idempotency_key')
 
     if not all([draft_bill_id, payment_status, idempotency_key]):
         return jsonify({

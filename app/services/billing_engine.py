@@ -1,9 +1,11 @@
 import json
-from decimal import Decimal
+import hashlib
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+from flask import g, has_request_context
 from app.extensions import db
-from app.models import Product, Inventory, Transaction, TransactionItem, KhataEntry, InventoryMovement, DraftBill, BillingIdempotency, Customer
+from app.models import Product, Inventory, Transaction, TransactionItem, KhataEntry, InventoryMovement, DraftBill, IdempotencyKey, Customer
 from app.services.khata_engine import KhataEngine
 from app.utils.decimal_math import decimal_json_dumps, money_str, qty_str, to_money, to_qty
 
@@ -118,10 +120,13 @@ class BillingEngine:
         if not idempotency_key:
             raise ValueError("IDEMPOTENCY_KEY_REQUIRED")
 
-        cache_key = f"{store_id}:{idempotency_key}"
-        existing_idempotency = BillingIdempotency.query.filter_by(cache_key=cache_key).first()
-        if existing_idempotency:
-            return json.loads(existing_idempotency.response_json)
+        http_managed = has_request_context() and getattr(g, "active_idempotency_key", None) == idempotency_key
+        if not http_managed:
+            existing_idem = IdempotencyKey.query.filter_by(
+                store_id=store_id, idempotency_key=idempotency_key
+            ).first()
+            if existing_idem and existing_idem.response_status == 200:
+                return json.loads(existing_idem.response_body)
 
         draft_obj = DraftBill.query.filter_by(draft_bill_id=draft_bill_id, store_id=store_id).first()
         if not draft_obj:
@@ -233,13 +238,22 @@ class BillingEngine:
                 "new_khata_balance": new_khata_balance
             }
 
-            # Cache idempotency result in DB
-            idempotency_obj = BillingIdempotency(
-                cache_key=cache_key,
-                response_json=decimal_json_dumps(response_payload),
-                created_at=datetime.now(timezone.utc)
-            )
-            db.session.add(idempotency_obj)
+            # Cache idempotency result in DB when not already managed by HTTP middleware
+            if not http_managed:
+                req_hash = hashlib.sha256(
+                    f"confirm:{store_id}:{draft_bill_id}:{norm_payment_status}:{effective_customer_id}".encode("utf-8")
+                ).hexdigest()
+                idempotency_obj = IdempotencyKey(
+                    store_id=store_id,
+                    idempotency_key=idempotency_key,
+                    endpoint="/internal/billing/confirm",
+                    request_hash=req_hash,
+                    response_status=200,
+                    response_body=decimal_json_dumps(response_payload),
+                    created_at=datetime.now(timezone.utc),
+                    expires_at=datetime.now(timezone.utc) + timedelta(hours=24),
+                )
+                db.session.add(idempotency_obj)
             db.session.commit()
 
             return response_payload
