@@ -165,4 +165,7 @@ def create_app(config_class=Config):
             except Exception as e:
                 logger.warning("Database init notice: %s", e)
 
+    from app.cli import register_cli
+    register_cli(app_obj)
+
     return app_obj

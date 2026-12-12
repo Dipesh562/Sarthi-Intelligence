@@ -36,10 +36,11 @@ def create_draft_bill():
             existing_items_input = [{'product_id': item['product_id'], 'quantity': item['quantity']} for item in existing_draft.get('line_items', [])]
             
             # Merge with new items by aggregating quantities
+            from app.utils.decimal_math import to_qty
             merged_items_dict = {}
             for item in existing_items_input + items:
                 pid = item['product_id']
-                merged_items_dict[pid] = merged_items_dict.get(pid, 0.0) + item['quantity']
+                merged_items_dict[pid] = to_qty(merged_items_dict.get(pid, to_qty(0)) + to_qty(item['quantity']))
             
             final_items = [{'product_id': pid, 'quantity': qty} for pid, qty in merged_items_dict.items()]
             
@@ -56,8 +57,8 @@ def create_draft_bill():
         )
         from app.services.voice_feedback import VoiceFeedbackService
         draft['readback_text'] = VoiceFeedbackService.build_readback_text(draft)
-        # Keep MerchantCartSession in sync so "add more" follow-ups resolve correctly
-        MerchantCartSession.update_cart(get_active_store_id(), final_items)
+        # Keep MerchantCartSession in sync in DB so "add more" follow-ups resolve correctly
+        MerchantCartSession.update_cart(get_active_store_id(), final_items, draft_bill_id=draft['draft_bill_id'])
         return jsonify(draft), 201
 
     except ValueError as ve:

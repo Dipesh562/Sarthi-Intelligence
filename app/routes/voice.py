@@ -188,8 +188,17 @@ def process_voice_bill():
         }), 400
 
     if clarifications_needed:
+        persisted_draft_id = MerchantCartSession.set_disambiguation_state(
+            get_active_store_id(),
+            {
+                "clarifications": clarifications_needed,
+                "partial_matched_items": matched_items,
+            },
+            draft_bill_id=data.get('draft_bill_id'),
+        )
         return jsonify({
             "session_id": session_id,
+            "draft_bill_id": persisted_draft_id,
             "status": "needs_clarification",
             "clarifications": clarifications_needed,
             "partial_matched_items": matched_items
@@ -226,7 +235,12 @@ def process_voice_bill():
         items=final_items,
         customer_id=resolved_customer_id
     )
-    MerchantCartSession.update_cart(get_active_store_id(), final_items)
+    MerchantCartSession.update_cart(
+        get_active_store_id(), final_items, draft_bill_id=draft_bill['draft_bill_id']
+    )
+    MerchantCartSession.set_disambiguation_state(
+        get_active_store_id(), None, draft_bill_id=draft_bill['draft_bill_id']
+    )
 
     readback_text = VoiceFeedbackService.build_readback_text(draft_bill)
 

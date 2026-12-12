@@ -52,7 +52,7 @@
 | `sales` | `sales.sales_summary` | `GET` | `/api/v1/sales/summary` | `owner` | `owner` + `@tenant_required` | N/A | Store-scoped summary |
 | `sales` | `sales.sales_history` | `GET` | `/api/v1/sales/history` | `@login_required` + `owner` | `owner` + `@tenant_required` | N/A | `0-HF`: `@login_required` + `@require_role('owner')` applied |
 | `voice` | `voice.transcribe` | `POST` | `/api/v1/voice/transcribe` | `@login_required` | `@tenant_required` + 5MB cap | N/A | P1-3 passes `filename` to `STTClient` |
-| `voice` | `voice.process_voice_bill` | `POST` | `/api/v1/voice/process_bill` | `@login_required` | `@tenant_required` | Optional | P1 adds normalizer + credit warning |
+| `voice` | `voice.process_voice_bill` | `POST` | `/api/v1/voice/process_bill` | `@login_required` | `@tenant_required` | Optional | `P0B-6`: persists `disambiguation_state` + returns `draft_bill_id`; P1 adds normalizer + credit warning |
 | `voice` | `voice.voice_feedback` | `POST` | `/api/v1/voice/feedback` | `@login_required` | `@tenant_required` | N/A | `0-HF`: checks `chosen_product_id` `Product.store_id` (`404`) |
 | `voice` | `voice.text_to_speech` | `POST` | `/api/v1/voice/tts` | `@login_required` | `@tenant_required` | N/A | Sarvam TTS + native fallback |
 | `ai` | `ai.understand` | `POST` | `/api/v1/ai/understand` | `@login_required` | `@tenant_required` | N/A | Stateless NLP parse |

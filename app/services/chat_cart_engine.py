@@ -18,8 +18,8 @@ class ChatCartEngine:
         return hashlib.sha256((line_items_json or '[]').encode('utf-8')).hexdigest()
 
     @staticmethod
-    def _save_undo_snapshot(draft_bill_id: str, store_id: int, turn_id: Optional[str], action_label: str, before_items_json: str, after_hash: str):
-        """Saves pre-modification snapshot to DraftBillUndoLog with after_hash."""
+    def _save_undo_snapshot(draft_bill_id: str, store_id: int, turn_id: Optional[str], action_label: str, before_items_json: str, after_hash: str, commit: bool = False):
+        """Saves pre-modification snapshot to DraftBillUndoLog with after_hash (same-tx when commit=False)."""
         entry = DraftBillUndoLog(
             turn_id=turn_id or str(uuid.uuid4()),
             draft_bill_id=draft_bill_id,
@@ -30,7 +30,8 @@ class ChatCartEngine:
             created_at=datetime.now(timezone.utc)
         )
         db.session.add(entry)
-        db.session.commit()
+        if commit:
+            db.session.commit()
 
     @classmethod
     def add_item_to_bill(cls, store_id: int, items: List[Dict[str, Any]], draft_bill_id: Optional[str] = None, turn_id: Optional[str] = "turn_default") -> Dict[str, Any]:
@@ -40,8 +41,9 @@ class ChatCartEngine:
             draft = DraftBill.query.filter_by(draft_bill_id=draft_bill_id, store_id=store_id).first()
 
         if not draft:
-            # Create fresh draft bill directly
+            # Create fresh draft bill directly (flushed inside the single turn commit)
             new_draft_id = f"draft_{uuid.uuid4().hex[:16]}"
+            now = datetime.now(timezone.utc)
             draft = DraftBill(
                 draft_bill_id=new_draft_id,
                 store_id=store_id,
@@ -49,10 +51,12 @@ class ChatCartEngine:
                 line_items_json='[]',
                 subtotal=Decimal('0.00'),
                 total=Decimal('0.00'),
-                warnings_json='[]'
+                warnings_json='[]',
+                created_at=now,
+                updated_at=now,
             )
             db.session.add(draft)
-            db.session.commit()
+            db.session.flush()
 
         before_json = draft.line_items_json or '[]'
         current_items = json.loads(before_json)
@@ -92,7 +96,7 @@ class ChatCartEngine:
         draft.line_items_json = new_json
         draft.subtotal = new_subtotal
         draft.total = new_subtotal
-        db.session.commit()
+        draft.updated_at = datetime.now(timezone.utc)
 
         after_hash = cls._compute_hash(new_json)
         cls._save_undo_snapshot(
@@ -101,8 +105,10 @@ class ChatCartEngine:
             turn_id=turn_id,
             action_label="add_item",
             before_items_json=before_json,
-            after_hash=after_hash
+            after_hash=after_hash,
+            commit=False
         )
+        db.session.commit()
 
         res = draft.to_dict()
         added_names = [it.get('name') or it.get('product_name', 'item') for it in items]
@@ -124,7 +130,7 @@ class ChatCartEngine:
         if draft_bill_id:
             draft = DraftBill.query.filter_by(draft_bill_id=draft_bill_id, store_id=store_id).first()
         if not draft:
-            draft = DraftBill.query.filter_by(store_id=store_id).order_by(DraftBill.created_at.desc()).first()
+            draft = DraftBill.query.filter_by(store_id=store_id).order_by(DraftBill.updated_at.desc(), DraftBill.created_at.desc()).first()
 
         if not draft:
             return {
@@ -150,7 +156,7 @@ class ChatCartEngine:
                 "reply": "Cart pehle se khali hai."
             }
 
-        res = BillingEngine.remove_last_line_item(draft.draft_bill_id, store_id)
+        res = BillingEngine.remove_last_line_item(draft.draft_bill_id, store_id, commit=False)
         if not res:
             return {
                 "status": "failed",
@@ -170,8 +176,10 @@ class ChatCartEngine:
             turn_id=turn_id,
             action_label="remove_last_item",
             before_items_json=before_json,
-            after_hash=after_hash
+            after_hash=after_hash,
+            commit=False
         )
+        db.session.commit()
         new_tot = to_money(res.get('total', 0))
         reply_msg = f"Aakhri item hata diya. Bill ka naya total ₹{new_tot:,.0f} hai."
         res.update({
@@ -191,7 +199,7 @@ class ChatCartEngine:
         if draft_bill_id:
             draft = DraftBill.query.filter_by(draft_bill_id=draft_bill_id, store_id=store_id).first()
         if not draft:
-            draft = DraftBill.query.filter_by(store_id=store_id).order_by(DraftBill.created_at.desc()).first()
+            draft = DraftBill.query.filter_by(store_id=store_id).order_by(DraftBill.updated_at.desc(), DraftBill.created_at.desc()).first()
 
         if not draft:
             return {
@@ -242,7 +250,7 @@ class ChatCartEngine:
         draft.line_items_json = new_json
         draft.subtotal = new_subtotal
         draft.total = new_subtotal
-        db.session.commit()
+        draft.updated_at = datetime.now(timezone.utc)
 
         after_hash = cls._compute_hash(new_json)
         cls._save_undo_snapshot(
@@ -251,8 +259,10 @@ class ChatCartEngine:
             turn_id=turn_id,
             action_label=f"update_qty:{product_name}:{qty_str(qty_dec)}",
             before_items_json=before_json,
-            after_hash=after_hash
+            after_hash=after_hash,
+            commit=False
         )
+        db.session.commit()
         res = draft.to_dict()
         reply_msg = f"{product_name} ki quantity {qty_str(qty_dec)} kar di. Naya total ₹{new_subtotal:,.0f} hai."
         res.update({
@@ -276,7 +286,7 @@ class ChatCartEngine:
         if draft_bill_id:
             draft = DraftBill.query.filter_by(draft_bill_id=draft_bill_id, store_id=store_id).first()
         if not draft:
-            draft = DraftBill.query.filter_by(store_id=store_id).order_by(DraftBill.created_at.desc()).first()
+            draft = DraftBill.query.filter_by(store_id=store_id).order_by(DraftBill.updated_at.desc(), DraftBill.created_at.desc()).first()
 
         if not draft:
             return {
@@ -405,7 +415,7 @@ class ChatCartEngine:
         draft.line_items_json = new_json
         draft.subtotal = new_subtotal
         draft.total = new_subtotal
-        db.session.commit()
+        draft.updated_at = datetime.now(timezone.utc)
 
         after_hash = cls._compute_hash(new_json)
         cls._save_undo_snapshot(
@@ -414,8 +424,10 @@ class ChatCartEngine:
             turn_id=turn_id,
             action_label=f"remove_item:{target}:{qty_str(qty_removed)}",
             before_items_json=before_json,
-            after_hash=after_hash
+            after_hash=after_hash,
+            commit=False
         )
+        db.session.commit()
 
         qty_rem_str = qty_str(qty_removed)
         if fully_removed:
@@ -459,7 +471,7 @@ class ChatCartEngine:
         if draft_bill_id:
             draft = DraftBill.query.filter_by(draft_bill_id=draft_bill_id, store_id=store_id).first()
         if not draft:
-            draft = DraftBill.query.filter_by(store_id=store_id).order_by(DraftBill.created_at.desc()).first()
+            draft = DraftBill.query.filter_by(store_id=store_id).order_by(DraftBill.updated_at.desc(), DraftBill.created_at.desc()).first()
 
         if not draft:
             return {
@@ -507,6 +519,7 @@ class ChatCartEngine:
         new_subtotal = sum(Decimal(str(i.get('line_total', 0))) for i in restored_items)
         draft.subtotal = new_subtotal
         draft.total = new_subtotal
+        draft.updated_at = datetime.now(timezone.utc)
 
         # Delete all undo log entries for this turn
         DraftBillUndoLog.query.filter_by(turn_id=last_entry.turn_id).delete()
@@ -533,7 +546,7 @@ class ChatCartEngine:
         if draft_bill_id:
             draft = DraftBill.query.filter_by(draft_bill_id=draft_bill_id, store_id=store_id).first()
         if not draft:
-            draft = DraftBill.query.filter_by(store_id=store_id).order_by(DraftBill.created_at.desc()).first()
+            draft = DraftBill.query.filter_by(store_id=store_id).order_by(DraftBill.updated_at.desc(), DraftBill.created_at.desc()).first()
 
         if not draft:
             return {
@@ -551,7 +564,7 @@ class ChatCartEngine:
         draft.line_items_json = new_json
         draft.subtotal = Decimal('0.00')
         draft.total = Decimal('0.00')
-        db.session.commit()
+        draft.updated_at = datetime.now(timezone.utc)
 
         after_hash = cls._compute_hash(new_json)
         cls._save_undo_snapshot(
@@ -560,8 +573,10 @@ class ChatCartEngine:
             turn_id=turn_id,
             action_label="clear_cart",
             before_items_json=before_json,
-            after_hash=after_hash
+            after_hash=after_hash,
+            commit=False
         )
+        db.session.commit()
 
         res = draft.to_dict()
         res.update({

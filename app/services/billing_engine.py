@@ -66,6 +66,7 @@ class BillingEngine:
                 "line_total": line_total
             })
 
+        now = datetime.now(timezone.utc)
         draft_obj = DraftBill(
             draft_bill_id=draft_bill_id,
             store_id=store_id,
@@ -74,7 +75,8 @@ class BillingEngine:
             subtotal=subtotal,
             total=subtotal,
             warnings_json=decimal_json_dumps(warnings),
-            created_at=datetime.now(timezone.utc)
+            created_at=now,
+            updated_at=now,
         )
         db.session.add(draft_obj)
         db.session.commit()
@@ -98,7 +100,7 @@ class BillingEngine:
         return False
 
     @staticmethod
-    def remove_last_line_item(draft_bill_id: str, store_id: int) -> dict:
+    def remove_last_line_item(draft_bill_id: str, store_id: int, commit: bool = True) -> dict:
         """
         Removes the most recently added line item from a draft bill and recalculates total.
         """
@@ -108,11 +110,13 @@ class BillingEngine:
         line_items = json.loads(draft_obj.line_items_json) if draft_obj.line_items_json else []
         if line_items:
             line_items.pop()
-        subtotal = sum(Decimal(str(item.get('line_total', 0))) for item in line_items)
-        draft_obj.line_items_json = json.dumps(line_items)
+        subtotal = to_money(sum((to_money(item.get('line_total', 0)) for item in line_items), Decimal('0.00')))
+        draft_obj.line_items_json = decimal_json_dumps(line_items)
         draft_obj.subtotal = subtotal
         draft_obj.total = subtotal
-        db.session.commit()
+        draft_obj.updated_at = datetime.now(timezone.utc)
+        if commit:
+            db.session.commit()
         return draft_obj.to_dict()
 
     @staticmethod
