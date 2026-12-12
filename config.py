@@ -30,15 +30,20 @@ class Config:
     ANTHROPIC_API_KEY = os.environ.get('ANTHROPIC_API_KEY')
     ANTHROPIC_FALLBACK_MODEL = os.environ.get('ANTHROPIC_FALLBACK_MODEL', 'claude-haiku-5-5')
     GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY')
-    GEMINI_CHAT_MODEL = os.environ.get('GEMINI_CHAT_MODEL', 'gemini-3-flash-preview')
+    GEMINI_CHAT_MODEL = os.environ.get('GEMINI_CHAT_MODEL', 'gemini-3.8-flash')
     GEMINI_CHAT_FALLBACK_MODELS = _parse_model_list(
         os.environ.get('GEMINI_CHAT_FALLBACK_MODELS'),
-        ['gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-flash-latest'],
+        ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'],
     )
-    GEMINI_STT_MODEL = os.environ.get('GEMINI_STT_MODEL', 'gemini-flash-latest')
+    GEMINI_EXTRACTION_MODEL = os.environ.get('GEMINI_EXTRACTION_MODEL', 'gemini-3.5-flash-lite')
+    GEMINI_EXTRACTION_FALLBACK_MODELS = _parse_model_list(
+        os.environ.get('GEMINI_EXTRACTION_FALLBACK_MODELS'),
+        ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-flash-latest'],
+    )
+    GEMINI_STT_MODEL = os.environ.get('GEMINI_STT_MODEL', 'gemini-3.5-flash-lite')
     GEMINI_STT_FALLBACK_MODELS = _parse_model_list(
         os.environ.get('GEMINI_STT_FALLBACK_MODELS'),
-        ['gemini-2.5-flash', 'gemini-flash-latest'],
+        ['gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'],
     )
     GEMINI_DAILY_LIMIT = int(os.environ.get('GEMINI_DAILY_LIMIT', '1400'))
     LLM_TIMEOUT_SECONDS = float(os.environ.get('LLM_TIMEOUT_SECONDS', '4.0'))
@@ -63,7 +68,7 @@ class Config:
     BRAIN_GEMINI_MODEL = os.environ.get('BRAIN_GEMINI_MODEL')
     BRAIN_GEMINI_FALLBACK_MODELS = _parse_model_list(
         os.environ.get('BRAIN_GEMINI_FALLBACK_MODELS'),
-        ['gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-flash-latest'],
+        ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'],
     )
     BRAIN_SQL_TIMEOUT_MS = int(os.environ.get('BRAIN_SQL_TIMEOUT_MS', '3000'))
     BRAIN_SQL_MAX_ROWS = int(os.environ.get('BRAIN_SQL_MAX_ROWS', '200'))

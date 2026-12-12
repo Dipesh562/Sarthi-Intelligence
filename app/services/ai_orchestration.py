@@ -96,9 +96,11 @@ class AIOrchestrationService:
 
         # 1. Try Gemini Models (all IDs loaded from Config; validated with Pydantic schema)
         if gemini_key and not gemini_key.startswith('mock') and gemini_key != 'mock_key_for_dev':
+            ext_primary = getattr(Config, 'GEMINI_EXTRACTION_MODEL', None)
+            ext_fallbacks = getattr(Config, 'GEMINI_EXTRACTION_FALLBACK_MODELS', None)
             gemini_chain = Config.get_model_chain(
-                getattr(Config, 'GEMINI_CHAT_MODEL', None),
-                getattr(Config, 'GEMINI_CHAT_FALLBACK_MODELS', None),
+                ext_primary if ext_primary is not None else getattr(Config, 'GEMINI_CHAT_MODEL', None),
+                ext_fallbacks if ext_fallbacks is not None else getattr(Config, 'GEMINI_CHAT_FALLBACK_MODELS', None),
             )
             for model_name in gemini_chain:
                 try:

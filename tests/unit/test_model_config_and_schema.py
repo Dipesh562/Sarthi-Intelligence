@@ -37,8 +37,8 @@ def test_ai_orchestration_uses_config_models_and_rejects_invalid_schema(monkeypa
     ]
 
     with patch.object(Config, "GEMINI_API_KEY", "valid_test_gemini_key"), \
-         patch.object(Config, "GEMINI_CHAT_MODEL", "cfg-gemini-primary"), \
-         patch.object(Config, "GEMINI_CHAT_FALLBACK_MODELS", []), \
+         patch.object(Config, "GEMINI_EXTRACTION_MODEL", "cfg-gemini-primary"), \
+         patch.object(Config, "GEMINI_EXTRACTION_FALLBACK_MODELS", []), \
          patch.object(Config, "ANTHROPIC_API_KEY", "valid_test_claude_key"), \
          patch.object(Config, "ANTHROPIC_FALLBACK_MODEL", "cfg-claude-haiku"), \
          patch("google.genai.Client") as mock_genai_cls, \
@@ -75,8 +75,8 @@ def test_ai_orchestration_falls_back_to_local_when_all_schemas_invalid(monkeypat
     bad_claude.content = [MagicMock(text='{"intent": "create_bill", "items": [{"raw_text": "", "quantity": -1}], "confidence": 0.9}')]
 
     with patch.object(Config, "GEMINI_API_KEY", "valid_test_gemini_key"), \
-         patch.object(Config, "GEMINI_CHAT_MODEL", "cfg-gemini-primary"), \
-         patch.object(Config, "GEMINI_CHAT_FALLBACK_MODELS", []), \
+         patch.object(Config, "GEMINI_EXTRACTION_MODEL", "cfg-gemini-primary"), \
+         patch.object(Config, "GEMINI_EXTRACTION_FALLBACK_MODELS", []), \
          patch.object(Config, "ANTHROPIC_API_KEY", "valid_test_claude_key"), \
          patch("google.genai.Client") as mock_genai_cls, \
          patch("app.services.ai_orchestration.anthropic.Anthropic") as mock_anth_cls:
@@ -101,3 +101,23 @@ def test_stt_client_rejects_invalid_schema_response():
         mock_client_cls.return_value.models.generate_content.return_value = bad_resp
         res = STTClient.transcribe_audio(sample_wav, filename="test.wav")
         assert res["error"] == "STT_UNAVAILABLE"
+
+
+def test_config_defaults_use_ga_models_and_no_preview():
+    root = Path(__file__).resolve().parents[2]
+    cfg_src = (root / "config.py").read_text(encoding="utf-8")
+    assert "-preview" not in cfg_src, "config.py must not default to *-preview models"
+    assert "gemini-3.5-flash-lite" in cfg_src
+    assert "gemini-3.8-flash" in cfg_src
+    assert "gemini-3.6-flash" in cfg_src
+    assert "claude-haiku-5-5" in cfg_src
+
+
+def test_check_gemini_models_skips_cleanly_without_live_key(monkeypatch):
+    from scripts import check_gemini_models
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    with patch.object(Config, "GEMINI_API_KEY", "mock_key_for_dev"):
+        assert check_gemini_models.main() == 0
+    with patch.object(Config, "GEMINI_API_KEY", None):
+        assert check_gemini_models.main() == 0
