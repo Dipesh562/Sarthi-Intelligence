@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from flask import Blueprint, request, jsonify
-from flask_login import current_user
+from flask_login import current_user, login_required
 from sqlalchemy import func
 from app.extensions import db
 from app.models import Transaction, KhataEntry, Customer
@@ -69,12 +69,13 @@ def sales_summary():
     }), 200
 
 @sales_bp.route('/history', methods=['GET'])
+@login_required
+@require_role('owner')
 def sales_history():
     """
     GET /api/v1/sales/history?limit=50
-    Returns store-scoped non-voided transaction history.
+    Returns store-scoped non-voided transaction history (Owner only).
     """
-    from flask_login import login_required
     limit = int(request.args.get('limit', 50))
     txns = Transaction.query.filter_by(
         store_id=get_active_store_id()
