@@ -5,13 +5,20 @@ class DraftBill(db.Model):
     __tablename__ = 'draft_bills'
 
     draft_bill_id = db.Column(db.String(64), primary_key=True)
-    store_id = db.Column(db.Integer, db.ForeignKey('stores.store_id'), nullable=False)
-    customer_id = db.Column(db.Integer, db.ForeignKey('customers.customer_id'), nullable=True)
+    store_id = db.Column(db.BigInteger().with_variant(db.Integer, "sqlite"), db.ForeignKey('stores.store_id'), nullable=False)
+    customer_id = db.Column(db.BigInteger().with_variant(db.Integer, "sqlite"), db.ForeignKey('customers.customer_id'), nullable=True)
     line_items_json = db.Column(db.Text, nullable=False)
-    subtotal = db.Column(db.Numeric(10, 2), nullable=False)
-    total = db.Column(db.Numeric(10, 2), nullable=False)
+    subtotal = db.Column(db.Numeric(12, 2), nullable=False)
+    total = db.Column(db.Numeric(12, 2), nullable=False)
     warnings_json = db.Column(db.Text, nullable=True)
+    disambiguation_state = db.Column(db.Text, nullable=True)
+    session_context = db.Column(db.Text, nullable=True)
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = db.Column(
+        db.DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
 
     # Relationships
     undo_logs = db.relationship('DraftBillUndoLog', backref='draft_bill', cascade="all, delete-orphan")

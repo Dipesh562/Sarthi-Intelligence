@@ -16,6 +16,8 @@ from app.models.chat_turn import ChatTurn
 from app.models.chat_action_log import ChatActionLog
 from app.models.price_change_log import PriceChangeLog
 from app.models.draft_bill_undo_log import DraftBillUndoLog
+from app.models.idempotency import IdempotencyKey
+from app.models.rate_limit import RateLimitEntry
 
 __all__ = [
     'Store',
@@ -39,4 +41,6 @@ __all__ = [
     'ChatActionLog',
     'PriceChangeLog',
     'DraftBillUndoLog',
+    'IdempotencyKey',
+    'RateLimitEntry',
 ]

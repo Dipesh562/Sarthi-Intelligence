@@ -11,7 +11,7 @@ class ChatActionLog(db.Model):
         autoincrement=True
     )
     action_key = db.Column(db.String(128), unique=True, nullable=False)
-    turn_id = db.Column(db.String(64), nullable=False, index=True)
+    turn_id = db.Column(db.String(64), nullable=False)
     session_id = db.Column(
         db.String(64),
         db.ForeignKey('chat_sessions.session_id', ondelete='CASCADE'),

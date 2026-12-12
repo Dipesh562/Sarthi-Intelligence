@@ -133,55 +133,27 @@ def create_app(config_class=Config):
 
     # Automatically ensure DB tables & seed demo inventory on boot
     with app_obj.app_context():
+        import sys
         import app.models  # Ensure all SQLAlchemy models are registered
-        
-        def _sync_sqlite_schema():
-            try:
-                if 'sqlite' in str(db.engine.url):
-                    import sqlite3
-                    raw_uri = str(db.engine.url).replace('sqlite:///', '')
-                    db_path = raw_uri.replace('/', os.sep)
-                    if os.path.exists(db_path):
-                        conn = sqlite3.connect(db_path)
-                        cur = conn.cursor()
-                        
-                        # 1. Stores table columns
-                        cur.execute("PRAGMA table_info(stores);")
-                        existing_cols = [c[1] for c in cur.fetchall()]
-                        if existing_cols:
-                            if 'phone' not in existing_cols:
-                                cur.execute("ALTER TABLE stores ADD COLUMN phone VARCHAR(20);")
-                            if 'gstin' not in existing_cols:
-                                cur.execute("ALTER TABLE stores ADD COLUMN gstin VARCHAR(20);")
-                            if 'is_active' not in existing_cols:
-                                cur.execute("ALTER TABLE stores ADD COLUMN is_active BOOLEAN DEFAULT 1;")
+        import app.brain.models  # Ensure BrainQueryLog is registered in metadata
 
-                        # 2. Product_synonyms table columns
-                        cur.execute("PRAGMA table_info(product_synonyms);")
-                        syn_cols = [c[1] for c in cur.fetchall()]
-                        if syn_cols:
-                            if 'evidence_count' not in syn_cols:
-                                cur.execute("ALTER TABLE product_synonyms ADD COLUMN evidence_count INTEGER DEFAULT 1;")
-                            if 'last_confirmed_at' not in syn_cols:
-                                cur.execute("ALTER TABLE product_synonyms ADD COLUMN last_confirmed_at DATETIME;")
-                            if 'is_auto_learned' not in syn_cols:
-                                cur.execute("ALTER TABLE product_synonyms ADD COLUMN is_auto_learned BOOLEAN DEFAULT 0;")
-
-                        conn.commit()
-                        conn.close()
-            except Exception:
-                pass
-
+        is_alembic_cmd = (
+            os.environ.get('SARTHI_MIGRATION_RUN') == '1'
+            or (len(sys.argv) >= 2 and sys.argv[1] == 'db')
+            or ('alembic' in os.path.basename(sys.argv[0]).lower())
+        )
+        skip_auto = app_obj.config.get('SKIP_AUTO_CREATE_ALL', False) or is_alembic_cmd
         db_uri = str(app_obj.config.get('SQLALCHEMY_DATABASE_URI') or '')
-        if app_obj.config.get('TESTING') or db_uri.startswith('sqlite'):
-            _sync_sqlite_schema()
-            db.create_all()
-        else:
-            # Non-SQLite databases must never silently fall back to local SQLite on failure
-            with db.engine.connect():
-                pass
 
-        if not app_obj.config.get('TESTING') and app_obj.config.get('SEED_DEMO', True):
+        if not skip_auto:
+            if app_obj.config.get('TESTING') or db_uri.startswith('sqlite'):
+                db.create_all()
+            else:
+                # Non-SQLite databases must never silently fall back to local SQLite on failure
+                with db.engine.connect():
+                    pass
+
+        if not skip_auto and not app_obj.config.get('TESTING') and app_obj.config.get('SEED_DEMO', True):
             try:
                 from app.models import Product
                 if Product.query.count() == 0:

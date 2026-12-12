@@ -32,8 +32,8 @@ class ChatSession(db.Model):
     pending_reply = db.Column(db.Text, nullable=True)
     pending_expires_at = db.Column(db.DateTime, nullable=True)
     active_draft_bill_id = db.Column(db.String(64), nullable=True)
-    last_referenced_customer_id = db.Column(db.Integer, nullable=True)
-    last_referenced_product_id = db.Column(db.Integer, nullable=True)
+    last_referenced_customer_id = db.Column(db.BigInteger().with_variant(db.Integer, "sqlite"), nullable=True)
+    last_referenced_product_id = db.Column(db.BigInteger().with_variant(db.Integer, "sqlite"), nullable=True)
     history_json = db.Column(db.Text, default='[]', nullable=False)
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     updated_at = db.Column(

@@ -1,9 +1,26 @@
 # Sarthi Intelligence — Planning & Execution Progress
 
 **Plan Run Status:** Complete (all planning docs under `docs/sarthi-plan/`)  
-**Current Implementation Phase:** **Phase 0A Override Complete** (Branch: `feat/phase-0a-override`)  
-**Next Incomplete Phase:** **Phase 0B — Production Hardening** (waiting for `CONTINUE`)
+**Current Implementation Phase:** **Phase 0B — Production Hardening** (Branch: `feat/phase-0b-hardening`)  
+**Next Incomplete Phase:** **Phase 0B** (in progress)
 **Updated:** 2026-12-12
+
+## Phase 0B Plan (Order: P0B-1, 2, 3, 4, 5, 6, 9, 7, 8)
+- **Tasks:**
+  - `P0B-1`: Production fail-fast (`DATABASE_URL`, `SECRET_KEY`), remove prod SQLite fallback, `pool_pre_ping`, `MAX_CONTENT_LENGTH=5MB`, `SESSION_COOKIE_SECURE`.
+  - `P0B-2`: Alembic `001_baseline` (23 tables, stamp path documented) + `002_hardening` (`NUMERIC(12,2)/(12,3)`, `idempotency_keys`, `draft_bills` cols, `stores` invoice seq, `SALE` backfill).
+  - `P0B-3`: `app/utils/decimal_math.py` + `DecimalJSONProvider`; remove all `float(` from financial/quantity paths; audit `chotu.js`/`index.html` money math.
+  - `P0B-4`: `IdempotencyKey` + `@require_idempotency_key` (`X-Idempotency-Key`, `409` mismatch, `IntegrityError`-safe) on `/billing/confirm` & `/payments`.
+  - `P0B-5`: Lock `DraftBill`, aggregate duplicate SKUs, sorted `Inventory.with_for_update()`, lock `InventoryEngine.adjust_stock`, atomic IST invoice seq.
+  - `P0B-6`: Persist `MerchantCartSession` & `disambiguation_state` in `draft_bills` + single-commit `ChatCartEngine` + `flask jobs cleanup-expired` (`updated_at > 24h`).
+  - `P0B-9`: Negative `SALE` movements + opening-balance movements + `reconcile_store_inventory()` + `test_ledger_reconciliation.py`.
+  - `P0B-7`: `@tenant_required`, `Store.is_active` enforcement, REST RBAC alignment, DB login rate limit, `ENABLE_CSRF` flag, CSV/500 error sanitization.
+  - `P0B-8`: `003_rls` Postgres RLS migration (`ENABLE_PG_RLS`), `after_begin` `set_config` hook, Postgres service container (`NOSUPERUSER NOBYPASSRLS`) in `.github/workflows/ci.yml`, `test_postgres_rls.py`.
+- **Environment Risk Noted:** Local Windows host has no `PostgreSQL` or `Docker` installed (`C:\Program Files\PostgreSQL` and `C:\Program Files\Docker` absent); live Postgres `upgrade/downgrade` & RLS verification will be configured in CI and flagged honestly at the Phase 0B Gate unless a Postgres URL is provided.
+
+## Phase 0B Task Progress (`feat/phase-0b-hardening`)
+- [x] `P0B-1`: Production config fail-fast (`DATABASE_URL`, `SECRET_KEY`), removed prod SQLite fallback, `pool_pre_ping`, `MAX_CONTENT_LENGTH=5MB` + `413` handler, `SESSION_COOKIE_SECURE` (`tests/unit/test_config.py`, `278` pytest)
+- [x] `P0B-2`: Alembic `001_baseline` + `002_hardening` (`Numeric(12,*)`, `idempotency_keys`, `rate_limit_entries`, `draft_bills`/`stores` cols, `SALE` backfill), removed `_sync_sqlite_schema`, `docs/sarthi-plan/migrations_runbook.md`, `tests/integration/test_migrations.py` (`280` pytest)
 
 ## Phase 0A Override Delta (`feat/phase-0a-override` — COMPLETE)
 - [x] `P0A-7`: Switched `Config` & `.env.example` defaults to GA models (`GEMINI_EXTRACTION_MODEL=gemini-3.5-flash-lite`, `GEMINI_STT_MODEL=gemini-3.5-flash-lite`, `GEMINI_CHAT_MODEL=gemini-3.8-flash`, fallback chains include `gemini-3.6-flash` and `gemini-3.8-flash`, zero `*-preview` defaults, `ANTHROPIC_FALLBACK_MODEL=claude-haiku-5-5`); wired `ai_orchestration.py` to `GEMINI_EXTRACTION_MODEL`; updated `scripts/check_gemini_models.py` to use `Config` chains and skip cleanly without keys; verified with `tests/unit/test_model_config_and_schema.py` (`273` pytest passing).

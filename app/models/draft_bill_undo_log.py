@@ -14,7 +14,7 @@ class DraftBillUndoLog(db.Model):
         primary_key=True,
         autoincrement=True
     )
-    turn_id = db.Column(db.String(64), nullable=False, index=True)
+    turn_id = db.Column(db.String(64), nullable=False)
     draft_bill_id = db.Column(
         db.String(64),
         db.ForeignKey('draft_bills.draft_bill_id', ondelete='CASCADE'),

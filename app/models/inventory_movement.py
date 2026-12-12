@@ -8,9 +8,9 @@ class InventoryMovement(db.Model):
     store_id = db.Column(db.BigInteger().with_variant(db.Integer, "sqlite"), db.ForeignKey('stores.store_id'), nullable=False)
     product_id = db.Column(db.BigInteger().with_variant(db.Integer, "sqlite"), db.ForeignKey('products.product_id'), nullable=False)
     movement_type = db.Column(db.String(50), nullable=False) # STOCK_IN, STOCK_OUT, ADJUSTMENT, SALE, RETURN
-    quantity = db.Column(db.Numeric(10, 3), nullable=False)
-    previous_stock = db.Column(db.Numeric(10, 3), nullable=False)
-    new_stock = db.Column(db.Numeric(10, 3), nullable=False)
+    quantity = db.Column(db.Numeric(12, 3), nullable=False)
+    previous_stock = db.Column(db.Numeric(12, 3), nullable=False)
+    new_stock = db.Column(db.Numeric(12, 3), nullable=False)
     reason = db.Column(db.String(255), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 

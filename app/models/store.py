@@ -12,6 +12,8 @@ class Store(db.Model):
     gstin = db.Column(db.String(20), nullable=True)          # GST Identification Number
     language_pref = db.Column(db.String(20), nullable=False, default='hi-en')
     is_active = db.Column(db.Boolean, nullable=False, default=True)  # Soft-delete flag
+    daily_invoice_seq = db.Column(db.Integer, nullable=False, default=0)
+    daily_invoice_date = db.Column(db.String(10), nullable=True)  # YYYY-MM-DD in IST
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
     updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 

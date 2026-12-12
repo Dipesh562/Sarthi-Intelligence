@@ -57,6 +57,8 @@ def configure_logging(app: Flask) -> None:
 
     http_logger = logging.getLogger("sarthi.http")
     http_logger.setLevel(logging.INFO)
+    http_logger.disabled = False
+    http_logger.propagate = True
 
 
 def _resolve_auth_ids() -> tuple[int | None, int | None]:
@@ -74,6 +76,8 @@ def _resolve_auth_ids() -> tuple[int | None, int | None]:
 def init_request_logging(app: Flask) -> None:
     """Registers correlation request_id generation and structured HTTP access logs."""
     http_logger = logging.getLogger("sarthi.http")
+    http_logger.disabled = False
+    http_logger.propagate = True
 
     @app.before_request
     def _attach_request_id():

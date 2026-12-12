@@ -19,8 +19,8 @@ class PriceChangeLog(db.Model):
         db.ForeignKey('products.product_id'),
         nullable=False
     )
-    old_price = db.Column(db.Numeric(10, 2), nullable=False)
-    new_price = db.Column(db.Numeric(10, 2), nullable=False)
+    old_price = db.Column(db.Numeric(12, 2), nullable=False)
+    new_price = db.Column(db.Numeric(12, 2), nullable=False)
     changed_by_user_id = db.Column(
         db.BigInteger().with_variant(db.Integer, "sqlite"),
         db.ForeignKey('users.user_id'),
