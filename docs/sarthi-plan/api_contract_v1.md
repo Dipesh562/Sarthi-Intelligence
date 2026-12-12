@@ -44,16 +44,16 @@
 | `customers` | `customers.create_customer` | `POST` | `/api/v1/customers` | `@login_required` | `@tenant_required` | N/A | Store-scoped |
 | `customers` | `customers.get_customer_khata` | `GET` | `/api/v1/customers/<int:customer_id>/khata` | `@login_required` | `owner` (P0B alignment) | N/A | Aligns with `ToolRouter` owner rule |
 | `payments` | `payments.record_payment` | `POST` | `/api/v1/payments` | `@login_required` | `@tenant_required` | `X-Idempotency-Key` (P0B) | P0B replaces RAM `IDEMPOTENCY_CACHE` |
-| `billing` | `billing.create_draft_bill` | `POST` | `/api/v1/billing/create` | `@login_required` | `@tenant_required` | N/A | P0B fixes `customer_id` IDOR |
-| `billing` | `billing.confirm_bill` | `POST` | `/api/v1/billing/confirm` | `@login_required` | `@tenant_required` | `X-Idempotency-Key` (P0B) | P0B fixes `customer_id` IDOR, sorted locks, atomic IST seq |
+| `billing` | `billing.create_draft_bill` | `POST` | `/api/v1/billing/create` | `@login_required` | `@tenant_required` | N/A | `0-HF`: enforces `Customer.store_id` (`404`) |
+| `billing` | `billing.confirm_bill` | `POST` | `/api/v1/billing/confirm` | `@login_required` | `@tenant_required` | `X-Idempotency-Key` (P0B) | `0-HF`: enforces `Customer.store_id` (`404`); P0B adds sorted locks & atomic IST seq |
 | `billing` | `billing.void_draft_bill` | `DELETE` | `/api/v1/billing/<draft_bill_id>` | `@login_required` | `@tenant_required` | N/A | Store-scoped draft delete |
-| `receipts` | `receipts.generate_receipt` | `POST` | `/api/v1/receipts/generate` | `@login_required` | `@tenant_required` | N/A | P0B fixes missing `Config.TWILIO_*` |
+| `receipts` | `receipts.generate_receipt` | `POST` | `/api/v1/receipts/generate` | `@login_required` | `@tenant_required` | N/A | `0-HF`: adds `Config.TWILIO_*` env attributes |
 | `receipts` | `receipts.view_receipt` | `GET` | `/api/v1/receipts/<int:txn_id>/view` | `@login_required` | `@tenant_required` | N/A | HTML receipt view |
 | `sales` | `sales.sales_summary` | `GET` | `/api/v1/sales/summary` | `owner` | `owner` + `@tenant_required` | N/A | Store-scoped summary |
-| `sales` | `sales.sales_history` | `GET` | `/api/v1/sales/history` | *(missing `@login_required`)* | `owner` + `@tenant_required` | N/A | P0B adds `@login_required` + `@require_role('owner')` |
+| `sales` | `sales.sales_history` | `GET` | `/api/v1/sales/history` | `@login_required` + `owner` | `owner` + `@tenant_required` | N/A | `0-HF`: `@login_required` + `@require_role('owner')` applied |
 | `voice` | `voice.transcribe` | `POST` | `/api/v1/voice/transcribe` | `@login_required` | `@tenant_required` + 5MB cap | N/A | P1-3 passes `filename` to `STTClient` |
 | `voice` | `voice.process_voice_bill` | `POST` | `/api/v1/voice/process_bill` | `@login_required` | `@tenant_required` | Optional | P1 adds normalizer + credit warning |
-| `voice` | `voice.voice_feedback` | `POST` | `/api/v1/voice/feedback` | `@login_required` | `@tenant_required` | N/A | P0B checks `chosen_product_id` store ownership |
+| `voice` | `voice.voice_feedback` | `POST` | `/api/v1/voice/feedback` | `@login_required` | `@tenant_required` | N/A | `0-HF`: checks `chosen_product_id` `Product.store_id` (`404`) |
 | `voice` | `voice.text_to_speech` | `POST` | `/api/v1/voice/tts` | `@login_required` | `@tenant_required` | N/A | Sarvam TTS + native fallback |
 | `ai` | `ai.understand` | `POST` | `/api/v1/ai/understand` | `@login_required` | `@tenant_required` | N/A | Stateless NLP parse |
 | `assistant` | `assistant.query_assistant` | `POST` | `/api/v1/assistant/query` | `@login_required` | `owner` (financial intents) | N/A | P0B restricts sales/profit/udhaar to `owner` |
@@ -63,7 +63,7 @@
 | `chat` | `chat.chat_cancel` | `POST` | `/api/v1/chat/cancel` | `@login_required` | `@tenant_required` | N/A | Cancels pending confirm |
 | `chat` | `chat.chat_session` | `GET`, `POST` | `/api/v1/chat/session` | `@login_required` | `@tenant_required` | N/A | Active `ChatSession` |
 | `chat` | `chat.chat_history` | `GET` | `/api/v1/chat/history` | `@login_required` | `@tenant_required` | N/A | Turn history |
-| `brain` | `brain.ask_brain_sql` | `POST` | `/api/v1/brain/sql/ask` | `owner` (`BRAIN_ENABLED`) | `owner` + `sarthi_brain_ro` + RLS | N/A | P3-1 fixes `routes.py` `Tuple` `NameError` |
+| `brain` | `brain.ask_brain_sql` | `POST` | `/api/v1/brain/sql/ask` | `owner` (`BRAIN_ENABLED`) | `owner` + `sarthi_brain_ro` + RLS | N/A | `0-HF`: fixed `routes.py` `Tuple` import; P3 adds `sarthi_brain_ro` |
 | `brain` | `brain.get_brain_history` | `GET` | `/api/v1/brain/sql/history` | `owner` (`BRAIN_ENABLED`) | `owner` + `@tenant_required` | N/A | Query log |
 | `brain` | `brain.ask_brain_ui` | `GET` | `/brain/ask` | `owner` (`BRAIN_ENABLED`) | `owner` | N/A | HTML Brain console |
 
