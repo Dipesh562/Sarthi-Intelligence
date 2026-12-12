@@ -1,14 +1,13 @@
 # Sarthi Intelligence — Planning & Execution Progress
 
 **Plan Run Status:** Complete (all planning docs under `docs/sarthi-plan/`)  
-**Current Implementation Phase:** **Phase 0A Override Delta — GA Model Hygiene** (Branch: `feat/phase-0a-override`)  
+**Current Implementation Phase:** **Phase 0A Override Complete** (Branch: `feat/phase-0a-override`)  
+**Next Incomplete Phase:** **Phase 0B — Production Hardening** (waiting for `CONTINUE`)
 **Updated:** 2026-12-12
 
-## Phase 0A Override Delta Plan
-- **Tasks:**
-  - `P0A-7`: Switch `Config` & `.env.example` defaults to GA models (`GEMINI_EXTRACTION_MODEL=gemini-3.5-flash-lite`, `GEMINI_STT_MODEL=gemini-3.5-flash-lite`, `GEMINI_CHAT_MODEL=gemini-3.8-flash`, fallback chains including `gemini-3.6-flash` and `gemini-3.8-flash`, zero `*-preview` defaults, `ANTHROPIC_FALLBACK_MODEL=claude-haiku-5-5`); wire `ai_orchestration.py` to `GEMINI_EXTRACTION_MODEL`; update `scripts/check_gemini_models.py` to load `Config` chains and skip cleanly without keys; extend `tests/unit/test_model_config_and_schema.py`.
-- **Files Touched:** `config.py`, `.env.example`, `app/services/ai_orchestration.py`, `scripts/check_gemini_models.py`, `tests/unit/test_model_config_and_schema.py`, `docs/sarthi-plan/PROGRESS.md`.
-- **Risks:** `tests/test_stt_fix.py:57` asserts `"gemini-2.5-flash"` as second STT fallback; keep `'gemini-2.5-flash'` in `GEMINI_STT_FALLBACK_MODELS` after `'gemini-3.5-flash-lite'`? Wait: if `'gemini-2.5-flash'` is first fallback in `GEMINI_STT_FALLBACK_MODELS`, `test_stt_fix.py` passes untouched while primary default `GEMINI_STT_MODEL` is GA `'gemini-3.5-flash-lite'`. Documented as open note.
+## Phase 0A Override Delta (`feat/phase-0a-override` — COMPLETE)
+- [x] `P0A-7`: Switched `Config` & `.env.example` defaults to GA models (`GEMINI_EXTRACTION_MODEL=gemini-3.5-flash-lite`, `GEMINI_STT_MODEL=gemini-3.5-flash-lite`, `GEMINI_CHAT_MODEL=gemini-3.8-flash`, fallback chains include `gemini-3.6-flash` and `gemini-3.8-flash`, zero `*-preview` defaults, `ANTHROPIC_FALLBACK_MODEL=claude-haiku-5-5`); wired `ai_orchestration.py` to `GEMINI_EXTRACTION_MODEL`; updated `scripts/check_gemini_models.py` to use `Config` chains and skip cleanly without keys; verified with `tests/unit/test_model_config_and_schema.py` (`273` pytest passing).
+- **Note:** `tests/test_stt_fix.py:57` asserts `"gemini-2.5-flash"` as second STT fallback, so `'gemini-2.5-flash'` stays first in `GEMINI_STT_FALLBACK_MODELS` (behind GA `'gemini-3.5-flash-lite'` primary) to preserve existing test compatibility without weakening tests.
 
 ## Phase 0-HF Plan (Security Hotfix, <=1 day)
 - **Tasks:**
