@@ -1,0 +1,92 @@
+# Vyapar Saarthi — Canonical API Contract Map (`/api/v1/*`)
+
+**Decision Reference:** ADR-C3 (`/api/v1/*` is the single canonical API prefix across existing and planned endpoints)  
+**Verified Against:** Live `app.url_map` (18 Blueprints)  
+**Correlation Header:** All responses include `X-Request-ID` (`app/middleware/logging_middleware.py`)
+
+---
+
+## 1. Existing Live Routes (All 18 Blueprints)
+
+| Blueprint | Endpoint | Method(s) | Path | Current Auth / Role | P0B Target Role & Guard | Idempotency | Notes / Known Gaps |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `main` | `main.index` | `GET` | `/` | Public | Public | N/A | Serves PWA `templates/index.html` |
+| `main` | `main.manifest` | `GET` | `/manifest.json` | Public | Public | N/A | PWA manifest |
+| `main` | `main.service_worker` | `GET` | `/sw.js` | Public | Public | N/A | Currently network-only stub; upgraded in `P8-1` |
+| `health` | `health.health_check` | `GET` | `/health` | Public | Public | N/A | Liveness probe |
+| `auth` | `auth.register_owner` | `POST` | `/api/v1/auth/register_owner` | Public | Public + rate limit | N/A | Creates store + owner |
+| `auth` | `auth.login` | `POST` | `/api/v1/auth/login` | Public | Public + rate limit | N/A | Global phone lookup (C4) |
+| `auth` | `auth.logout` | `POST` | `/api/v1/auth/logout` | `@login_required` | `@login_required` | N/A | Clears session |
+| `auth` | `auth.get_me` | `GET` | `/api/v1/auth/me` | `@login_required` | `@tenant_required` | N/A | Uses `get_active_store_id()` |
+| `auth` | `auth.add_store` | `POST` | `/api/v1/auth/add_store` | `owner` | `owner` (frozen C4) | N/A | Multi-store frozen per C4 |
+| `auth` | `auth.switch_store` | `POST` | `/api/v1/auth/switch_store` | `owner` | `owner` (frozen C4) | N/A | Validates `OwnerStore` & `is_active` |
+| `auth` | `auth.my_stores` | `GET` | `/api/v1/auth/my_stores` | `owner` | `owner` (`get_active_store_id`) | N/A | P0B fixes direct `session.get` |
+| `auth` | `auth.register_helper` | `POST` | `/api/v1/auth/register_helper` | `owner` | `owner` | N/A | Returns `501 NOT_IMPLEMENTED` |
+| `stores` | `stores.list_stores` | `GET` | `/api/v1/stores` | `owner` | `owner` (`is_active`) | N/A | Multi-store frozen per C4 |
+| `stores` | `stores.create_store` | `POST` | `/api/v1/stores` | `owner` | `owner` | N/A | Multi-store frozen per C4 |
+| `stores` | `stores.get_store` | `GET` | `/api/v1/stores/<int:store_id>` | `owner` | `owner` (`_assert_owns_store`) | N/A | Path `store_id` ownership checked |
+| `stores` | `stores.update_store` | `PATCH` | `/api/v1/stores/<int:store_id>` | `owner` | `owner` (`_assert_owns_store`) | N/A | Path `store_id` ownership checked |
+| `stores` | `stores.delete_store` | `DELETE` | `/api/v1/stores/<int:store_id>` | `owner` | `owner` (`_assert_owns_store`) | N/A | Soft-delete (`is_active=False`) |
+| `stores` | `stores.switch_to_store` | `POST` | `/api/v1/stores/<int:store_id>/switch` | `owner` | `owner` (`_assert_owns_store`) | N/A | Alias `/api/v1/stores/switch/<int:store_id>` |
+| `stores` | `stores.switch_to_store` | `POST` | `/api/v1/stores/switch/<int:store_id>` | `owner` | `owner` (`_assert_owns_store`) | N/A | Legacy alias |
+| `products` | `products.list_products` | `GET` | `/api/v1/products` | `@login_required` | `@tenant_required` | N/A | P0B redacts `cost_price` for `helper` |
+| `products` | `products.create_product` | `POST` | `/api/v1/products` | `owner` | `owner` + `@tenant_required` | N/A | P0B writes `STOCK_IN` movement |
+| `products` | `products.update_product` | `PATCH` | `/api/v1/products/<int:product_id>` | `owner` | `owner` + `@tenant_required` | N/A | P2-5 adds `PriceChangeLog` |
+| `products` | `products.delete_product` | `DELETE` | `/api/v1/products/<int:product_id>` | `owner` | `owner` + `@tenant_required` | N/A | Soft-delete |
+| `products` | `products.get_inventory_stats` | `GET` | `/api/v1/products/stats` | `@login_required` | `@tenant_required` | N/A | Store-scoped stats |
+| `products` | `products.search_products` | `GET` | `/api/v1/products/search` | `@login_required` | `@tenant_required` | N/A | P0B redacts `cost_price` for `helper` |
+| `inventory_csv` | `inventory_csv.preview_csv_import` | `POST` | `/api/v1/products/import/preview` | `owner` | `owner` + 5MB cap | N/A | P0B guards invalid UTF-8/empty CSV |
+| `inventory_csv` | `inventory_csv.confirm_csv_import` | `POST` | `/api/v1/products/import/confirm` | `owner` | `owner` + `Decimal` | Optional | P0B converts float parse to `Decimal` |
+| `inventory` | `inventory.get_inventory` | `GET` | `/api/v1/inventory` | `@login_required` | `@tenant_required` | N/A | Helper allowed |
+| `inventory` | `inventory.adjust_inventory` | `PATCH` | `/api/v1/inventory/<int:product_id>` | `owner` | `owner` + `with_for_update` | N/A | P0B adds row lock |
+| `inventory` | `inventory.get_inventory_history` | `GET` | `/api/v1/inventory/<int:product_id>/history` | `@login_required` | `@tenant_required` | N/A | Movement ledger history |
+| `customers` | `customers.list_customers` | `GET` | `/api/v1/customers` | `@login_required` | `@tenant_required` | N/A | Store-scoped |
+| `customers` | `customers.create_customer` | `POST` | `/api/v1/customers` | `@login_required` | `@tenant_required` | N/A | Store-scoped |
+| `customers` | `customers.get_customer_khata` | `GET` | `/api/v1/customers/<int:customer_id>/khata` | `@login_required` | `owner` (P0B alignment) | N/A | Aligns with `ToolRouter` owner rule |
+| `payments` | `payments.record_payment` | `POST` | `/api/v1/payments` | `@login_required` | `@tenant_required` | `X-Idempotency-Key` (P0B) | P0B replaces RAM `IDEMPOTENCY_CACHE` |
+| `billing` | `billing.create_draft_bill` | `POST` | `/api/v1/billing/create` | `@login_required` | `@tenant_required` | N/A | P0B fixes `customer_id` IDOR |
+| `billing` | `billing.confirm_bill` | `POST` | `/api/v1/billing/confirm` | `@login_required` | `@tenant_required` | `X-Idempotency-Key` (P0B) | P0B fixes `customer_id` IDOR, sorted locks, atomic IST seq |
+| `billing` | `billing.void_draft_bill` | `DELETE` | `/api/v1/billing/<draft_bill_id>` | `@login_required` | `@tenant_required` | N/A | Store-scoped draft delete |
+| `receipts` | `receipts.generate_receipt` | `POST` | `/api/v1/receipts/generate` | `@login_required` | `@tenant_required` | N/A | P0B fixes missing `Config.TWILIO_*` |
+| `receipts` | `receipts.view_receipt` | `GET` | `/api/v1/receipts/<int:txn_id>/view` | `@login_required` | `@tenant_required` | N/A | HTML receipt view |
+| `sales` | `sales.sales_summary` | `GET` | `/api/v1/sales/summary` | `owner` | `owner` + `@tenant_required` | N/A | Store-scoped summary |
+| `sales` | `sales.sales_history` | `GET` | `/api/v1/sales/history` | *(missing `@login_required`)* | `owner` + `@tenant_required` | N/A | P0B adds `@login_required` + `@require_role('owner')` |
+| `voice` | `voice.transcribe` | `POST` | `/api/v1/voice/transcribe` | `@login_required` | `@tenant_required` + 5MB cap | N/A | P1-3 passes `filename` to `STTClient` |
+| `voice` | `voice.process_voice_bill` | `POST` | `/api/v1/voice/process_bill` | `@login_required` | `@tenant_required` | Optional | P1 adds normalizer + credit warning |
+| `voice` | `voice.voice_feedback` | `POST` | `/api/v1/voice/feedback` | `@login_required` | `@tenant_required` | N/A | P0B checks `chosen_product_id` store ownership |
+| `voice` | `voice.text_to_speech` | `POST` | `/api/v1/voice/tts` | `@login_required` | `@tenant_required` | N/A | Sarvam TTS + native fallback |
+| `ai` | `ai.understand` | `POST` | `/api/v1/ai/understand` | `@login_required` | `@tenant_required` | N/A | Stateless NLP parse |
+| `assistant` | `assistant.query_assistant` | `POST` | `/api/v1/assistant/query` | `@login_required` | `owner` (financial intents) | N/A | P0B restricts sales/profit/udhaar to `owner` |
+| `alerts` | `alerts.get_dashboard_alerts` | `GET` | `/api/v1/alerts` | `@login_required` | `owner` (udhaar) / `helper` (stock) | N/A | P1-6 adds real Khata aging |
+| `chat` | `chat.chat_turn` | `POST` | `/api/v1/chat/turn` | `@login_required` | `@tenant_required` | N/A | ToolRouter enforces per-tool role |
+| `chat` | `chat.chat_confirm` | `POST` | `/api/v1/chat/confirm` | `@login_required` | `@tenant_required` | `ChatActionLog` + CAS | Executes pending confirm card |
+| `chat` | `chat.chat_cancel` | `POST` | `/api/v1/chat/cancel` | `@login_required` | `@tenant_required` | N/A | Cancels pending confirm |
+| `chat` | `chat.chat_session` | `GET`, `POST` | `/api/v1/chat/session` | `@login_required` | `@tenant_required` | N/A | Active `ChatSession` |
+| `chat` | `chat.chat_history` | `GET` | `/api/v1/chat/history` | `@login_required` | `@tenant_required` | N/A | Turn history |
+| `brain` | `brain.ask_brain_sql` | `POST` | `/api/v1/brain/sql/ask` | `owner` (`BRAIN_ENABLED`) | `owner` + `sarthi_brain_ro` + RLS | N/A | P3-1 fixes `routes.py` `Tuple` `NameError` |
+| `brain` | `brain.get_brain_history` | `GET` | `/api/v1/brain/sql/history` | `owner` (`BRAIN_ENABLED`) | `owner` + `@tenant_required` | N/A | Query log |
+| `brain` | `brain.ask_brain_ui` | `GET` | `/brain/ask` | `owner` (`BRAIN_ENABLED`) | `owner` | N/A | HTML Brain console |
+
+---
+
+## 2. Planned Phase 2–8 Additions (All Under `/api/v1/*`)
+
+- `POST /api/v1/inventory/stock-in` (Phase 2, `owner`, `X-Idempotency-Key`)
+- `POST /api/v1/inventory/stock-in/ocr-draft` (Phase 2 conditional, `owner`, read-only draft)
+- `POST /api/v1/inventory/lost-sale` (Phase 2, `owner`/`helper`)
+- `GET /api/v1/inventory/adoption-metrics` (Phase 2, `owner`)
+- `GET /api/v1/intelligence/data-maturity` (Phase 3, `owner`)
+- `POST /api/v1/intelligence/state/refresh` (Phase 3, `owner`, `X-Idempotency-Key`)
+- `GET /api/v1/intelligence/forecasts` (Phase 4, `owner`)
+- `GET /api/v1/intelligence/briefing` (Phase 5, `owner`)
+- `GET|POST /api/v1/procurement/suppliers` (Phase 6, `owner`)
+- `POST /api/v1/procurement/suppliers/<int:id>/products` (Phase 6, `owner`)
+- `POST /api/v1/procurement/smart-buy` (Phase 6, `owner`)
+- `POST /api/v1/procurement/orders` (Phase 6, `owner`, `X-Idempotency-Key`)
+- `POST /api/v1/procurement/orders/<int:po_id>/approve` (Phase 6, `owner`, `X-Idempotency-Key`)
+- `POST /api/v1/procurement/orders/<int:po_id>/mark-dispatched` (Phase 6, `owner`, `X-Idempotency-Key`)
+- `POST /api/v1/procurement/orders/<int:po_id>/receive` (Phase 7, `owner`, `X-Idempotency-Key`)
+- `GET /api/v1/intelligence/accuracy` (Phase 7, `owner`)
+- `POST /api/v1/intelligence/recommendations/<int:rec_id>/action` (Phase 7, `owner`)
+- `GET /api/v1/health/metrics` (Phase 8, `owner`)
+
