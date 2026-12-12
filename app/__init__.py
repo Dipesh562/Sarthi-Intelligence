@@ -7,6 +7,36 @@ from app.middleware.logging_middleware import configure_logging, init_request_lo
 logger = logging.getLogger(__name__)
 
 
+def validate_production_config(app_obj: Flask) -> None:
+    """Fail fast in production if DATABASE_URL or SECRET_KEY are missing/unsafe."""
+    import os
+    flask_env = app_obj.config.get('FLASK_ENV') or os.environ.get('FLASK_ENV', 'development')
+    if flask_env != 'production' or app_obj.config.get('TESTING'):
+        return
+
+    db_uri = str(app_obj.config.get('SQLALCHEMY_DATABASE_URI') or '')
+    if not db_uri or db_uri.startswith('sqlite'):
+        raise RuntimeError(
+            "Production startup blocked: FLASK_ENV=production requires a non-SQLite DATABASE_URL."
+        )
+
+    secret_key = str(app_obj.config.get('SECRET_KEY') or '')
+    if not secret_key or secret_key == 'dev-secret-key-change-in-production' or len(secret_key) < 32:
+        raise RuntimeError(
+            "Production startup blocked: FLASK_ENV=production requires a strong SECRET_KEY (>= 32 chars)."
+        )
+
+    if not app_obj.config.get('SESSION_COOKIE_SECURE'):
+        app_obj.config['SESSION_COOKIE_SECURE'] = True
+
+    engine_opts = dict(app_obj.config.get('SQLALCHEMY_ENGINE_OPTIONS') or {})
+    engine_opts.setdefault('pool_pre_ping', True)
+    app_obj.config['SQLALCHEMY_ENGINE_OPTIONS'] = engine_opts
+
+    if app_obj.config.get('SEED_DEMO'):
+        logger.warning("SEED_DEMO=true in production; disable after initial deployment.")
+
+
 def create_app(config_class=Config):
     import os
     root_dir = os.path.dirname(os.path.dirname(__file__))
@@ -18,6 +48,7 @@ def create_app(config_class=Config):
     elif config_class:
         app_obj.config.from_object(config_class)
 
+    validate_production_config(app_obj)
     configure_logging(app_obj)
     init_request_logging(app_obj)
 
@@ -81,7 +112,16 @@ def create_app(config_class=Config):
     app_obj.register_blueprint(chat_bp)
     from app.brain.routes import brain_bp; app_obj.register_blueprint(brain_bp)
 
-    # Global 500 Error Handler (Sanitized output)
+    # Global 413 & 500 Error Handlers (Sanitized output)
+    @app_obj.errorhandler(413)
+    def handle_payload_too_large(e):
+        return {
+            "error": {
+                "code": "PAYLOAD_TOO_LARGE",
+                "message": "Request payload exceeds the maximum allowed 5 MB size."
+            }
+        }, 413
+
     @app_obj.errorhandler(500)
     def handle_internal_server_error(e):
         return {
@@ -132,22 +172,14 @@ def create_app(config_class=Config):
             except Exception:
                 pass
 
-        try:
+        db_uri = str(app_obj.config.get('SQLALCHEMY_DATABASE_URI') or '')
+        if app_obj.config.get('TESTING') or db_uri.startswith('sqlite'):
             _sync_sqlite_schema()
             db.create_all()
-        except Exception as db_err:
-            logger.warning("Database connection warning: %s", db_err)
-            logger.warning("Falling back to local SQLite database (vyapar_saarthi_dev.db)")
-            app_obj.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///vyapar_saarthi_dev.db'
-            try:
-                db.engine.dispose()
-            except Exception:
+        else:
+            # Non-SQLite databases must never silently fall back to local SQLite on failure
+            with db.engine.connect():
                 pass
-            if 'sqlalchemy' in app_obj.extensions:
-                del app_obj.extensions['sqlalchemy']
-            db.init_app(app_obj)
-            _sync_sqlite_schema()
-            db.create_all()
 
         if not app_obj.config.get('TESTING') and app_obj.config.get('SEED_DEMO', True):
             try:

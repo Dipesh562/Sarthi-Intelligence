@@ -11,17 +11,27 @@ def _parse_model_list(raw: str, default: list[str]) -> list[str]:
 
 
 class Config:
-    DEBUG = os.environ.get('FLASK_DEBUG', '0') == '1' or os.environ.get('FLASK_ENV') == 'development'
+    FLASK_ENV = os.environ.get('FLASK_ENV', 'development')
+    DEBUG = os.environ.get('FLASK_DEBUG', '0') == '1' or FLASK_ENV == 'development'
     SECRET_KEY = os.environ.get('SECRET_KEY', 'dev-secret-key-change-in-production')
     raw_db_url = os.environ.get('DATABASE_URL', 'sqlite:///vyapar_saarthi_dev.db')
     if raw_db_url.startswith("postgres://"):
         raw_db_url = raw_db_url.replace("postgres://", "postgresql://", 1)
     SQLALCHEMY_DATABASE_URI = raw_db_url
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    
+    SQLALCHEMY_ENGINE_OPTIONS = {} if raw_db_url.startswith("sqlite") else {"pool_pre_ping": True}
+
+    # Upload limit (5 MB)
+    MAX_CONTENT_LENGTH = int(os.environ.get('MAX_CONTENT_LENGTH', str(5 * 1024 * 1024)))
+
     # Session Cookie Security
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
+    SESSION_COOKIE_SECURE = os.environ.get('SESSION_COOKIE_SECURE', str(FLASK_ENV == 'production')).lower() == 'true'
+
+    # Feature Flags
+    ENABLE_CSRF = os.environ.get('ENABLE_CSRF', 'false').lower() == 'true'
+    ENABLE_PG_RLS = os.environ.get('ENABLE_PG_RLS', 'false').lower() == 'true'
     
     # Demo Seed Gate (default True for demo mode)
     SEED_DEMO = os.environ.get('SEED_DEMO', 'true').lower() == 'true'
