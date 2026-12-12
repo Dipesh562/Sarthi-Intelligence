@@ -34,6 +34,11 @@ jobs:
           GEMINI_API_KEY: mock_key_for_ci
         run: pytest -q
 
+      - name: Run Ledger Reconciliation Gate
+        env:
+          FLASK_ENV: testing
+        run: pytest tests/integration/test_ledger_reconciliation.py -q
+
       - name: Run SQL Brain Golden Evaluation
         run: python scripts/eval_brain_sql.py
 

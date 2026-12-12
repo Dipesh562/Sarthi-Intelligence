@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')
 from sqlalchemy import text, inspect
 from app import create_app
 from app.extensions import db
-from app.models import Store, User, Product, Inventory, ProductSynonym
+from app.models import Store, User, Product, Inventory, InventoryMovement, ProductSynonym
 
 def run_seed_in_context():
     """
@@ -74,6 +74,7 @@ def run_seed_in_context():
 
     # Clean existing range 1-22
     ProductSynonym.query.filter(ProductSynonym.maps_to_product_id.between(1, 22)).delete(synchronize_session=False)
+    InventoryMovement.query.filter(InventoryMovement.product_id.between(1, 22)).delete(synchronize_session=False)
     Inventory.query.filter(Inventory.product_id.between(1, 22)).delete(synchronize_session=False)
     Product.query.filter(Product.product_id.between(1, 22)).delete(synchronize_session=False)
     db.session.commit()
@@ -120,6 +121,18 @@ def run_seed_in_context():
                 low_stock_threshold=threshold
             )
             db.session.add(inv)
+            if qty != 0:
+                db.session.add(
+                    InventoryMovement(
+                        store_id=1,
+                        product_id=p_id,
+                        movement_type='STOCK_IN',
+                        quantity=qty,
+                        previous_stock=Decimal('0.000'),
+                        new_stock=qty,
+                        reason="Seed opening stock",
+                    )
+                )
 
             # Create ProductSynonyms / Aliases
             for alias in aliases_raw:

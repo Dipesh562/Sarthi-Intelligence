@@ -229,12 +229,12 @@ class BillingEngine:
                     previous_stock = to_qty(inv.quantity_on_hand)
                     inv.quantity_on_hand = to_qty(previous_stock - qty)
 
-                    # Log inventory movement
+                    # Log signed inventory movement (negative quantity on SALE)
                     movement = InventoryMovement(
                         store_id=store_id,
                         product_id=product_id,
                         movement_type='SALE',
-                        quantity=qty,
+                        quantity=to_qty(-qty),
                         previous_stock=previous_stock,
                         new_stock=inv.quantity_on_hand,
                         reason=f"Sale Invoice {invoice_number}"

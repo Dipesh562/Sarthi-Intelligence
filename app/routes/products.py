@@ -57,19 +57,22 @@ def create_product():
         }), 400
 
     normalized_name = Product.normalize_product_name(name)
-    initial_stock = data.get('quantity_on_hand', 0)
-    low_stock_threshold = data.get('low_stock_threshold', 0)
+    from app.utils.decimal_math import to_money, to_qty
+    initial_stock = to_qty(data.get('quantity_on_hand', 0), default=to_qty(0))
+    low_stock_threshold = to_qty(data.get('low_stock_threshold', 0), default=to_qty(0))
+    store_id = get_active_store_id()
 
     try:
+        from app.models import InventoryMovement
         product = Product(
-            store_id=get_active_store_id(),
+            store_id=store_id,
             name=name,
             normalized_name=normalized_name,
             unit=unit,
-            price=price,
+            price=to_money(price),
             category=data.get('category'),
             brand=data.get('brand'),
-            cost_price=data.get('cost_price'),
+            cost_price=to_money(data['cost_price']) if data.get('cost_price') is not None else None,
             sku=data.get('sku'),
             barcode=data.get('barcode'),
             image_url=data.get('image_url')
@@ -83,9 +86,20 @@ def create_product():
             low_stock_threshold=low_stock_threshold
         )
         db.session.add(inventory)
+        if initial_stock != 0:
+            db.session.add(
+                InventoryMovement(
+                    store_id=store_id,
+                    product_id=product.product_id,
+                    movement_type='STOCK_IN',
+                    quantity=initial_stock,
+                    previous_stock=to_qty(0),
+                    new_stock=initial_stock,
+                    reason="Opening stock on product creation",
+                )
+            )
         db.session.commit()
 
-        from app.utils.decimal_math import to_money, to_qty
         return jsonify({
             "message": "Product created successfully.",
             "product": {

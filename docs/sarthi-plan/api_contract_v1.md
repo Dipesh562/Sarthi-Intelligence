@@ -30,7 +30,7 @@
 | `stores` | `stores.switch_to_store` | `POST` | `/api/v1/stores/<int:store_id>/switch` | `owner` | `owner` (`_assert_owns_store`) | N/A | Alias `/api/v1/stores/switch/<int:store_id>` |
 | `stores` | `stores.switch_to_store` | `POST` | `/api/v1/stores/switch/<int:store_id>` | `owner` | `owner` (`_assert_owns_store`) | N/A | Legacy alias |
 | `products` | `products.list_products` | `GET` | `/api/v1/products` | `@login_required` | `@tenant_required` | N/A | P0B redacts `cost_price` for `helper` |
-| `products` | `products.create_product` | `POST` | `/api/v1/products` | `owner` | `owner` + `@tenant_required` | N/A | P0B writes `STOCK_IN` movement |
+| `products` | `products.create_product` | `POST` | `/api/v1/products` | `owner` | `owner` + `@tenant_required` | N/A | `P0B-9`: writes opening `STOCK_IN` `InventoryMovement` |
 | `products` | `products.update_product` | `PATCH` | `/api/v1/products/<int:product_id>` | `owner` | `owner` + `@tenant_required` | N/A | P2-5 adds `PriceChangeLog` |
 | `products` | `products.delete_product` | `DELETE` | `/api/v1/products/<int:product_id>` | `owner` | `owner` + `@tenant_required` | N/A | Soft-delete |
 | `products` | `products.get_inventory_stats` | `GET` | `/api/v1/products/stats` | `@login_required` | `@tenant_required` | N/A | Store-scoped stats |

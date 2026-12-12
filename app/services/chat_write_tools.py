@@ -8,7 +8,7 @@ from typing import Dict, Any, List, Optional, Tuple
 
 from app.extensions import db
 from app.models import (
-    Product, Inventory, Customer, Transaction, TransactionItem,
+    Product, Inventory, InventoryMovement, Customer, Transaction, TransactionItem,
     DraftBill, ChatSession, PriceChangeLog
 )
 from app.services.inventory_engine import InventoryEngine
@@ -477,6 +477,18 @@ class ChatWriteTools:
             low_stock_threshold=Decimal('5.000')
         )
         db.session.add(inv)
+        if opening_stock != 0:
+            db.session.add(
+                InventoryMovement(
+                    store_id=store_id,
+                    product_id=prod.product_id,
+                    movement_type='STOCK_IN',
+                    quantity=opening_stock,
+                    previous_stock=to_qty(0),
+                    new_stock=opening_stock,
+                    reason="Opening stock via assistant",
+                )
+            )
         db.session.commit()
 
         return {
