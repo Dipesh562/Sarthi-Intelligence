@@ -26,16 +26,14 @@
 - [x] `P0HF-4`: `Config.TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_NUMBER`, `TWILIO_PHONE_NUMBER` + `app/brain/routes.py` `Tuple` import + `pyproject.toml` & `api_contract_v1.md` sync
 - **Phase 0-HF Gate Verified:** `271` pytest (`265 -> 271`), `8/8` JS, `47/47` Brain SQL, `160` Golden Voice offline (`81.87%` intent)
 
-## Phase 0A Override Delta (Next on CONTINUE before Phase 0B)
-- [ ] Update `config.py` / `.env.example` / `scripts/check_gemini_models.py` defaults to GA models (`gemini-3.5-flash-lite` for extraction/STT, `gemini-3.8-flash` for tool-calling chat; zero `*-preview` defaults) per Mission Override.
-
-## Phase 0A Task Progress (`P0A-1` .. `P0A-6`, on `feat/phase-0a-safety-net`)
+## Phase 0A Task Progress (`P0A-1` .. `P0A-7`)
 - [x] `P0A-1`: 160-utterance multilingual golden dataset (`eval/voice_golden.yaml`) + schema validator (`tests/unit/test_voice_golden_schema.py`)
 - [x] `P0A-2`: Golden evaluation harness (`scripts/eval_voice_golden.py`) + smoke test (`tests/test_voice_golden_smoke.py`)
-- [x] `P0A-3`: Model IDs externalized to `Config` + Pydantic `response_schema` validation + regression tests (`tests/unit/test_model_config_and_schema.py`) *(Note: Phase 0A override for GA model defaults `gemini-3.5-flash-lite` / `gemini-3.8-flash` & `check_gemini_models.py` tracked as follow-up delta)*
+- [x] `P0A-3`: Model IDs externalized to `Config` + Pydantic `response_schema` validation + regression tests (`tests/unit/test_model_config_and_schema.py`)
 - [x] `P0A-4`: `X-Request-ID` structured JSON logging middleware (`app/middleware/logging_middleware.py`) + Sentry `send_default_pii=False` + `print()` cleanup (`tests/unit/test_request_id_logging.py`)
 - [x] `P0A-5`: GitHub Actions CI workflow (`.github/workflows/ci.yml`), `pyproject.toml`, and `tests/unit/test_ci_config.py`
 - [x] `P0A-6`: Canonical `/api/v1/*` contract map (`docs/sarthi-plan/api_contract_v1.md`), `docs/sarthi-plan/startup_checklist.md`, and `tests/unit/test_api_contract_sync.py`
+- [x] `P0A-7`: GA model defaults override (`gemini-3.5-flash-lite` / `gemini-3.8-flash` / `gemini-3.6-flash` / `claude-haiku-5-5`, zero `*-preview`) + `scripts/check_gemini_models.py`
 
 ## Phase 0A Recorded Baseline Metrics
 - **Test Counts:** `265` pytest (up from `255` baseline) + `8` Node JS tests + `47/47` Brain SQL golden queries (`10/10` attacks blocked)
