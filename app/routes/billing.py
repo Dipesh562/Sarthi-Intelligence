@@ -61,6 +61,14 @@ def create_draft_bill():
 
     except ValueError as ve:
         err_msg = str(ve)
+        if err_msg.startswith("CUSTOMER_NOT_FOUND"):
+            cust_id_str = err_msg.split(":")[1] if ":" in err_msg else ""
+            return jsonify({
+                "error": {
+                    "code": "CUSTOMER_NOT_FOUND",
+                    "message": f"Customer with ID {cust_id_str} not found."
+                }
+            }), 404
         if err_msg.startswith("PRODUCT_NOT_FOUND"):
             product_id = err_msg.split(":")[1] if ":" in err_msg else ""
             return jsonify({
@@ -124,6 +132,13 @@ def confirm_bill():
                 "error": {
                     "code": "DRAFT_BILL_NOT_FOUND",
                     "message": "Draft bill not found or expired."
+                }
+            }), 404
+        elif err_msg == "CUSTOMER_NOT_FOUND":
+            return jsonify({
+                "error": {
+                    "code": "CUSTOMER_NOT_FOUND",
+                    "message": "Customer not found in active store."
                 }
             }), 404
         elif err_msg == "CUSTOMER_REQUIRED_FOR_UDHAAR":

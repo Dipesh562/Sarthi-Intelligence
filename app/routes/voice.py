@@ -2,7 +2,7 @@ import uuid
 from flask import Blueprint, request, jsonify
 from flask_login import login_required, current_user
 from app.extensions import db
-from app.models import VoiceSession, Customer
+from app.models import VoiceSession, Customer, Product
 from app.services.stt_client import STTClient
 from app.services.ai_orchestration import AIOrchestrationService
 from app.services.product_matching import ProductMatchingEngine
@@ -251,8 +251,19 @@ def voice_feedback():
     if not spoken_text or not product_id:
         return jsonify({"status": "error", "message": "spoken_text and chosen_product_id are required"}), 400
 
+    store_id = get_active_store_id()
+    product = Product.query.filter_by(product_id=product_id, store_id=store_id).first()
+    if not product:
+        return jsonify({
+            "status": "error",
+            "error": {
+                "code": "PRODUCT_NOT_FOUND",
+                "message": f"Product with ID {product_id} not found."
+            }
+        }), 404
+
     synonym = ProductMatchingEngine.record_merchant_correction(
-        store_id=get_active_store_id(),
+        store_id=store_id,
         spoken_text=spoken_text,
         product_id=product_id
     )

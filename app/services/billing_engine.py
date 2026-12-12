@@ -17,6 +17,11 @@ class BillingEngine:
         if not items or len(items) == 0:
             raise ValueError("EMPTY_ITEM_LIST")
 
+        if customer_id is not None:
+            cust_obj = Customer.query.filter_by(customer_id=customer_id, store_id=store_id).first()
+            if not cust_obj:
+                raise ValueError(f"CUSTOMER_NOT_FOUND:{customer_id}")
+
         draft_bill_id = str(uuid.uuid4())
         line_items = []
         warnings = []
@@ -123,6 +128,11 @@ class BillingEngine:
 
         draft = draft_obj.to_dict()
         effective_customer_id = customer_id or draft.get('customer_id')
+        cust_obj = None
+        if effective_customer_id is not None:
+            cust_obj = Customer.query.filter_by(customer_id=effective_customer_id, store_id=store_id).first()
+            if not cust_obj:
+                raise ValueError("CUSTOMER_NOT_FOUND")
         norm_payment_status = 'udhaar' if str(payment_status or '').lower() in ('udhaar', 'credit') else 'paid'
         if norm_payment_status == 'udhaar' and not effective_customer_id:
             raise ValueError("CUSTOMER_REQUIRED_FOR_UDHAAR")
@@ -209,8 +219,6 @@ class BillingEngine:
 
             # Remove draft bill from DB
             db.session.delete(draft_obj)
-
-            cust_obj = db.session.get(Customer, effective_customer_id) if effective_customer_id else None
 
             response_payload = {
                 "message": "Bill confirmed successfully.",
