@@ -1,9 +1,26 @@
 import os
 import json
 import re
-from typing import Dict, Any
+from typing import Dict, Any, List, Literal, Optional
 import anthropic
+from pydantic import BaseModel, Field, ValidationError
 from config import Config
+
+
+class VoiceIntentItemSchema(BaseModel):
+    raw_text: str = Field(min_length=1)
+    quantity: float = Field(gt=0)
+    unit: Optional[str] = None
+    is_reference: bool = False
+
+
+class VoiceIntentSchema(BaseModel):
+    intent: Literal["create_bill", "record_payment", "check_stock", "business_query"]
+    items: List[VoiceIntentItemSchema] = Field(default_factory=list)
+    customer_name: Optional[str] = None
+    payment_status: Optional[Literal["paid", "udhaar"]] = None
+    confidence: float = Field(ge=0.0, le=1.0)
+    needs_clarification: bool = False
 
 SYSTEM_PROMPT = """You are Vyapar Saarthi AI, a voice-first assistant for Indian kirana stores.
 Your task is to parse spoken transcripts (in Marathi, Hindi, Hinglish, or English) into structured JSON.
@@ -74,9 +91,13 @@ class AIOrchestrationService:
         gemini_key = Config.GEMINI_API_KEY
         anthropic_key = Config.ANTHROPIC_API_KEY
 
-        # 1. Try Gemini Models
+        # 1. Try Gemini Models (all IDs loaded from Config; validated with Pydantic schema)
         if gemini_key and not gemini_key.startswith('mock') and gemini_key != 'mock_key_for_dev':
-            for model_name in ['gemini-3.6-flash', 'gemini-2.5-flash', 'gemini-1.5-flash', 'gemini-flash-latest']:
+            gemini_chain = Config.get_model_chain(
+                getattr(Config, 'GEMINI_CHAT_MODEL', None),
+                getattr(Config, 'GEMINI_CHAT_FALLBACK_MODELS', None),
+            )
+            for model_name in gemini_chain:
                 try:
                     from google import genai
                     from google.genai import types
@@ -90,15 +111,15 @@ class AIOrchestrationService:
                         config=types.GenerateContentConfig(
                             system_instruction=SYSTEM_PROMPT,
                             response_mime_type="application/json",
-                            temperature=0.1
+                            response_schema=VoiceIntentSchema,
                         )
                     )
 
                     if response.text:
                         parsed = json.loads(response.text.strip())
-                        if isinstance(parsed, dict) and "items" in parsed:
-                            return parsed
-                except Exception as gemini_err:
+                        validated = VoiceIntentSchema.model_validate(parsed)
+                        return validated.model_dump()
+                except (json.JSONDecodeError, ValidationError, Exception) as gemini_err:
                     print(f"[AIOrchestrationService] Gemini ({model_name}) notice: {gemini_err}")
 
         # 2. Try Anthropic Claude API
@@ -106,9 +127,12 @@ class AIOrchestrationService:
             try:
                 client = anthropic.Anthropic(api_key=anthropic_key)
                 prompt_content = f"Spoken Transcript: \"{transcript}\"\nCleaned Transcript: \"{cleaned_transcript}\"\nContext: {json.dumps(context or {})}"
+                anthropic_model = getattr(Config, 'ANTHROPIC_FALLBACK_MODEL', None)
+                if not anthropic_model:
+                    raise ValueError("ANTHROPIC_FALLBACK_MODEL is not configured")
 
                 response = client.messages.create(
-                    model="claude-3-5-sonnet-20241022",
+                    model=anthropic_model,
                     max_tokens=500,
                     system=SYSTEM_PROMPT,
                     messages=[{"role": "user", "content": prompt_content}]
@@ -117,8 +141,10 @@ class AIOrchestrationService:
                 response_text = response.content[0].text.strip()
                 json_match = re.search(r'\{.*\}', response_text, re.DOTALL)
                 if json_match:
-                    return json.loads(json_match.group(0))
-            except Exception as anthropic_err:
+                    parsed = json.loads(json_match.group(0))
+                    validated = VoiceIntentSchema.model_validate(parsed)
+                    return validated.model_dump()
+            except (json.JSONDecodeError, ValidationError, Exception) as anthropic_err:
                 print(f"[AIOrchestrationService] Anthropic error: {anthropic_err}")
 
         # 3. Rule-based Kirana Regex Fallback Parser

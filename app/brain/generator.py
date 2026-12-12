@@ -93,12 +93,11 @@ class BrainSQLGenerator:
             }
         """
         gemini_key = getattr(Config, 'GEMINI_API_KEY', None)
-        model_name = getattr(Config, 'BRAIN_GEMINI_MODEL', None) or getattr(Config, 'GEMINI_CHAT_MODEL', None) or 'gemini-3-flash-preview'
-        raw_chain = [model_name, 'gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-flash-latest', 'gemini-3.8-flash', 'gemini-2.5-flash']
-        models_chain = []
-        for m in raw_chain:
-            if m and m not in models_chain:
-                models_chain.append(m)
+        primary_model = getattr(Config, 'BRAIN_GEMINI_MODEL', None) or getattr(Config, 'GEMINI_CHAT_MODEL', None)
+        models_chain = Config.get_model_chain(
+            primary_model,
+            getattr(Config, 'BRAIN_GEMINI_FALLBACK_MODELS', None),
+        )
 
         # Build prompt context
         hint_context = []
@@ -125,7 +124,6 @@ class BrainSQLGenerator:
 
             client = genai.Client(api_key=gemini_key)
             config = types.GenerateContentConfig(
-                temperature=0.0,
                 system_instruction=SYSTEM_PROMPT
             )
 

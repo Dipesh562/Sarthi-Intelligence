@@ -4,6 +4,12 @@ from dotenv import load_dotenv
 # Load environment variables from .env file
 load_dotenv()
 
+def _parse_model_list(raw: str, default: list[str]) -> list[str]:
+    if not raw:
+        return list(default)
+    return [m.strip() for m in raw.split(',') if m.strip()]
+
+
 class Config:
     DEBUG = os.environ.get('FLASK_DEBUG', '0') == '1' or os.environ.get('FLASK_ENV') == 'development'
     SECRET_KEY = os.environ.get('SECRET_KEY', 'dev-secret-key-change-in-production')
@@ -22,10 +28,20 @@ class Config:
 
     # AI / STT / Twilio secrets
     ANTHROPIC_API_KEY = os.environ.get('ANTHROPIC_API_KEY')
+    ANTHROPIC_FALLBACK_MODEL = os.environ.get('ANTHROPIC_FALLBACK_MODEL', 'claude-haiku-5-5')
     GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY')
     GEMINI_CHAT_MODEL = os.environ.get('GEMINI_CHAT_MODEL', 'gemini-3-flash-preview')
+    GEMINI_CHAT_FALLBACK_MODELS = _parse_model_list(
+        os.environ.get('GEMINI_CHAT_FALLBACK_MODELS'),
+        ['gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-flash-latest'],
+    )
     GEMINI_STT_MODEL = os.environ.get('GEMINI_STT_MODEL', 'gemini-flash-latest')
+    GEMINI_STT_FALLBACK_MODELS = _parse_model_list(
+        os.environ.get('GEMINI_STT_FALLBACK_MODELS'),
+        ['gemini-2.5-flash', 'gemini-flash-latest'],
+    )
     GEMINI_DAILY_LIMIT = int(os.environ.get('GEMINI_DAILY_LIMIT', '1400'))
+    LLM_TIMEOUT_SECONDS = float(os.environ.get('LLM_TIMEOUT_SECONDS', '4.0'))
     TWILIO_ACCOUNT_SID = os.environ.get('TWILIO_ACCOUNT_SID')
     # Sarvam AI Text-to-Speech (TTS) Configuration
     SARVAM_API_KEY = os.environ.get('SARVAM_API_KEY')
@@ -34,13 +50,27 @@ class Config:
     SARVAM_TTS_PACE = float(os.environ.get('SARVAM_TTS_PACE', '1.0'))
 
     # Voice Pipeline Mode ('ai_first' or 'legacy')
-    VOICE_PIPELINE_MODE = os.environ.get('VOICE_PIPELINE_MODE', 'legacy')
+    VOICE_PIPELINE_MODE = os.environ.get('VOICE_PIPELINE_MODE', 'ai_first')
 
     # Ask Anything Text-to-SQL (Brain Engine)
     BRAIN_ENABLED = os.environ.get('BRAIN_ENABLED', 'false').lower() == 'true'
     BRAIN_GEMINI_MODEL = os.environ.get('BRAIN_GEMINI_MODEL')
+    BRAIN_GEMINI_FALLBACK_MODELS = _parse_model_list(
+        os.environ.get('BRAIN_GEMINI_FALLBACK_MODELS'),
+        ['gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-flash-latest'],
+    )
     BRAIN_SQL_TIMEOUT_MS = int(os.environ.get('BRAIN_SQL_TIMEOUT_MS', '3000'))
     BRAIN_SQL_MAX_ROWS = int(os.environ.get('BRAIN_SQL_MAX_ROWS', '200'))
     BRAIN_SQL_RATE_PER_MIN = int(os.environ.get('BRAIN_SQL_RATE_PER_MIN', '10'))
     BRAIN_SQL_DAILY_CAP = int(os.environ.get('BRAIN_SQL_DAILY_CAP', '100'))
+
+    @classmethod
+    def get_model_chain(cls, primary: str | None, fallbacks: list[str] | None) -> list[str]:
+        seen = set()
+        chain: list[str] = []
+        for m in [primary, *(fallbacks or [])]:
+            if m and m not in seen:
+                seen.add(m)
+                chain.append(m)
+        return chain
 

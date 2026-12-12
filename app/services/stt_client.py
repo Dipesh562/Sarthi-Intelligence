@@ -1,7 +1,14 @@
 import os
 import json
 from typing import Dict, Any
+from pydantic import BaseModel, Field, ValidationError
 from config import Config
+
+
+class STTResponseSchema(BaseModel):
+    transcript: str
+    confidence: float = Field(ge=0.0, le=1.0)
+    language_detected: str
 
 class STTClient:
     @staticmethod
@@ -56,10 +63,11 @@ class STTClient:
                 f"{{\"transcript\": \"<exact spoken text>\", \"confidence\": <float 0.0 to 1.0>, \"language_detected\": \"hi-IN\"|\"mr-IN\"|\"en-IN\"}}"
             )
 
-            configured_stt_model = getattr(Config, 'GEMINI_STT_MODEL', None) or 'gemini-2.5-flash'
-            candidate_models = [configured_stt_model, 'gemini-2.5-flash', 'gemini-flash-latest']
-            seen = set()
-            models_to_try = [m for m in candidate_models if m and not (m in seen or seen.add(m))]
+            configured_stt_model = getattr(Config, 'GEMINI_STT_MODEL', None)
+            models_to_try = Config.get_model_chain(
+                configured_stt_model,
+                getattr(Config, 'GEMINI_STT_FALLBACK_MODELS', None),
+            )
 
             for model_name in models_to_try:
                 try:
@@ -68,19 +76,19 @@ class STTClient:
                         contents=[audio_part, prompt],
                         config=types.GenerateContentConfig(
                             response_mime_type="application/json",
-                            temperature=0.1
+                            response_schema=STTResponseSchema,
                         )
                     )
 
                     if response.text:
                         parsed = json.loads(response.text.strip())
-                        if isinstance(parsed, dict) and "transcript" in parsed:
-                            return {
-                                "transcript": parsed.get("transcript", "").strip(),
-                                "confidence": float(parsed.get("confidence", 0.90)),
-                                "language_detected": parsed.get("language_detected", language_hint or "hi-IN")
-                            }
-                except Exception as sub_err:
+                        validated = STTResponseSchema.model_validate(parsed)
+                        return {
+                            "transcript": validated.transcript.strip(),
+                            "confidence": float(validated.confidence),
+                            "language_detected": validated.language_detected or (language_hint or "hi-IN")
+                        }
+                except (json.JSONDecodeError, ValidationError, Exception) as sub_err:
                     print(f"[STTClient] Gemini audio model ({model_name}) notice: {sub_err}")
 
         except Exception as err:

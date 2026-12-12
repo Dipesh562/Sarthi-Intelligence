@@ -19,7 +19,7 @@ def interpret_turn_with_gemini(
     from google.genai import types
 
     gemini_key = getattr(Config, 'GEMINI_API_KEY', None)
-    model_name = getattr(Config, 'GEMINI_CHAT_MODEL', 'gemini-2.5-flash')
+    model_name = getattr(Config, 'GEMINI_CHAT_MODEL', None)
 
     has_cart = bool(session.active_draft_bill_id)
     system_prompt = (
@@ -43,14 +43,13 @@ def interpret_turn_with_gemini(
     config = types.GenerateContentConfig(
         tools=tools,
         tool_config=tool_config,
-        temperature=0.0,
         system_instruction=system_prompt,
     )
 
-    models_chain = [model_name]
-    for alt in ('gemini-3-flash-preview', 'gemini-3.1-flash-lite', 'gemini-flash-latest', 'gemini-3.8-flash'):
-        if alt not in models_chain:
-            models_chain.append(alt)
+    models_chain = Config.get_model_chain(
+        model_name,
+        getattr(Config, 'GEMINI_CHAT_FALLBACK_MODELS', None),
+    )
 
     def _execute():
         client = genai.Client(api_key=gemini_key)
