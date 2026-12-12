@@ -1,13 +1,14 @@
 from decimal import Decimal
 from typing import List, Dict, Any, Optional
+from app.utils.decimal_math import to_money
 
 def format_indian_currency(value: Any) -> str:
     """
     Formats a numeric value using the Indian numbering system (e.g. 1,23,456.78).
     """
     try:
-        val = float(value)
-    except (ValueError, TypeError):
+        val = to_money(value)
+    except ValueError:
         return str(value)
 
     is_negative = val < 0

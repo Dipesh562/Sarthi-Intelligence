@@ -46,7 +46,11 @@ def record_payment():
             }
         }), 404
 
-    amt_dec = Decimal(str(amount))
+    from app.utils.decimal_math import to_money
+    try:
+        amt_dec = to_money(amount)
+    except ValueError:
+        amt_dec = to_money(0)
     if amt_dec <= 0:
         return jsonify({
             "error": {
@@ -63,14 +67,14 @@ def record_payment():
     )
     db.session.commit()
 
-    new_balance = KhataEngine.get_customer_balance(customer_id)
+    new_balance = to_money(KhataEngine.get_customer_balance(customer_id))
 
     response_payload = {
         "message": "Payment recorded successfully.",
         "entry_id": entry.entry_id,
         "customer_id": customer_id,
-        "amount_paid": float(amt_dec),
-        "new_balance": float(new_balance)
+        "amount_paid": amt_dec,
+        "new_balance": new_balance
     }
 
     # Store in idempotency cache

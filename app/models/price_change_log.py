@@ -34,12 +34,13 @@ class PriceChangeLog(db.Model):
     )
 
     def to_dict(self):
+        from app.utils.decimal_math import to_money
         return {
             "id": self.id,
             "store_id": self.store_id,
             "product_id": self.product_id,
-            "old_price": float(self.old_price),
-            "new_price": float(self.new_price),
+            "old_price": to_money(self.old_price),
+            "new_price": to_money(self.new_price),
             "changed_by_user_id": self.changed_by_user_id,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }

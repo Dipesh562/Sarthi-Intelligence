@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from app.extensions import db
 from app.models import Product, Inventory, Transaction, TransactionItem, KhataEntry, InventoryMovement, DraftBill, BillingIdempotency, Customer
 from app.services.khata_engine import KhataEngine
+from app.utils.decimal_math import decimal_json_dumps, money_str, qty_str, to_money, to_qty
 
 class BillingEngine:
     @staticmethod
@@ -29,43 +30,43 @@ class BillingEngine:
 
         for item in items:
             product_id = item.get('product_id')
-            requested_qty = Decimal(str(item.get('quantity', 1)))
+            requested_qty = to_qty(item.get('quantity', 1))
 
             product = Product.query.filter_by(product_id=product_id, store_id=store_id, is_active=True).first()
             if not product:
                 raise ValueError(f"PRODUCT_NOT_FOUND:{product_id}")
 
-            available_stock = Decimal(str(product.inventory.quantity_on_hand)) if product.inventory else Decimal('0')
+            available_stock = to_qty(product.inventory.quantity_on_hand) if product.inventory else to_qty(0)
             if available_stock < requested_qty:
                 warnings.append({
                     "code": "INSUFFICIENT_STOCK",
                     "product_id": product_id,
                     "product_name": product.name,
-                    "requested": float(requested_qty),
-                    "available": float(available_stock)
+                    "requested": requested_qty,
+                    "available": available_stock
                 })
 
-            unit_price = Decimal(str(product.price))
-            line_total = requested_qty * unit_price
-            subtotal += line_total
+            unit_price = to_money(product.price)
+            line_total = to_money(requested_qty * unit_price)
+            subtotal = to_money(subtotal + line_total)
 
             line_items.append({
                 "product_id": product_id,
                 "name": product.name,
                 "unit": product.unit,
-                "quantity": float(requested_qty),
-                "unit_price": float(unit_price),
-                "line_total": float(line_total)
+                "quantity": requested_qty,
+                "unit_price": unit_price,
+                "line_total": line_total
             })
 
         draft_obj = DraftBill(
             draft_bill_id=draft_bill_id,
             store_id=store_id,
             customer_id=customer_id,
-            line_items_json=json.dumps(line_items),
+            line_items_json=decimal_json_dumps(line_items),
             subtotal=subtotal,
             total=subtotal,
-            warnings_json=json.dumps(warnings),
+            warnings_json=decimal_json_dumps(warnings),
             created_at=datetime.now(timezone.utc)
         )
         db.session.add(draft_obj)
@@ -138,17 +139,17 @@ class BillingEngine:
             raise ValueError("CUSTOMER_REQUIRED_FOR_UDHAAR")
 
         line_items = draft['line_items']
-        total_amount = Decimal(str(draft['total']))
+        total_amount = to_money(draft['total'])
 
         try:
             # Step 1: Re-validate stock for all items
             for item in line_items:
                 product_id = item['product_id']
-                requested_qty = Decimal(str(item['quantity']))
+                requested_qty = to_qty(item['quantity'])
                 inv = Inventory.query.filter_by(product_id=product_id).with_for_update().first()
-                if not inv or Decimal(str(inv.quantity_on_hand)) < requested_qty:
-                    available = float(inv.quantity_on_hand) if inv else 0.0
-                    raise ValueError(f"INSUFFICIENT_STOCK:{product_id}:{item['name']}:{item['quantity']}:{available}")
+                if not inv or to_qty(inv.quantity_on_hand) < requested_qty:
+                    available = qty_str(inv.quantity_on_hand) if inv else "0"
+                    raise ValueError(f"INSUFFICIENT_STOCK:{product_id}:{item['name']}:{qty_str(requested_qty)}:{available}")
 
             # Step 2: Generate daily invoice number (counting only today's invoices for this store)
             now = datetime.now(timezone.utc)
@@ -215,7 +216,7 @@ class BillingEngine:
                     txn_id=txn.txn_id
                 )
                 db.session.flush()
-                new_khata_balance = float(KhataEngine.get_customer_balance(effective_customer_id))
+                new_khata_balance = to_money(KhataEngine.get_customer_balance(effective_customer_id))
 
             # Remove draft bill from DB
             db.session.delete(draft_obj)
@@ -224,7 +225,7 @@ class BillingEngine:
                 "message": "Bill confirmed successfully.",
                 "txn_id": txn.txn_id,
                 "invoice_number": invoice_number,
-                "total": float(total_amount),
+                "total": to_money(total_amount),
                 "payment_status": payment_status,
                 "customer_id": effective_customer_id,
                 "customer_name": cust_obj.name if cust_obj else None,
@@ -235,7 +236,7 @@ class BillingEngine:
             # Cache idempotency result in DB
             idempotency_obj = BillingIdempotency(
                 cache_key=cache_key,
-                response_json=json.dumps(response_payload),
+                response_json=decimal_json_dumps(response_payload),
                 created_at=datetime.now(timezone.utc)
             )
             db.session.add(idempotency_obj)

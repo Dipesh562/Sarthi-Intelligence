@@ -14,6 +14,7 @@ def get_dashboard_alerts():
     Surfaces low-stock items and aging Udhaar balances on the dashboard.
     """
     # 1. Low stock alerts
+    from app.utils.decimal_math import to_money, to_qty
     products = Product.query.filter_by(store_id=get_active_store_id(), is_active=True).all()
     low_stock_alerts = []
     for p in products:
@@ -21,8 +22,8 @@ def get_dashboard_alerts():
             low_stock_alerts.append({
                 "product_id": p.product_id,
                 "name": p.name,
-                "quantity_on_hand": float(p.inventory.quantity_on_hand),
-                "low_stock_threshold": float(p.inventory.low_stock_threshold),
+                "quantity_on_hand": to_qty(p.inventory.quantity_on_hand),
+                "low_stock_threshold": to_qty(p.inventory.low_stock_threshold),
                 "unit": p.unit
             })
 
@@ -30,7 +31,7 @@ def get_dashboard_alerts():
     customers = Customer.query.filter_by(store_id=get_active_store_id()).all()
     udhaar_alerts = []
     for c in customers:
-        balance = float(KhataEngine.get_customer_balance(c.customer_id))
+        balance = to_money(KhataEngine.get_customer_balance(c.customer_id))
         if balance > 0:
             udhaar_alerts.append({
                 "customer_id": c.customer_id,

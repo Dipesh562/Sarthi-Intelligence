@@ -206,10 +206,11 @@ def process_voice_bill():
             existing_items_input = [{'product_id': item['product_id'], 'quantity': item['quantity']} for item in existing_draft.get('line_items', [])]
             
             # Merge with new matched_items by aggregating quantities
+            from app.utils.decimal_math import to_qty
             merged_items_dict = {}
             for item in existing_items_input + matched_items:
                 pid = item['product_id']
-                merged_items_dict[pid] = merged_items_dict.get(pid, 0.0) + item['quantity']
+                merged_items_dict[pid] = to_qty(merged_items_dict.get(pid, to_qty(0)) + to_qty(item['quantity']))
             
             final_items = [{'product_id': pid, 'quantity': qty} for pid, qty in merged_items_dict.items()]
             

@@ -2,6 +2,7 @@ import logging
 import re
 import unicodedata
 from datetime import datetime, timezone
+from decimal import Decimal
 from typing import List, Dict, Any
 from rapidfuzz import fuzz
 from app.models import Product, ProductSynonym
@@ -158,7 +159,8 @@ class ProductMatchingEngine:
                 TransactionItem.product_id
             ).all()
 
-            return {r[0]: float(r[1] or 0.0) for r in results}
+            from app.utils.decimal_math import to_qty
+            return {r[0]: to_qty(r[1] or 0) for r in results}
         except Exception as e:
             logger.warning("ProductMatchingEngine sale count query notice: %s", e)
             return {}
@@ -235,6 +237,7 @@ class ProductMatchingEngine:
                         Product.is_active == True
                     ).all()
                     if candidate_products:
+                        from app.utils.decimal_math import to_money
                         return {
                             "matched": False,
                             "needs_clarification": True,
@@ -245,7 +248,7 @@ class ProductMatchingEngine:
                                 "product_id": c.product_id,
                                 "name": c.name,
                                 "unit": c.unit,
-                                "price": float(c.price),
+                                "price": to_money(c.price),
                                 "brand": c.brand
                             } for c in candidate_products]
                         }
@@ -323,8 +326,8 @@ class ProductMatchingEngine:
         for score, p in raw_scored:
             final_score = score
             if apply_popularity:
-                sold_qty = sale_counts.get(p.product_id, 0.0)
-                pop_bonus = min(15.0, (sold_qty / 10.0) * 5.0)
+                sold_qty = sale_counts.get(p.product_id, Decimal("0"))
+                pop_bonus = min(15.0, (int(sold_qty * 1000) / 10000.0) * 5.0)
                 final_score += pop_bonus
             final_scored.append((final_score, p))
 
@@ -333,6 +336,7 @@ class ProductMatchingEngine:
 
         # High confidence match (score >= 70)
         if top_score >= 70:
+            from app.utils.decimal_math import to_money
             if len(final_scored) > 1 and (top_score - final_scored[1][0]) <= 5:
                 candidates = [p for s, p in final_scored[:top_k] if s >= 50]
                 return {
@@ -345,7 +349,7 @@ class ProductMatchingEngine:
                         "product_id": c.product_id,
                         "name": c.name,
                         "unit": c.unit,
-                        "price": float(c.price),
+                        "price": to_money(c.price),
                         "brand": c.brand
                     } for c in candidates]
                 }
@@ -360,6 +364,7 @@ class ProductMatchingEngine:
 
         # Moderate confidence (50-69) -> trigger clarification
         elif top_score >= 50:
+            from app.utils.decimal_math import to_money
             candidates = [p for s, p in final_scored[:top_k] if s >= 40]
             return {
                 "matched": False,
@@ -371,7 +376,7 @@ class ProductMatchingEngine:
                     "product_id": c.product_id,
                     "name": c.name,
                     "unit": c.unit,
-                    "price": float(c.price),
+                    "price": to_money(c.price),
                     "brand": c.brand
                 } for c in candidates]
             }

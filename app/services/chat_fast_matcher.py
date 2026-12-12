@@ -57,7 +57,8 @@ def match_local_fast_intent(
     # 7c. Threshold filter (e.g. "1000 se zyada udhaar", "udhaar greater than 1000")
     m_thresh = re.search(r'(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d+)?)\s*(?:se\s+zyada|se\s+jyada|se\s+adhik|above|greater\s+than)\s+udhaar\b', t) or re.search(r'\budhaar\s+(?:greater\s+than|above|more\s+than)\s*(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d+)?)\b', t)
     if m_thresh:
-        val = float(m_thresh.group(1) or m_thresh.group(2))
+        from app.utils.decimal_math import to_money
+        val = to_money(m_thresh.group(1) or m_thresh.group(2))
         return [{"tool": "tool_list_udhaar_customers", "params": {"operation": "threshold", "min_balance": val}}], None
 
     # 7d. General / All Customer udhaar / Khata list
@@ -80,7 +81,8 @@ def match_local_fast_intent(
         if prod_target and prod_target not in ('item', 'items', 'pichla', 'last', 'sab', 'all', 'pichla item', 'last item'):
             rem_params = {"target": prod_target}
             if qty_str:
-                rem_params["quantity"] = float(qty_str)
+                from app.utils.decimal_math import to_qty
+                rem_params["quantity"] = to_qty(qty_str)
             return [{"tool": "tool_remove_cart_item", "params": rem_params}], None
 
     if re.search(r'\b(clear\s+cart|cart\s+khali|clear\s+bill|khali\s+karo\s+cart)\b', t):

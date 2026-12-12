@@ -36,18 +36,15 @@ class VoiceFeedbackService:
             qty = item.get('quantity', 1)
             unit = item.get('unit', 'unit')
             
-            # Format integer quantity cleanly (e.g. 2 instead of 2.0)
-            if isinstance(qty, (int, float)) and float(qty).is_integer():
-                qty_str = f"{int(qty)}"
-            else:
-                qty_str = f"{qty}"
+            from app.utils.decimal_math import qty_str
+            qty_formatted = qty_str(qty)
             
             line_total = item.get('line_total')
             if line_total is not None:
                 lt_val = Decimal(str(line_total))
-                item_parts.append(f"{qty_str} {unit} of {name} for {lt_val:.2f} rupees")
+                item_parts.append(f"{qty_formatted} {unit} of {name} for {lt_val:.2f} rupees")
             else:
-                item_parts.append(f"{qty_str} {unit} of {name}")
+                item_parts.append(f"{qty_formatted} {unit} of {name}")
 
         total_dec = Decimal(str(total))
         items_str = ", ".join(item_parts)

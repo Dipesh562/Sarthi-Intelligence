@@ -3,6 +3,7 @@ from flask_login import login_required, current_user
 from app.models import Product, Inventory
 from app.services.inventory_engine import InventoryEngine
 from app.utils.decorators import require_role, get_active_store_id
+from app.utils.decimal_math import to_qty
 
 inventory_bp = Blueprint('inventory', __name__, url_prefix='/api/v1/inventory')
 
@@ -20,8 +21,8 @@ def get_inventory():
         result.append({
             "product_id": p.product_id,
             "name": p.name,
-            "quantity_on_hand": float(inv.quantity_on_hand) if inv else 0.0,
-            "low_stock_threshold": float(inv.low_stock_threshold) if inv else 0.0,
+            "quantity_on_hand": to_qty(inv.quantity_on_hand) if inv else to_qty(0),
+            "low_stock_threshold": to_qty(inv.low_stock_threshold) if inv else to_qty(0),
             "is_low": inv.is_low_stock if inv else False
         })
     return jsonify(result), 200
@@ -56,7 +57,7 @@ def adjust_inventory(product_id):
         return jsonify({
             "message": "Stock adjusted successfully.",
             "product_id": product_id,
-            "quantity_on_hand": float(updated_inv.quantity_on_hand)
+            "quantity_on_hand": to_qty(updated_inv.quantity_on_hand)
         }), 200
     except ValueError as ve:
         if str(ve) == "PRODUCT_NOT_FOUND":
@@ -101,9 +102,9 @@ def get_inventory_history(product_id):
         result.append({
             "movement_id": m.movement_id,
             "movement_type": m.movement_type,
-            "quantity": float(m.quantity),
-            "previous_stock": float(m.previous_stock),
-            "new_stock": float(m.new_stock),
+            "quantity": to_qty(m.quantity),
+            "previous_stock": to_qty(m.previous_stock),
+            "new_stock": to_qty(m.new_stock),
             "reason": m.reason,
             "created_at": m.created_at.isoformat()
         })

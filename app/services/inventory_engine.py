@@ -1,10 +1,11 @@
-from decimal import Decimal
+from typing import Any
 from app.extensions import db
 from app.models import Product, Inventory, InventoryAdjustment, InventoryMovement
+from app.utils.decimal_math import to_qty
 
 class InventoryEngine:
     @staticmethod
-    def adjust_stock(store_id: int, product_id: int, user_id: int, quantity_delta: float, reason: str) -> Inventory:
+    def adjust_stock(store_id: int, product_id: int, user_id: int, quantity_delta: Any, reason: str) -> Inventory:
         """
         Adjust stock for a product in a store.
         Creates an InventoryAdjustment audit row (PRD §13 - never a silent overwrite).
@@ -18,9 +19,9 @@ class InventoryEngine:
             inventory = Inventory(product_id=product_id, quantity_on_hand=0, low_stock_threshold=0)
             db.session.add(inventory)
 
-        delta_dec = Decimal(str(quantity_delta))
-        previous_stock = Decimal(str(inventory.quantity_on_hand))
-        inventory.quantity_on_hand = previous_stock + delta_dec
+        delta_dec = to_qty(quantity_delta)
+        previous_stock = to_qty(inventory.quantity_on_hand)
+        inventory.quantity_on_hand = to_qty(previous_stock + delta_dec)
 
         # Log adjustment row
         adjustment = InventoryAdjustment(

@@ -13,6 +13,7 @@ def list_products():
     GET /api/v1/products
     List all active products for the authenticated user's store.
     """
+    from app.utils.decimal_math import to_money, to_qty
     products = Product.query.filter_by(store_id=get_active_store_id(), is_active=True).all()
     result = []
     for p in products:
@@ -21,15 +22,15 @@ def list_products():
             "name": p.name,
             "normalized_name": p.normalized_name,
             "unit": p.unit,
-            "price": float(p.price),
+            "price": to_money(p.price),
             "category": p.category,
             "brand": p.brand,
-            "cost_price": float(p.cost_price) if p.cost_price is not None else None,
+            "cost_price": to_money(p.cost_price) if p.cost_price is not None else None,
             "sku": p.sku,
             "barcode": p.barcode,
             "image_url": p.image_url,
-            "quantity_on_hand": float(p.inventory.quantity_on_hand) if p.inventory else 0.0,
-            "low_stock_threshold": float(p.inventory.low_stock_threshold) if p.inventory else 0.0,
+            "quantity_on_hand": to_qty(p.inventory.quantity_on_hand) if p.inventory else to_qty(0),
+            "low_stock_threshold": to_qty(p.inventory.low_stock_threshold) if p.inventory else to_qty(0),
             "is_low_stock": p.inventory.is_low_stock if p.inventory else False,
             "stock_status": p.inventory.stock_status if p.inventory else "out_of_stock"
         })
@@ -84,6 +85,7 @@ def create_product():
         db.session.add(inventory)
         db.session.commit()
 
+        from app.utils.decimal_math import to_money, to_qty
         return jsonify({
             "message": "Product created successfully.",
             "product": {
@@ -91,15 +93,15 @@ def create_product():
                 "name": product.name,
                 "normalized_name": product.normalized_name,
                 "unit": product.unit,
-                "price": float(product.price),
+                "price": to_money(product.price),
                 "category": product.category,
                 "brand": product.brand,
-                "cost_price": float(product.cost_price) if product.cost_price is not None else None,
+                "cost_price": to_money(product.cost_price) if product.cost_price is not None else None,
                 "sku": product.sku,
                 "barcode": product.barcode,
                 "image_url": product.image_url,
-                "quantity_on_hand": float(inventory.quantity_on_hand),
-                "low_stock_threshold": float(inventory.low_stock_threshold),
+                "quantity_on_hand": to_qty(inventory.quantity_on_hand),
+                "low_stock_threshold": to_qty(inventory.low_stock_threshold),
                 "stock_status": inventory.stock_status
             }
         }), 201
@@ -153,6 +155,7 @@ def update_product(product_id):
 
     db.session.commit()
 
+    from app.utils.decimal_math import to_money, to_qty
     return jsonify({
         "message": "Product updated successfully.",
         "product": {
@@ -160,14 +163,14 @@ def update_product(product_id):
             "name": product.name,
             "normalized_name": product.normalized_name,
             "unit": product.unit,
-            "price": float(product.price),
+            "price": to_money(product.price),
             "category": product.category,
             "brand": product.brand,
-            "cost_price": float(product.cost_price) if product.cost_price is not None else None,
+            "cost_price": to_money(product.cost_price) if product.cost_price is not None else None,
             "sku": product.sku,
             "barcode": product.barcode,
             "image_url": product.image_url,
-            "low_stock_threshold": float(product.inventory.low_stock_threshold) if product.inventory else 0.0
+            "low_stock_threshold": to_qty(product.inventory.low_stock_threshold) if product.inventory else to_qty(0)
         }
     }), 200
 @products_bp.route('/<int:product_id>', methods=['DELETE'])
@@ -265,19 +268,20 @@ def search_products():
             if not match_found:
                 continue
                 
+        from app.utils.decimal_math import to_money, to_qty
         result.append({
             "product_id": p.product_id,
             "name": p.name,
             "unit": p.unit,
-            "price": float(p.price),
+            "price": to_money(p.price),
             "category": p.category,
             "brand": p.brand,
-            "cost_price": float(p.cost_price) if p.cost_price is not None else None,
+            "cost_price": to_money(p.cost_price) if p.cost_price is not None else None,
             "sku": p.sku,
             "barcode": p.barcode,
             "image_url": p.image_url,
-            "quantity_on_hand": float(p.inventory.quantity_on_hand) if p.inventory else 0.0,
-            "low_stock_threshold": float(p.inventory.low_stock_threshold) if p.inventory else 0.0,
+            "quantity_on_hand": to_qty(p.inventory.quantity_on_hand) if p.inventory else to_qty(0),
+            "low_stock_threshold": to_qty(p.inventory.low_stock_threshold) if p.inventory else to_qty(0),
             "stock_status": p.inventory.stock_status if p.inventory else "out_of_stock"
         })
         

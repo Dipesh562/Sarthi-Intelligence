@@ -25,15 +25,41 @@ class DraftBill(db.Model):
 
     def to_dict(self):
         import json
+        from app.utils.decimal_math import to_money, to_qty
+
+        raw_items = json.loads(self.line_items_json) if self.line_items_json else []
+        line_items = []
+        for item in raw_items:
+            parsed = dict(item)
+            if "quantity" in parsed and parsed["quantity"] is not None:
+                parsed["quantity"] = to_qty(parsed["quantity"])
+            if "unit_price" in parsed and parsed["unit_price"] is not None:
+                parsed["unit_price"] = to_money(parsed["unit_price"])
+            if "line_total" in parsed and parsed["line_total"] is not None:
+                parsed["line_total"] = to_money(parsed["line_total"])
+            line_items.append(parsed)
+
+        raw_warnings = json.loads(self.warnings_json) if self.warnings_json else []
+        warnings = []
+        for w in raw_warnings:
+            if isinstance(w, dict):
+                pw = dict(w)
+                for k in ("requested", "available"):
+                    if k in pw and pw[k] is not None:
+                        pw[k] = to_qty(pw[k])
+                warnings.append(pw)
+            else:
+                warnings.append(w)
+
         return {
             "draft_bill_id": self.draft_bill_id,
             "store_id": self.store_id,
             "customer_id": self.customer_id,
-            "line_items": json.loads(self.line_items_json) if self.line_items_json else [],
-            "subtotal": float(self.subtotal),
-            "total": float(self.total),
-            "warnings": json.loads(self.warnings_json) if self.warnings_json else [],
-            "created_at": self.created_at.isoformat() if self.created_at else None
+            "line_items": line_items,
+            "subtotal": to_money(self.subtotal),
+            "total": to_money(self.total),
+            "warnings": warnings,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
         }
 
 class BillingIdempotency(db.Model):

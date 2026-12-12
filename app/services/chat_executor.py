@@ -6,6 +6,7 @@ from app.extensions import db
 from app.models import ChatSession, ChatActionLog, BillingIdempotency
 from app.services.chat_tools import ToolRouter, HIGH_RISK_TOOLS
 from app.services.confirm_parser import strip_wake_phrase
+from app.utils.decimal_math import decimal_json_dumps, to_decimal
 
 def execute_pending_actions(
     session_id: str,
@@ -134,7 +135,7 @@ def execute_pending_actions(
             expected_before = item.get('before')
             if expected_before is not None:
                 current_before = ToolRouter.fetch_before_values(tool_name, params, store_id)
-                if current_before is not None and current_before != expected_before:
+                if current_before is not None and to_decimal(current_before) != to_decimal(expected_before):
                     raise ValueError(
                         f"State conflict on {tool_name}: value changed from {expected_before} to {current_before}"
                     )
@@ -155,7 +156,7 @@ def execute_pending_actions(
                 session_id=session_id,
                 store_id=store_id,
                 tool_name=tool_name,
-                params_json=json.dumps(params),
+                params_json=decimal_json_dumps(params),
                 status='started'
             )
             db.session.add(log_entry)
@@ -175,7 +176,7 @@ def execute_pending_actions(
                     active_draft_bill_id=session.active_draft_bill_id
                 )
                 log_entry.status = 'success'
-                log_entry.result_json = json.dumps(res)
+                log_entry.result_json = decimal_json_dumps(res)
                 db.session.commit()
                 executed_results.append({"tool": tool_name, "result": res})
             except Exception as step_err:

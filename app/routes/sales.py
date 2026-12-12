@@ -47,7 +47,9 @@ def sales_summary():
 
     total_revenue = Decimal(str(query[0] or 0))
     txn_count = query[1] or 0
-    avg_order_value = Decimal(str(total_revenue / txn_count)) if txn_count > 0 else Decimal('0.00')
+    from app.utils.decimal_math import to_money
+    total_revenue_dec = to_money(total_revenue)
+    avg_order_value = to_money(total_revenue_dec / txn_count) if txn_count > 0 else Decimal('0.00')
 
     # 2. Outstanding Udhaar total across all store customers (net: credits - payments)
     from sqlalchemy import case
@@ -56,16 +58,16 @@ def sales_summary():
         func.coalesce(func.sum(case((KhataEntry.type == 'payment', KhataEntry.amount), else_=0)), 0)
     ).filter(KhataEntry.store_id == get_active_store_id()).scalar()
 
-    outstanding_udhaar = Decimal(str(udhaar_query or 0))
+    outstanding_udhaar = to_money(udhaar_query or 0)
 
     return jsonify({
         "range": date_range,
         "start": start_date.isoformat(),
         "end": end_date.isoformat(),
-        "total_revenue": float(total_revenue),
+        "total_revenue": total_revenue_dec,
         "txn_count": txn_count,
-        "avg_order_value": float(avg_order_value),
-        "outstanding_udhaar_total": float(outstanding_udhaar)
+        "avg_order_value": avg_order_value,
+        "outstanding_udhaar_total": outstanding_udhaar
     }), 200
 
 @sales_bp.route('/history', methods=['GET'])
@@ -95,7 +97,7 @@ def sales_history():
             "created_at": t.created_at.isoformat(),
             "customer_name": customer_name,
             "items_count": items_count,
-            "total": float(t.total),
+            "total": Decimal(str(t.total)),
             "payment_status": t.payment_status
         })
 

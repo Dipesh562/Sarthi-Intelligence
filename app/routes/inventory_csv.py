@@ -82,30 +82,35 @@ def preview_csv_import():
             if not unit:
                 unit = 'piece' # Default
                 
+            from app.utils.decimal_math import to_money, to_qty
             try:
                 price_str = mapped_row.get('price')
-                price = float(price_str) if price_str else None
+                price = to_money(price_str) if price_str else None
                 if price is None:
                     errors.append("Selling price is required")
             except ValueError:
+                price = None
                 errors.append(f"Invalid selling price: {mapped_row.get('price')}")
-                
+
             try:
                 cost_str = mapped_row.get('cost_price')
-                cost_price = float(cost_str) if cost_str else None
+                cost_price = to_money(cost_str) if cost_str else None
             except ValueError:
+                cost_price = None
                 errors.append(f"Invalid cost price: {mapped_row.get('cost_price')}")
-                
+
             try:
                 stock_str = mapped_row.get('stock', '0')
-                stock = float(stock_str)
+                stock = to_qty(stock_str, default=to_qty(0))
             except ValueError:
+                stock = to_qty(0)
                 errors.append(f"Invalid stock value: {mapped_row.get('stock')}")
-                
+
             try:
                 thresh_str = mapped_row.get('threshold', '0')
-                threshold = float(thresh_str)
+                threshold = to_qty(thresh_str, default=to_qty(0))
             except ValueError:
+                threshold = to_qty(0)
                 errors.append(f"Invalid threshold value: {mapped_row.get('threshold')}")
                 
             row_data = {
@@ -189,16 +194,19 @@ def confirm_csv_import():
                 errors.append(f"Row {index}: Product '{name}' already exists.")
                 continue
                 
+            from app.utils.decimal_math import to_money, to_qty
+            price_dec = to_money(price)
+            cost_dec = to_money(row.get('cost_price')) if row.get('cost_price') is not None else None
             # Create product
             product = Product(
                 store_id=store_id,
                 name=name,
                 normalized_name=normalized_name,
                 unit=unit,
-                price=price,
+                price=price_dec,
                 category=row.get('category'),
                 brand=row.get('brand'),
-                cost_price=row.get('cost_price'),
+                cost_price=cost_dec,
                 sku=row.get('sku'),
                 barcode=row.get('barcode')
             )
@@ -206,8 +214,8 @@ def confirm_csv_import():
             db.session.flush() # To get product_id
             
             # Create inventory
-            initial_stock = row.get('stock', 0)
-            threshold = row.get('threshold', 0)
+            initial_stock = to_qty(row.get('stock', 0), default=to_qty(0))
+            threshold = to_qty(row.get('threshold', 0), default=to_qty(0))
             
             inventory = Inventory(
                 product_id=product.product_id,

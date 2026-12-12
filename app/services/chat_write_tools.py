@@ -18,6 +18,7 @@ from app.services.product_matching import ProductMatchingEngine
 from app.services.chat_cart_engine import ChatCartEngine
 from app.services.gemini_limiter import RoleForbiddenError
 from app.services.chat_formatters import amount_to_words, validate_and_format_amount
+from app.utils.decimal_math import decimal_json_dumps, money_str, qty_str, to_money, to_qty
 
 CONFIRM_REQUIRED_TOOLS = frozenset({
     'tool_manage_stock',
@@ -77,7 +78,7 @@ class ChatWriteTools:
 
         product_name = params.get('product_name')
         mode = (params.get('mode') or 'set').lower().strip()
-        value = float(params.get('value', 0))
+        value = to_qty(params.get('value', 0))
 
         match = ProductMatchingEngine.match_product(store_id=store_id, raw_text=product_name)
         if not match.get("matched") or not match.get("product"):
@@ -85,14 +86,14 @@ class ChatWriteTools:
 
         product = match["product"]
         inv = Inventory.query.filter_by(product_id=product.product_id).first()
-        current_stock = float(inv.quantity_on_hand) if inv else 0.0
+        current_stock = to_qty(inv.quantity_on_hand) if inv else to_qty(0)
 
         if mode == 'set':
-            delta = value - current_stock
+            delta = to_qty(value - current_stock)
         elif mode == 'add':
             delta = value
         elif mode == 'subtract':
-            delta = -value
+            delta = to_qty(-value)
         else:
             raise ValueError(f"Invalid mode '{mode}' for tool_manage_stock.")
 
@@ -101,10 +102,10 @@ class ChatWriteTools:
             product_id=product.product_id,
             user_id=user_id,
             quantity_delta=delta,
-            reason=f"Chotu voice/chat adjustment: {mode} {value}"
+            reason=f"Chotu voice/chat adjustment: {mode} {qty_str(value)}"
         )
 
-        new_stock = current_stock + delta
+        new_stock = to_qty(current_stock + delta)
         return {
             "success": True,
             "product_id": product.product_id,
@@ -129,7 +130,7 @@ class ChatWriteTools:
             raise RoleForbiddenError("Only store owners can change prices.")
 
         product_name = params.get('product_name')
-        new_price = float(params.get('new_price', 0))
+        new_price = to_money(params.get('new_price', 0))
         if new_price <= 0:
             raise ValueError("Price must be greater than zero.")
 
@@ -138,16 +139,16 @@ class ChatWriteTools:
             raise ValueError(f"Product '{product_name}' not found.")
 
         product = match["product"]
-        old_price = float(product.price)
+        old_price = to_money(product.price)
 
-        is_large_change = (abs(new_price - old_price) / old_price > 0.5) if old_price > 0 else False
+        is_large_change = (abs(new_price - old_price) / old_price > Decimal('0.5')) if old_price > 0 else False
 
-        product.price = Decimal(str(new_price))
+        product.price = new_price
         log_entry = PriceChangeLog(
             store_id=store_id,
             product_id=product.product_id,
-            old_price=Decimal(str(old_price)),
-            new_price=Decimal(str(new_price)),
+            old_price=old_price,
+            new_price=new_price,
             changed_by_user_id=user_id
         )
         db.session.add(log_entry)
@@ -179,11 +180,10 @@ class ChatWriteTools:
             )
 
         customer_name = params.get('customer_name')
-        amount_raw = float(params.get('amount', 0))
-        if amount_raw <= 0 or amount_raw > 100000:
+        amt_dec = to_money(params.get('amount', 0))
+        if amt_dec <= 0 or amt_dec > Decimal('100000'):
             raise ValueError("Amount must be between 1 and 100,000.")
 
-        amt_dec = Decimal(str(amount_raw))
         amount_words = amount_to_words(amt_dec, lang=kwargs.get('lang', 'hi'))
         amount_formatted = validate_and_format_amount(amt_dec, lang=kwargs.get('lang', 'hi'))
 
@@ -194,37 +194,37 @@ class ChatWriteTools:
         if not cust:
             raise ValueError(f"Customer '{customer_name}' not found.")
 
-        old_balance = float(KhataEngine.get_customer_balance(cust.customer_id))
+        old_balance = to_money(KhataEngine.get_customer_balance(cust.customer_id))
         overpayment_warning = False
 
         if khata_type == 'payment':
-            if amount_raw > old_balance and old_balance > 0:
+            if amt_dec > old_balance and old_balance > 0:
                 overpayment_warning = True
             KhataEngine.add_payment_entry(
                 customer_id=cust.customer_id,
                 store_id=store_id,
                 user_id=user_id,
-                amount=Decimal(str(amount_raw))
+                amount=amt_dec
             )
         elif khata_type == 'credit':
             KhataEngine.add_credit_entry(
                 customer_id=cust.customer_id,
                 store_id=store_id,
                 user_id=user_id,
-                amount=Decimal(str(amount_raw))
+                amount=amt_dec
             )
         else:
             raise ValueError(f"Invalid khata type '{khata_type}'. Use 'payment' or 'credit'.")
 
         db.session.commit()
-        new_balance = float(KhataEngine.get_customer_balance(cust.customer_id))
+        new_balance = to_money(KhataEngine.get_customer_balance(cust.customer_id))
 
         return {
             "success": True,
             "customer_id": cust.customer_id,
             "customer_name": cust.name,
             "type": khata_type,
-            "amount": amount_raw,
+            "amount": amt_dec,
             "amount_words": amount_words,
             "amount_formatted": amount_formatted,
             "old_balance": old_balance if user_role == 'owner' else None,
@@ -379,7 +379,7 @@ class ChatWriteTools:
         if len(clean_phone) == 10:
             clean_phone = f"91{clean_phone}"
 
-        msg = f"Namaste! Bill #{txn.invoice_number}, Total: ₹{float(txn.total):.2f}. Dhanyawad!"
+        msg = f"Namaste! Bill #{txn.invoice_number}, Total: ₹{money_str(txn.total)}. Dhanyawad!"
         share_url = f"https://wa.me/{clean_phone}?text={quote(msg)}"
 
         return {
@@ -448,13 +448,13 @@ class ChatWriteTools:
         if not name:
             raise ValueError("Product name is required.")
 
-        price = float(params.get('price', 0))
+        price = to_money(params.get('price', 0))
         if price <= 0:
             raise ValueError("Price must be greater than zero.")
 
         unit = (params.get('unit') or 'unit').strip()
         cost_price = params.get('cost_price')
-        opening_stock = float(params.get('opening_stock', 0.0))
+        opening_stock = to_qty(params.get('opening_stock', 0), default=to_qty(0))
 
         existing = Product.query.filter_by(store_id=store_id, name=name, is_active=True).first()
         if existing:
@@ -463,9 +463,9 @@ class ChatWriteTools:
         prod = Product(
             store_id=store_id,
             name=name,
-            price=Decimal(str(price)),
+            price=price,
             unit=unit,
-            cost_price=Decimal(str(cost_price)) if cost_price is not None else None,
+            cost_price=to_money(cost_price) if cost_price is not None else None,
             is_active=True
         )
         db.session.add(prod)
@@ -473,8 +473,8 @@ class ChatWriteTools:
 
         inv = Inventory(
             product_id=prod.product_id,
-            quantity_on_hand=Decimal(str(opening_stock)),
-            low_stock_threshold=Decimal('5.0')
+            quantity_on_hand=opening_stock,
+            low_stock_threshold=Decimal('5.000')
         )
         db.session.add(inv)
         db.session.commit()
@@ -483,7 +483,7 @@ class ChatWriteTools:
             "success": True,
             "product_id": prod.product_id,
             "name": prod.name,
-            "price": float(prod.price),
+            "price": to_money(prod.price),
             "unit": prod.unit,
             "opening_stock": opening_stock
         }
@@ -551,7 +551,7 @@ class ChatWriteTools:
             if last_draft:
                 draft_id = last_draft.draft_bill_id
         product_name = params.get('product_name')
-        quantity = float(params.get('quantity', 1.0))
+        quantity = to_qty(params.get('quantity', 1))
         return ChatCartEngine.update_cart_item_quantity(
             store_id=store_id,
             draft_bill_id=draft_id,
@@ -686,43 +686,42 @@ class ChatWriteTools:
         if tool_name == 'tool_manage_stock':
             p_name = params.get('product_name')
             mode = (params.get('mode') or 'set').lower()
-            val = float(params.get('value', 0))
+            val = to_qty(params.get('value', 0))
             match = ProductMatchingEngine.match_product(store_id=store_id, raw_text=p_name)
             prod = match.get("product")
             unit = prod.unit if prod else "unit"
             inv = Inventory.query.filter_by(product_id=prod.product_id).first() if prod else None
-            old_stock = float(inv.quantity_on_hand) if inv else 0.0
+            old_stock = to_qty(inv.quantity_on_hand) if inv else to_qty(0)
 
             if mode == 'set':
                 new_stock = val
             elif mode == 'add':
-                new_stock = old_stock + val
+                new_stock = to_qty(old_stock + val)
             else:
-                new_stock = old_stock - val
+                new_stock = to_qty(old_stock - val)
 
             if lang == 'mr':
-                return f"{prod.name if prod else p_name} चा साठा {old_stock} वरून {new_stock} {unit} करावा का?"
-            return f"{prod.name if prod else p_name} ka stock {old_stock} se badal kar {new_stock} {unit} kar dein? Confirm karein?"
+                return f"{prod.name if prod else p_name} चा साठा {qty_str(old_stock)} वरून {qty_str(new_stock)} {unit} करावा का?"
+            return f"{prod.name if prod else p_name} ka stock {qty_str(old_stock)} se badal kar {qty_str(new_stock)} {unit} kar dein? Confirm karein?"
 
         elif tool_name == 'tool_set_price':
             p_name = params.get('product_name')
-            new_price = float(params.get('new_price', 0))
+            new_price = to_money(params.get('new_price', 0))
             match = ProductMatchingEngine.match_product(store_id=store_id, raw_text=p_name)
             prod = match.get("product")
-            old_price = float(prod.price) if prod else 0.0
+            old_price = to_money(prod.price) if prod else Decimal('0.00')
             warn_txt = ""
-            if old_price > 0 and abs(new_price - old_price) / old_price > 0.5:
+            if old_price > 0 and abs(new_price - old_price) / old_price > Decimal('0.5'):
                 warn_txt = " (Dhyan dein: 50% se zyada farak hai!)"
 
             if lang == 'mr':
-                return f"{prod.name if prod else p_name} ची किंमत ₹{old_price:.2f} वरून ₹{new_price:.2f} करावी का?{warn_txt}"
-            return f"{prod.name if prod else p_name} ka price ₹{old_price:.2f} se badal kar ₹{new_price:.2f} kar dein?{warn_txt} Confirm karein?"
+                return f"{prod.name if prod else p_name} ची किंमत ₹{money_str(old_price)} वरून ₹{money_str(new_price)} करावी का?{warn_txt}"
+            return f"{prod.name if prod else p_name} ka price ₹{money_str(old_price)} se badal kar ₹{money_str(new_price)} kar dein?{warn_txt} Confirm karein?"
 
         elif tool_name == 'tool_manage_khata':
             c_name = params.get('customer_name')
-            amt = float(params.get('amount', 0))
+            amt_dec = to_money(params.get('amount', 0))
             k_type = (params.get('type') or 'payment').lower()
-            amt_dec = Decimal(str(amt))
             words = amount_to_words(amt_dec, lang=lang)
             fmt_amt = validate_and_format_amount(amt_dec, lang=lang)
             type_label = "udhaar" if k_type == 'credit' else "jama"
@@ -759,11 +758,11 @@ class ChatWriteTools:
 
         elif tool_name == 'tool_add_product':
             name = params.get('name')
-            price = float(params.get('price', 0))
+            price = to_money(params.get('price', 0))
             unit = params.get('unit', 'unit')
             if lang == 'mr':
-                return f"नवीन उत्पादन '{name}' (किंमत: ₹{price:.2f}, Unit: {unit}) जोडावे का?"
-            return f"Naya product '{name}' (Price: ₹{price:.2f}, Unit: {unit}) add kar dein? Confirm karein?"
+                return f"नवीन उत्पादन '{name}' (किंमत: ₹{money_str(price)}, Unit: {unit}) जोडावे का?"
+            return f"Naya product '{name}' (Price: ₹{money_str(price)}, Unit: {unit}) add kar dein? Confirm karein?"
 
         elif tool_name == 'tool_clear_cart':
             if lang == 'mr':
@@ -803,9 +802,9 @@ class ChatWriteTools:
                     session.last_referenced_product_id = match["product"].product_id
                     if t_name == 'tool_manage_stock':
                         inv = Inventory.query.filter_by(product_id=match["product"].product_id).first()
-                        item['before'] = float(inv.quantity_on_hand) if inv else 0.0
+                        item['before'] = to_qty(inv.quantity_on_hand) if inv else to_qty(0)
                     elif t_name == 'tool_set_price':
-                        item['before'] = float(match["product"].price)
+                        item['before'] = to_money(match["product"].price)
 
             elif t_name == 'tool_manage_khata':
                 c_name = p.get('customer_name')
@@ -816,7 +815,7 @@ class ChatWriteTools:
                 if cust:
                     item['resolved_customer_id'] = cust.customer_id
                     session.last_referenced_customer_id = cust.customer_id
-                    item['before'] = float(KhataEngine.get_customer_balance(cust.customer_id))
+                    item['before'] = to_money(KhataEngine.get_customer_balance(cust.customer_id))
 
             previews.append(cls.format_action_preview(t_name, p, session.store_id, user_role, lang=lang))
 
@@ -826,7 +825,7 @@ class ChatWriteTools:
         session.state = 'awaiting_confirm'
         session.pending_id = pending_id
         session.pending_tool = action_items[0]['tool'] if len(action_items) == 1 else 'multi_action'
-        session.pending_params = json.dumps(action_items)
+        session.pending_params = decimal_json_dumps(action_items)
         session.pending_reply = composite_reply
         session.pending_expires_at = expires_at
         db.session.commit()

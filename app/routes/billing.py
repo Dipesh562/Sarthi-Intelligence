@@ -149,15 +149,16 @@ def confirm_bill():
                 }
             }), 400
         elif err_msg.startswith("INSUFFICIENT_STOCK"):
+            from app.utils.decimal_math import qty_str, to_qty
             parts = err_msg.split(":")
             prod_id = parts[1] if len(parts) > 1 else ""
             prod_name = parts[2] if len(parts) > 2 else ""
-            req_qty = float(parts[3]) if len(parts) > 3 else 0.0
-            avail_qty = float(parts[4]) if len(parts) > 4 else 0.0
+            req_qty = to_qty(parts[3], default=to_qty(0)) if len(parts) > 3 else to_qty(0)
+            avail_qty = to_qty(parts[4], default=to_qty(0)) if len(parts) > 4 else to_qty(0)
             return jsonify({
                 "error": {
                     "code": "INSUFFICIENT_STOCK",
-                    "message": f"Insufficient stock for {prod_name}. Requested: {req_qty}, Available: {avail_qty}",
+                    "message": f"Insufficient stock for {prod_name}. Requested: {qty_str(req_qty)}, Available: {qty_str(avail_qty)}",
                     "details": {
                         "product_id": int(prod_id) if prod_id.isdigit() else prod_id,
                         "requested": req_qty,

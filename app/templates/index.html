@@ -4163,12 +4163,12 @@
                     return;
                 }
 
-                let totalOutstanding = 0;
+                let totalOutstandingPaise = 0;
                 listEl.innerHTML = '';
                 tableEl.innerHTML = '';
 
                 data.forEach(c => {
-                    totalOutstanding += c.balance;
+                    totalOutstandingPaise += Math.round(Number(c.balance) * 100);
                     custSelect.innerHTML += `<option value="${c.customer_id}" data-phone="${escapeHtml(c.phone || '')}" data-name="${escapeHtml(c.name)}">${c.name} (${c.phone || 'No phone'}) — ₹${c.balance.toFixed(0)}</option>`;
 
                     const initials = c.name.split(' ').map(w => w[0]).join('').toUpperCase().substring(0, 2);
@@ -4190,7 +4190,9 @@
                     `;
                 });
 
-                document.getElementById('khata-total-outstanding').innerText = `₹${totalOutstanding.toFixed(0)}`;
+                const serverOutstanding = res.headers.get('X-Total-Outstanding');
+                const outstandingDisplay = serverOutstanding !== null ? Number(serverOutstanding).toFixed(0) : (totalOutstandingPaise / 100).toFixed(0);
+                document.getElementById('khata-total-outstanding').innerText = `₹${outstandingDisplay}`;
                 listEl.classList.remove('d-none');
                 tableEl.classList.add('d-none');
 

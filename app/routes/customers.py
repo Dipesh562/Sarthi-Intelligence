@@ -1,3 +1,4 @@
+from decimal import Decimal
 from flask import Blueprint, request, jsonify
 from flask_login import login_required, current_user
 from app.extensions import db
@@ -14,17 +15,24 @@ def list_customers():
     GET /api/v1/customers
     List customers in store along with dynamically derived Khata balance.
     """
+    from flask import make_response
+    from app.utils.decimal_math import money_str, to_money
+
     customers = Customer.query.filter_by(store_id=get_active_store_id()).all()
     result = []
+    total_outstanding = to_money(0)
     for c in customers:
-        balance = KhataEngine.get_customer_balance(c.customer_id)
+        balance = to_money(KhataEngine.get_customer_balance(c.customer_id))
+        total_outstanding = to_money(total_outstanding + balance)
         result.append({
             "customer_id": c.customer_id,
             "name": c.name,
             "phone": c.phone,
-            "balance": float(balance)
+            "balance": balance
         })
-    return jsonify(result), 200
+    resp = make_response(jsonify(result), 200)
+    resp.headers["X-Total-Outstanding"] = money_str(total_outstanding)
+    return resp
 
 @customers_bp.route('', methods=['POST'])
 @login_required
@@ -69,7 +77,7 @@ def create_customer():
             "customer_id": customer.customer_id,
             "name": customer.name,
             "phone": customer.phone,
-            "balance": 0.0
+            "balance": Decimal("0.00")
         }
     }
     if possible_duplicates:
@@ -93,17 +101,18 @@ def get_customer_khata(customer_id):
             }
         }), 404
 
+    from app.utils.decimal_math import to_money
     entries = KhataEntry.query.filter_by(customer_id=customer_id).order_by(KhataEntry.created_at.asc()).all()
-    balance = KhataEngine.get_customer_balance(customer_id)
+    balance = to_money(KhataEngine.get_customer_balance(customer_id))
 
     return jsonify({
         "customer_id": customer.customer_id,
         "name": customer.name,
         "phone": customer.phone,
-        "balance": float(balance),
+        "balance": balance,
         "entries": [{
             "entry_id": e.entry_id,
-            "amount": float(e.amount),
+            "amount": to_money(e.amount),
             "type": e.type,
             "txn_id": e.txn_id,
             "created_at": e.created_at.isoformat()

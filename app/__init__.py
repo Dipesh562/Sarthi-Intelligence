@@ -3,6 +3,7 @@ from flask import Flask
 from config import Config
 from app.extensions import db, login_manager, migrate
 from app.middleware.logging_middleware import configure_logging, init_request_logging
+from app.utils.decimal_math import DecimalJSONProvider
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +43,7 @@ def create_app(config_class=Config):
     root_dir = os.path.dirname(os.path.dirname(__file__))
     root_static = os.path.join(root_dir, 'static')
     app_obj = Flask(__name__, static_folder=root_static, static_url_path='/static')
+    app_obj.json = DecimalJSONProvider(app_obj)
     if isinstance(config_class, dict):
         app_obj.config.from_object(Config)
         app_obj.config.update(config_class)

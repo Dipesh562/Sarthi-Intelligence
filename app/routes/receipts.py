@@ -167,12 +167,13 @@ def generate_receipt():
     full_receipt_link = f"{request.host_url.rstrip('/')}{receipt_url}"
 
     # Build formatted WhatsApp receipt message
+    from app.utils.decimal_math import money_str, qty_str
     store_name = store.name if store else "Vyapar Saarthi Kirana"
     items_summary_lines = []
     for item in items:
         pname = item.product.name if item.product else "Item"
         unit_str = item.product.unit if item.product else ""
-        items_summary_lines.append(f"• {pname} ({float(item.quantity):g} {unit_str}) - ₹{float(item.line_total):.2f}")
+        items_summary_lines.append(f"• {pname} ({qty_str(item.quantity)} {unit_str}) - ₹{money_str(item.line_total)}")
     items_block = "\n".join(items_summary_lines)
 
     msg_body = (
@@ -186,7 +187,7 @@ def generate_receipt():
     if items_block:
         msg_body += f"\n📦 *Items:*\n{items_block}\n"
     msg_body += (
-        f"\n💰 *Total Amount: ₹{float(txn.total):.2f}*\n\n"
+        f"\n💰 *Total Amount: ₹{money_str(txn.total)}*\n\n"
         f"📄 *Digital Bill Link:* {full_receipt_link}\n\n"
         f"Thank you for shopping with us! 🙏"
     )
@@ -252,10 +253,11 @@ def view_receipt(txn_id):
     full_receipt_link = f"{request.host_url.rstrip('/')}/api/v1/receipts/{txn_id}/view"
     
     # Pre-generate shareable text for the view template
+    from app.utils.decimal_math import money_str
     store_name = store.name if store else "Vyapar Saarthi"
     msg_body = (
         f"🏪 *{store_name}* - Invoice #{txn.invoice_number}\n"
-        f"Total: ₹{float(txn.total):.2f} ({txn.payment_status.upper()})\n"
+        f"Total: ₹{money_str(txn.total)} ({txn.payment_status.upper()})\n"
         f"View Bill: {full_receipt_link}"
     )
     whatsapp_url = f"https://wa.me/{('91' + clean_phone) if clean_phone else ''}?text={urllib.parse.quote(msg_body)}" if clean_phone else f"https://wa.me/?text={urllib.parse.quote(msg_body)}"

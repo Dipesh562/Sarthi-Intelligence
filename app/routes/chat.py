@@ -166,6 +166,7 @@ def chat_turn():
                 "error": "ROLE_FORBIDDEN",
                 "message": str(rfe)
             }), 403
+        from app.utils.decimal_math import decimal_json_dumps
         turn = ChatTurn(
             turn_id=str(uuid.uuid4()),
             session_id=session.session_id,
@@ -173,7 +174,7 @@ def chat_turn():
             bot_reply=payload.get('reply', ''),
             source=source,
             turn_status='proposed' if payload.get('status') == 'awaiting_confirm' else 'ok',
-            tool_calls_json=json.dumps(incoming_actions)
+            tool_calls_json=decimal_json_dumps(incoming_actions)
         )
         db.session.add(turn)
         db.session.commit()

@@ -9,6 +9,7 @@ from app.models import DraftBill, DraftBillUndoLog, Product, Inventory
 from app.services.billing_engine import BillingEngine
 from app.services.product_matching import ProductMatchingEngine
 from app.services.chat_formatters import format_cart_summary_reply
+from app.utils.decimal_math import decimal_json_dumps, money_str, qty_str, to_money, to_qty
 
 class ChatCartEngine:
     @staticmethod
@@ -58,21 +59,24 @@ class ChatCartEngine:
 
         for it in items:
             p_name = it.get('name') or it.get('product_name')
-            p_qty = float(it.get('quantity', 1.0))
+            p_qty = to_qty(it.get('quantity', 1))
 
             match = ProductMatchingEngine.match_product(store_id=store_id, raw_text=p_name)
             if not match.get("matched") or not match.get("product"):
                 continue
 
             product = match["product"]
-            unit_price = float(product.price)
-            line_total = p_qty * unit_price
+            unit_price = to_money(product.price)
+            line_total = to_money(p_qty * unit_price)
 
             # Check if item already exists in draft -> increment quantity
             existing_idx = next((i for i, item in enumerate(current_items) if item.get('product_id') == product.product_id), None)
             if existing_idx is not None:
-                current_items[existing_idx]['quantity'] += p_qty
-                current_items[existing_idx]['line_total'] = current_items[existing_idx]['quantity'] * unit_price
+                updated_qty = to_qty(to_qty(current_items[existing_idx]['quantity']) + p_qty)
+                updated_total = to_money(updated_qty * unit_price)
+                current_items[existing_idx]['quantity'] = updated_qty
+                current_items[existing_idx]['unit_price'] = unit_price
+                current_items[existing_idx]['line_total'] = updated_total
             else:
                 current_items.append({
                     "product_id": product.product_id,
@@ -83,8 +87,8 @@ class ChatCartEngine:
                     "line_total": line_total
                 })
 
-        new_subtotal = sum(Decimal(str(i['line_total'])) for i in current_items)
-        new_json = json.dumps(current_items)
+        new_subtotal = to_money(sum((to_money(i['line_total']) for i in current_items), Decimal('0.00')))
+        new_json = decimal_json_dumps(current_items)
         draft.line_items_json = new_json
         draft.subtotal = new_subtotal
         draft.total = new_subtotal
@@ -103,7 +107,7 @@ class ChatCartEngine:
         res = draft.to_dict()
         added_names = [it.get('name') or it.get('product_name', 'item') for it in items]
         summary_str = ", ".join(added_names)
-        reply_msg = f"{summary_str} bill mein add ho gaya. Naya total ₹{float(new_subtotal):,.0f} hai."
+        reply_msg = f"{summary_str} bill mein add ho gaya. Naya total ₹{new_subtotal:,.0f} hai."
         res.update({
             "status": "success",
             "action": "add_item_to_bill",
@@ -158,7 +162,7 @@ class ChatCartEngine:
                 "reply": "Item remove nahi ho saka."
             }
 
-        after_json = json.dumps(res.get('line_items', []))
+        after_json = decimal_json_dumps(res.get('line_items', []))
         after_hash = cls._compute_hash(after_json)
         cls._save_undo_snapshot(
             draft_bill_id=draft.draft_bill_id,
@@ -168,8 +172,8 @@ class ChatCartEngine:
             before_items_json=before_json,
             after_hash=after_hash
         )
-        new_tot = res.get('total', 0.0)
-        reply_msg = f"Aakhri item hata diya. Bill ka naya total ₹{float(new_tot):,.0f} hai."
+        new_tot = to_money(res.get('total', 0))
+        reply_msg = f"Aakhri item hata diya. Bill ka naya total ₹{new_tot:,.0f} hai."
         res.update({
             "status": "success",
             "action": "remove_last_item",
@@ -181,7 +185,7 @@ class ChatCartEngine:
         return res
 
     @classmethod
-    def update_cart_item_quantity(cls, store_id: int, draft_bill_id: str = None, product_name: str = "", quantity: float = 1.0, turn_id: Optional[str] = "turn_default") -> Dict[str, Any]:
+    def update_cart_item_quantity(cls, store_id: int, draft_bill_id: str = None, product_name: str = "", quantity: Any = 1, turn_id: Optional[str] = "turn_default") -> Dict[str, Any]:
         """Updates the quantity of a specified product in the draft bill."""
         draft = None
         if draft_bill_id:
@@ -206,13 +210,16 @@ class ChatCartEngine:
         match = ProductMatchingEngine.match_product(store_id=store_id, raw_text=product_name)
         target_pid = match["product"].product_id if (match.get("matched") and match.get("product")) else None
 
+        qty_dec = to_qty(quantity)
         updated = False
         new_items = []
         for it in items:
             if (target_pid and it.get('product_id') == target_pid) or (product_name.lower() in it.get('name', '').lower()):
-                if quantity > 0:
-                    it['quantity'] = float(quantity)
-                    it['line_total'] = float(it['quantity'] * it['unit_price'])
+                if qty_dec > 0:
+                    unit_price = to_money(it.get('unit_price', 0))
+                    it['quantity'] = qty_dec
+                    it['unit_price'] = unit_price
+                    it['line_total'] = to_money(qty_dec * unit_price)
                     new_items.append(it)
                 # If quantity <= 0, item is dropped
                 updated = True
@@ -230,8 +237,8 @@ class ChatCartEngine:
                 "reply": f"'{product_name}' cart me nahi mila."
             }
 
-        new_subtotal = sum(Decimal(str(i['line_total'])) for i in new_items)
-        new_json = json.dumps(new_items)
+        new_subtotal = to_money(sum((to_money(i['line_total']) for i in new_items), Decimal('0.00')))
+        new_json = decimal_json_dumps(new_items)
         draft.line_items_json = new_json
         draft.subtotal = new_subtotal
         draft.total = new_subtotal
@@ -242,12 +249,12 @@ class ChatCartEngine:
             draft_bill_id=draft.draft_bill_id,
             store_id=store_id,
             turn_id=turn_id,
-            action_label=f"update_qty:{product_name}:{quantity}",
+            action_label=f"update_qty:{product_name}:{qty_str(qty_dec)}",
             before_items_json=before_json,
             after_hash=after_hash
         )
         res = draft.to_dict()
-        reply_msg = f"{product_name} ki quantity {quantity:g} kar di. Naya total ₹{float(new_subtotal):,.0f} hai."
+        reply_msg = f"{product_name} ki quantity {qty_str(qty_dec)} kar di. Naya total ₹{new_subtotal:,.0f} hai."
         res.update({
             "status": "success",
             "action": "update_cart_item_quantity",
@@ -259,7 +266,7 @@ class ChatCartEngine:
         return res
 
     @classmethod
-    def remove_cart_item(cls, store_id: int, draft_bill_id: str = None, target: Any = None, quantity: Optional[float] = None, turn_id: Optional[str] = "turn_default", lang: str = "hi", cart_snapshot: Optional[List[dict]] = None) -> Dict[str, Any]:
+    def remove_cart_item(cls, store_id: int, draft_bill_id: str = None, target: Any = None, quantity: Any = None, turn_id: Optional[str] = "turn_default", lang: str = "hi", cart_snapshot: Optional[List[dict]] = None) -> Dict[str, Any]:
         """
         Removes an item by product name or position relative to turn snapshot.
         e.g. target="Surf Excel" or target=1 (1st from end / last item).
@@ -377,12 +384,15 @@ class ChatCartEngine:
 
         target_item = items[index_to_remove]
         item_name = target_item.get('name', str(target))
-        current_qty = float(target_item.get('quantity', 1.0))
+        current_qty = to_qty(target_item.get('quantity', 1))
 
-        qty_to_remove = float(quantity) if quantity is not None else None
-        if qty_to_remove is not None and 0 < qty_to_remove < current_qty:
-            target_item['quantity'] = current_qty - qty_to_remove
-            target_item['line_total'] = round(target_item['quantity'] * float(target_item.get('unit_price', 0)), 2)
+        qty_to_remove = to_qty(quantity) if quantity is not None else None
+        if qty_to_remove is not None and Decimal('0') < qty_to_remove < current_qty:
+            new_item_qty = to_qty(current_qty - qty_to_remove)
+            unit_price = to_money(target_item.get('unit_price', 0))
+            target_item['quantity'] = new_item_qty
+            target_item['unit_price'] = unit_price
+            target_item['line_total'] = to_money(new_item_qty * unit_price)
             qty_removed = qty_to_remove
             fully_removed = False
         else:
@@ -390,8 +400,8 @@ class ChatCartEngine:
             qty_removed = current_qty
             fully_removed = True
 
-        new_subtotal = sum(Decimal(str(i['line_total'])) for i in items)
-        new_json = json.dumps(items)
+        new_subtotal = to_money(sum((to_money(i['line_total']) for i in items), Decimal('0.00')))
+        new_json = decimal_json_dumps(items)
         draft.line_items_json = new_json
         draft.subtotal = new_subtotal
         draft.total = new_subtotal
@@ -402,25 +412,26 @@ class ChatCartEngine:
             draft_bill_id=draft.draft_bill_id,
             store_id=store_id,
             turn_id=turn_id,
-            action_label=f"remove_item:{target}:{qty_removed}",
+            action_label=f"remove_item:{target}:{qty_str(qty_removed)}",
             before_items_json=before_json,
             after_hash=after_hash
         )
 
+        qty_rem_str = qty_str(qty_removed)
         if fully_removed:
             if lang == 'mr':
-                reply_msg = f"{item_name} काढले. बिलाची नवीन एकूण ₹{float(new_subtotal):,.0f} आहे."
+                reply_msg = f"{item_name} काढले. बिलाची नवीन एकूण ₹{new_subtotal:,.0f} आहे."
             elif lang == 'en':
-                reply_msg = f"Removed {item_name}. New bill total is ₹{float(new_subtotal):,.0f}."
+                reply_msg = f"Removed {item_name}. New bill total is ₹{new_subtotal:,.0f}."
             else:
-                reply_msg = f"{item_name} hata diya. Bill ka naya total ₹{float(new_subtotal):,.0f} hai."
+                reply_msg = f"{item_name} hata diya. Bill ka naya total ₹{new_subtotal:,.0f} hai."
         else:
             if lang == 'mr':
-                reply_msg = f"{item_name} चे {qty_removed:g} प्रमाण कमी केले. बिलाची नवीन एकूण ₹{float(new_subtotal):,.0f} आहे."
+                reply_msg = f"{item_name} चे {qty_rem_str} प्रमाण कमी केले. बिलाची नवीन एकूण ₹{new_subtotal:,.0f} आहे."
             elif lang == 'en':
-                reply_msg = f"Reduced {item_name} by {qty_removed:g}. New bill total is ₹{float(new_subtotal):,.0f}."
+                reply_msg = f"Reduced {item_name} by {qty_rem_str}. New bill total is ₹{new_subtotal:,.0f}."
             else:
-                reply_msg = f"{item_name} se {qty_removed:g} hata diya. Bill ka naya total ₹{float(new_subtotal):,.0f} hai."
+                reply_msg = f"{item_name} se {qty_rem_str} hata diya. Bill ka naya total ₹{new_subtotal:,.0f} hai."
 
         result = draft.to_dict()
         result.update({
@@ -430,8 +441,8 @@ class ChatCartEngine:
             "item_removed": item_name,
             "quantity_removed": qty_removed,
             "fully_removed": fully_removed,
-            "new_total": float(new_subtotal),
-            "new_subtotal": float(new_subtotal),
+            "new_total": new_subtotal,
+            "new_subtotal": new_subtotal,
             "draft_bill": draft.to_dict(),
             "reply": reply_msg,
             "message": reply_msg
@@ -501,7 +512,7 @@ class ChatCartEngine:
         DraftBillUndoLog.query.filter_by(turn_id=last_entry.turn_id).delete()
         db.session.commit()
 
-        reply_msg = f"Pichla cart action undo ho gaya. Naya total ₹{float(new_subtotal):,.0f} hai."
+        reply_msg = f"Pichla cart action undo ho gaya. Naya total ₹{to_money(new_subtotal):,.0f} hai."
         return {
             "status": "success",
             "action": "undo_last_cart_edit",

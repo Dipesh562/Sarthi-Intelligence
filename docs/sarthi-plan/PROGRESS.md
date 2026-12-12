@@ -21,6 +21,7 @@
 ## Phase 0B Task Progress (`feat/phase-0b-hardening`)
 - [x] `P0B-1`: Production config fail-fast (`DATABASE_URL`, `SECRET_KEY`), removed prod SQLite fallback, `pool_pre_ping`, `MAX_CONTENT_LENGTH=5MB` + `413` handler, `SESSION_COOKIE_SECURE` (`tests/unit/test_config.py`, `278` pytest)
 - [x] `P0B-2`: Alembic `001_baseline` + `002_hardening` (`Numeric(12,*)`, `idempotency_keys`, `rate_limit_entries`, `draft_bills`/`stores` cols, `SALE` backfill), removed `_sync_sqlite_schema`, `docs/sarthi-plan/migrations_runbook.md`, `tests/integration/test_migrations.py` (`280` pytest)
+- [x] `P0B-3`: `app/utils/decimal_math.py` (`to_money`, `to_qty`, `DecimalJSONProvider`, `decimal_json_dumps`), removed `float(` from financial/quantity paths (`models`, `services`, `routes`, `brain/summarizer.py`), added `X-Total-Outstanding` server total header for `index.html` (`tests/unit/test_decimal_precision.py`, `284` pytest)
 
 ## Phase 0A Override Delta (`feat/phase-0a-override` — COMPLETE)
 - [x] `P0A-7`: Switched `Config` & `.env.example` defaults to GA models (`GEMINI_EXTRACTION_MODEL=gemini-3.5-flash-lite`, `GEMINI_STT_MODEL=gemini-3.5-flash-lite`, `GEMINI_CHAT_MODEL=gemini-3.8-flash`, fallback chains include `gemini-3.6-flash` and `gemini-3.8-flash`, zero `*-preview` defaults, `ANTHROPIC_FALLBACK_MODEL=claude-haiku-5-5`); wired `ai_orchestration.py` to `GEMINI_EXTRACTION_MODEL`; updated `scripts/check_gemini_models.py` to use `Config` chains and skip cleanly without keys; verified with `tests/unit/test_model_config_and_schema.py` (`273` pytest passing).

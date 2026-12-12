@@ -1,12 +1,13 @@
-from decimal import Decimal
-import math
+from decimal import Decimal, ROUND_HALF_UP
+from typing import Any
+from app.utils.decimal_math import qty_str, to_decimal, to_money
 
 def amount_to_words(amount: Decimal, lang: str = 'hi') -> str:
     """
     Deterministic converter from monetary amount to spoken words in Hindi/Marathi/English.
     No LLM calls. Handles amounts up to 1,00,000.
     """
-    amt = int(round(float(amount)))
+    amt = int(to_decimal(amount).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
     if amt == 0:
         if lang == 'mr':
             return "shunya rupaye"
@@ -104,26 +105,26 @@ def validate_and_format_amount(amount: Decimal, lang: str = 'hi') -> str:
         raise ValueError(f"Amount {amount} exceeds safety cap of Rs 1,00,000")
 
     words = amount_to_words(amount, lang)
-    return f"Rs {float(amount):,.0f} ({words})"
+    return f"Rs {to_money(amount):,.0f} ({words})"
 
-def format_stock_reply(product_name: str, quantity: float, unit: str, lang: str = 'hi') -> str:
-    qty_str = f"{quantity:g}"
+def format_stock_reply(product_name: str, quantity: Any, unit: str, lang: str = 'hi') -> str:
+    q_str = qty_str(quantity)
     if lang == 'mr':
-        return f"{product_name} cha stock {qty_str} {unit} aahe."
+        return f"{product_name} cha stock {q_str} {unit} aahe."
     elif lang == 'en':
-        return f"{product_name} stock is {qty_str} {unit}."
-    return f"{product_name} ka stock {qty_str} {unit} hai."
+        return f"{product_name} stock is {q_str} {unit}."
+    return f"{product_name} ka stock {q_str} {unit} hai."
 
-def format_sales_reply(date_label: str, total_sales: float, bill_count: int, lang: str = 'hi') -> str:
-    sales_str = f"Rs {total_sales:,.0f}"
+def format_sales_reply(date_label: str, total_sales: Any, bill_count: int, lang: str = 'hi') -> str:
+    sales_str = f"Rs {to_money(total_sales):,.0f}"
     if lang == 'mr':
         return f"{date_label} chi bikri {sales_str} jhali ({bill_count} bills)."
     elif lang == 'en':
         return f"{date_label} sales were {sales_str} across {bill_count} bills."
     return f"{date_label} ki sale {sales_str} rahi ({bill_count} bills)."
 
-def format_profit_reply(date_label: str, total_profit: float, total_revenue: float, excluded_count: int, lang: str = 'hi') -> str:
-    profit_str = f"Rs {total_profit:,.0f}"
+def format_profit_reply(date_label: str, total_profit: Any, total_revenue: Any, excluded_count: int, lang: str = 'hi') -> str:
+    profit_str = f"Rs {to_money(total_profit):,.0f}"
     excluded_note = ""
     if excluded_count > 0:
         if lang == 'mr':
@@ -147,7 +148,7 @@ def format_low_stock_reply(items: list, lang: str = 'hi') -> str:
             return "No items are low on stock. All products are well stocked."
         return "Koi bhi item kam nahi hai. Sabhi products stock me hain."
 
-    lines = [f"{i['name']}: {i['quantity']:g} {i['unit']}" for i in items[:5]]
+    lines = [f"{i['name']}: {qty_str(i['quantity'])} {i['unit']}" for i in items[:5]]
     items_summary = ", ".join(lines)
     if lang == 'mr':
         return f"Kami stock aslele items: {items_summary}."
@@ -155,7 +156,7 @@ def format_low_stock_reply(items: list, lang: str = 'hi') -> str:
         return f"Low stock products: {items_summary}."
     return f"Kam stock wale items: {items_summary}."
 
-def format_khata_balance_reply(customer_name: str, balance: float, is_owner: bool, lang: str = 'hi') -> str:
+def format_khata_balance_reply(customer_name: str, balance: Any, is_owner: bool, lang: str = 'hi') -> str:
     """
     Consistent balance visibility: Masked for helper roles.
     """
@@ -195,8 +196,8 @@ def format_cart_summary_reply(draft: dict, lang: str = 'hi') -> str:
         return "Abhi draft cart khali hai."
 
     items = draft['line_items']
-    total = draft.get('total', 0.0)
-    item_descs = [f"{it.get('name')}: {it.get('quantity')} {it.get('unit')} (Rs {it.get('line_total'):,.0f})" for it in items]
+    total = to_money(draft.get('total', 0))
+    item_descs = [f"{it.get('name')}: {qty_str(it.get('quantity', 0))} {it.get('unit')} (Rs {to_money(it.get('line_total', 0)):,.0f})" for it in items]
     summary = "; ".join(item_descs)
     if lang == 'mr':
         return f"Cart madhe {len(items)} items ahet: {summary}. Ekun: Rs {total:,.0f}."
@@ -213,7 +214,7 @@ def format_last_bill_reply(txn: dict, lang: str = 'hi') -> str:
         return "Koi pichla bill nahi mila."
 
     inv = txn.get('invoice_number', 'N/A')
-    total = txn.get('total', 0.0)
+    total = to_money(txn.get('total', 0))
     mode = txn.get('payment_status', 'paid')
     cust = txn.get('customer_name') or "Counter Customer"
 
@@ -231,7 +232,7 @@ def format_top_products_reply(date_label: str, products: list, lang: str = 'hi')
             return f"No products sold during {date_label}."
         return f"{date_label} me koi product nahi bika."
 
-    lines = [f"{p['name']} ({p['quantity']:g} {p['unit']}, Rs {p['revenue']:,.0f})" for p in products[:5]]
+    lines = [f"{p['name']} ({qty_str(p['quantity'])} {p['unit']}, Rs {to_money(p['revenue']):,.0f})" for p in products[:5]]
     res = ", ".join(lines)
     if lang == 'mr':
         return f"{date_label} che top products: {res}."
@@ -241,10 +242,10 @@ def format_top_products_reply(date_label: str, products: list, lang: str = 'hi')
 
 def format_udhaar_customers_reply(
     customers: list,
-    total_receivable: float,
+    total_receivable: Any,
     operation: str = 'list',
     limit: int = None,
-    min_balance: float = None,
+    min_balance: Any = None,
     lang: str = 'hi'
 ) -> str:
     if not customers:
@@ -282,7 +283,7 @@ def format_udhaar_customers_reply(
         return f"Top {len(top_n)} udhaar wale customers: {names}."
 
     if operation == 'threshold':
-        thresh = min_balance or 0.0
+        thresh = to_money(min_balance, default=Decimal('0.00')) if min_balance is not None else Decimal('0.00')
         filtered = [c for c in customers if c['balance'] >= thresh]
         if not filtered:
             if lang == 'mr':

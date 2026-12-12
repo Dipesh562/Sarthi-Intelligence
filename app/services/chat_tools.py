@@ -124,8 +124,9 @@ class ToolRouter:
             }
 
         product = match_res["product"]
+        from app.utils.decimal_math import to_money, to_qty
         inv = Inventory.query.filter_by(product_id=product.product_id).first()
-        qty = float(inv.quantity_on_hand) if inv else 0.0
+        qty = to_qty(inv.quantity_on_hand) if inv else to_qty(0)
         reply = format_stock_reply(product.name, qty, product.unit, lang=lang)
 
         return {
@@ -135,7 +136,7 @@ class ToolRouter:
             "product_name": product.name,
             "quantity_on_hand": qty,
             "unit": product.unit,
-            "price": float(product.price),
+            "price": to_money(product.price),
             "reply": reply
         }
 
@@ -154,7 +155,8 @@ class ToolRouter:
             Transaction.created_at <= end_utc
         ).all()
 
-        total_sales = sum(float(t.total) for t in txns)
+        from app.utils.decimal_math import to_money
+        total_sales = to_money(sum((to_money(t.total) for t in txns), Decimal('0.00')))
         bill_count = len(txns)
         reply = format_sales_reply(date_label, total_sales, bill_count, lang=lang)
 
@@ -185,20 +187,23 @@ class ToolRouter:
                 Transaction.created_at <= end_utc
             ).all()
 
-        total_revenue = 0.0
-        total_cost = 0.0
+        from app.utils.decimal_math import to_money, to_qty
+        total_revenue = Decimal('0.00')
+        total_cost = Decimal('0.00')
         excluded_count = 0
 
         for ti, prod in items:
             if prod.cost_price is None:
                 excluded_count += 1
                 continue
-            line_rev = float(ti.line_total)
-            line_cost = float(prod.cost_price) * float(ti.quantity)
+            line_rev = to_money(ti.line_total)
+            line_cost = to_money(to_money(prod.cost_price) * to_qty(ti.quantity))
             total_revenue += line_rev
             total_cost += line_cost
 
-        total_profit = total_revenue - total_cost
+        total_revenue = to_money(total_revenue)
+        total_cost = to_money(total_cost)
+        total_profit = to_money(total_revenue - total_cost)
         reply = format_profit_reply(date_label, total_profit, total_revenue, excluded_count, lang=lang)
 
         return {
@@ -223,12 +228,13 @@ class ToolRouter:
                 Inventory.quantity_on_hand <= Decimal('5.0')
             ).order_by(Inventory.quantity_on_hand.asc()).all()
 
+        from app.utils.decimal_math import to_qty
         items_list = []
         for p, inv in results:
             items_list.append({
                 "product_id": p.product_id,
                 "name": p.name,
-                "quantity": float(inv.quantity_on_hand),
+                "quantity": to_qty(inv.quantity_on_hand),
                 "unit": p.unit
             })
 
@@ -260,7 +266,8 @@ class ToolRouter:
                 "reply": f"'{customer_name}' naam ka customer nahi mila."
             }
 
-        balance = float(KhataEngine.get_customer_balance(cust.customer_id))
+        from app.utils.decimal_math import to_money
+        balance = to_money(KhataEngine.get_customer_balance(cust.customer_id))
         reply = format_khata_balance_reply(cust.name, balance, is_owner=(user_role == 'owner'), lang=lang)
 
         return {
@@ -309,10 +316,11 @@ class ToolRouter:
             if c:
                 cust_name = c.name
 
+        from app.utils.decimal_math import to_money
         txn_dict = {
             "txn_id": last_txn.txn_id,
             "invoice_number": last_txn.invoice_number,
-            "total": float(last_txn.total),
+            "total": to_money(last_txn.total),
             "payment_status": last_txn.payment_status,
             "customer_name": cust_name,
             "created_at": last_txn.created_at.isoformat() if last_txn.created_at else None
@@ -352,14 +360,15 @@ class ToolRouter:
          .order_by(func.sum(TransactionItem.line_total).desc())\
          .limit(limit).all()
 
+        from app.utils.decimal_math import to_money, to_qty
         products_list = []
         for pid, name, unit, qty, rev in top_rows:
             products_list.append({
                 "product_id": pid,
                 "name": name,
                 "unit": unit,
-                "quantity": float(qty),
-                "revenue": float(rev)
+                "quantity": to_qty(qty),
+                "revenue": to_money(rev)
             })
 
         reply = format_top_products_reply(date_label, products_list, lang=lang)
@@ -377,18 +386,19 @@ class ToolRouter:
         user_role: str,
         operation: str = 'list',
         limit: int = None,
-        min_balance: float = None,
+        min_balance: Any = None,
         lang: str = 'hi'
     ) -> Dict[str, Any]:
         """Owner-only query of customers with outstanding khata debt."""
         ToolRouter.check_role('tool_list_udhaar_customers', {}, user_role)
 
+        from app.utils.decimal_math import to_money
         customers = Customer.query.filter_by(store_id=store_id).all()
         udhaar_list = []
-        total_receivable = 0.0
+        total_receivable = Decimal('0.00')
 
         for c in customers:
-            bal = float(KhataEngine.get_customer_balance(c.customer_id))
+            bal = to_money(KhataEngine.get_customer_balance(c.customer_id))
             if bal > 0:
                 udhaar_list.append({
                     "customer_id": c.customer_id,
@@ -398,10 +408,11 @@ class ToolRouter:
                 })
                 total_receivable += bal
 
+        total_receivable = to_money(total_receivable)
         udhaar_list.sort(key=lambda x: x["balance"], reverse=True)
 
         winners = []
-        max_balance = 0.0
+        max_balance = Decimal('0.00')
         if operation == 'max' and udhaar_list:
             max_balance = udhaar_list[0]["balance"]
             winners = [c for c in udhaar_list if c["balance"] == max_balance]
@@ -485,13 +496,14 @@ class ToolRouter:
     @classmethod
     def fetch_before_values(cls, tool_name: str, params: dict, store_id: int) -> Any:
         """Fetches the state of the entity before execution for optimistic concurrency checks."""
+        from app.utils.decimal_math import to_money, to_qty
         if tool_name == 'tool_manage_stock':
             prod_name = params.get('product_name')
             if prod_name:
                 match = ProductMatchingEngine.match_product(store_id=store_id, raw_text=prod_name)
                 if match.get("matched") and match.get("product"):
                     inv = Inventory.query.filter_by(product_id=match["product"].product_id).first()
-                    return float(inv.quantity_on_hand) if inv else 0.0
+                    return to_qty(inv.quantity_on_hand) if inv else to_qty(0)
             return None
 
         elif tool_name == 'tool_set_price':
@@ -499,7 +511,7 @@ class ToolRouter:
             if prod_name:
                 match = ProductMatchingEngine.match_product(store_id=store_id, raw_text=prod_name)
                 if match.get("matched") and match.get("product"):
-                    return float(match["product"].price)
+                    return to_money(match["product"].price)
             return None
 
         elif tool_name == 'tool_manage_khata':
@@ -507,7 +519,7 @@ class ToolRouter:
             if cust_name:
                 c = Customer.query.filter(Customer.store_id == store_id, Customer.name.ilike(f"%{cust_name.strip()}%")).first()
                 if c:
-                    return float(KhataEngine.get_customer_balance(c.customer_id))
+                    return to_money(KhataEngine.get_customer_balance(c.customer_id))
             return None
 
         return None

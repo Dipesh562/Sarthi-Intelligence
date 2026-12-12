@@ -6,6 +6,7 @@ from app.extensions import db
 from app.models import Transaction, TransactionItem, Product, Inventory, KhataEntry, Customer, Store
 from app.services.khata_engine import KhataEngine
 from app.services.product_matching import ProductMatchingEngine
+from app.utils.decimal_math import money_str, qty_str, to_money, to_qty
 
 
 class BusinessAssistantQueryRouter:
@@ -134,7 +135,7 @@ class BusinessAssistantQueryRouter:
                 if p.inventory and p.inventory.is_low_stock:
                     low_stock_items.append({
                         "name": p.name,
-                        "quantity_on_hand": float(p.inventory.quantity_on_hand),
+                        "quantity_on_hand": to_qty(p.inventory.quantity_on_hand),
                         "unit": p.unit
                     })
 
@@ -168,12 +169,12 @@ class BusinessAssistantQueryRouter:
             customers = Customer.query.filter_by(store_id=store_id).all()
             customer_balances = []
             for c in customers:
-                bal = float(KhataEngine.get_customer_balance(c.customer_id))
+                bal = to_money(KhataEngine.get_customer_balance(c.customer_id))
                 if bal > 0:
                     customer_balances.append({"name": c.name, "balance": bal})
 
             if customer_balances:
-                cust_strs = [f"{cb['name']}: ₹{cb['balance']:.2f}" for cb in customer_balances]
+                cust_strs = [f"{cb['name']}: ₹{money_str(cb['balance'])}" for cb in customer_balances]
                 joined = ", ".join(cust_strs)
                 if lang == 'mr':
                     answer = f"दुकानाचे एकूण बाकी उधारी: {joined}."
@@ -215,14 +216,14 @@ class BusinessAssistantQueryRouter:
             ).first()
 
             count = res[0] or 0
-            total = float(res[1] or 0)
+            total = to_money(res[1] or 0)
 
             if lang == 'mr':
-                answer = f"{label_mr} तुमच्या दुकानात एकूण {count} बिल्स बनले आहेत (एकूण विक्री ₹{total:.2f})."
+                answer = f"{label_mr} तुमच्या दुकानात एकूण {count} बिल्स बनले आहेत (एकूण विक्री ₹{money_str(total)})."
             elif lang == 'en':
-                answer = f"A total of {count} bills were created {label_en} (total sales ₹{total:.2f})."
+                answer = f"A total of {count} bills were created {label_en} (total sales ₹{money_str(total)})."
             else:
-                answer = f"{label_hi} दुकान पर कुल {count} बिल्स बने हैं (कुल बिक्री ₹{total:.2f})."
+                answer = f"{label_hi} दुकान पर कुल {count} बिल्स बने हैं (कुल बिक्री ₹{money_str(total)})."
 
             return {
                 "answer_text": answer,
@@ -245,17 +246,17 @@ class BusinessAssistantQueryRouter:
                 Transaction.created_at <= end_time
             ).first()
 
-            total = float(res[0] or 0)
+            total = to_money(res[0] or 0)
             count = res[1] or 0
-            avg_bill = (total / count) if count > 0 else 0.0
+            avg_bill = to_money(total / count) if count > 0 else Decimal('0.00')
 
             if count > 0:
                 if lang == 'mr':
-                    answer = f"{label_mr}चे सरासरी बिल मूल्य (Average Bill) ₹{avg_bill:.2f} आहे (एकूण {count} बिल्स)."
+                    answer = f"{label_mr}चे सरासरी बिल मूल्य (Average Bill) ₹{money_str(avg_bill)} आहे (एकूण {count} बिल्स)."
                 elif lang == 'en':
-                    answer = f"{label_en.capitalize()}'s average bill value is ₹{avg_bill:.2f} across {count} transactions."
+                    answer = f"{label_en.capitalize()}'s average bill value is ₹{money_str(avg_bill)} across {count} transactions."
                 else:
-                    answer = f"{label_hi} का औसत बिल (Average Bill) ₹{avg_bill:.2f} है (कुल {count} बिल्स)."
+                    answer = f"{label_hi} का औसत बिल (Average Bill) ₹{money_str(avg_bill)} है (कुल {count} बिल्स)."
             else:
                 if lang == 'mr':
                     answer = f"{label_mr} अद्याप कोणतीही विक्री झालेली नाही, त्यामुळे सरासरी बिल उपलब्ध नाही."
@@ -319,16 +320,16 @@ class BusinessAssistantQueryRouter:
             if top_item:
                 prod_name = top_item[1]
                 prod_unit = top_item[2] or "unit"
-                qty = float(top_item[3] or 0)
-                qty_str = f"{int(qty)}" if qty.is_integer() else f"{qty:.2f}"
-                rev = float(top_item[4] or 0)
+                qty = to_qty(top_item[3] or 0)
+                q_str = qty_str(qty)
+                rev = to_money(top_item[4] or 0)
 
                 if lang == 'mr':
-                    answer = f"{time_lbl_mr} सर्वात जास्त विकले गेलेले प्रॉडक्ट '{prod_name}' आहे ({qty_str} {prod_unit}, एकूण ₹{rev:.2f})."
+                    answer = f"{time_lbl_mr} सर्वात जास्त विकले गेलेले प्रॉडक्ट '{prod_name}' आहे ({q_str} {prod_unit}, एकूण ₹{money_str(rev)})."
                 elif lang == 'en':
-                    answer = f"The best-selling product {time_lbl_en} is '{prod_name}' ({qty_str} {prod_unit}, total ₹{rev:.2f})."
+                    answer = f"The best-selling product {time_lbl_en} is '{prod_name}' ({q_str} {prod_unit}, total ₹{money_str(rev)})."
                 else:
-                    answer = f"{time_lbl_hi} सबसे ज़्यादा बिकने वाला प्रोडक्ट '{prod_name}' है ({qty_str} {prod_unit}, कुल ₹{rev:.2f})."
+                    answer = f"{time_lbl_hi} सबसे ज़्यादा बिकने वाला प्रोडक्ट '{prod_name}' है ({q_str} {prod_unit}, कुल ₹{money_str(rev)})."
 
                 return {
                     "answer_text": answer,
@@ -400,18 +401,18 @@ class BusinessAssistantQueryRouter:
                     time_lbl_en = "overall"
 
                 res = prod_q.first()
-                qty = float(res[0] or 0)
-                rev = float(res[1] or 0)
+                qty = to_qty(res[0] or 0)
+                rev = to_money(res[1] or 0)
                 unit = matched_prod.unit or "unit"
-                qty_str = f"{int(qty)}" if qty.is_integer() else f"{qty:.2f}"
+                q_str = qty_str(qty)
 
                 if qty > 0:
                     if lang == 'mr':
-                        answer = f"{time_lbl_mr} '{matched_prod.name}' चे एकूण {qty_str} {unit} विकले गेले (एकूण विक्री ₹{rev:.2f})."
+                        answer = f"{time_lbl_mr} '{matched_prod.name}' चे एकूण {q_str} {unit} विकले गेले (एकूण विक्री ₹{money_str(rev)})."
                     elif lang == 'en':
-                        answer = f"{time_lbl_en.capitalize()}, a total of {qty_str} {unit} of '{matched_prod.name}' was sold (total sales ₹{rev:.2f})."
+                        answer = f"{time_lbl_en.capitalize()}, a total of {q_str} {unit} of '{matched_prod.name}' was sold (total sales ₹{money_str(rev)})."
                     else:
-                        answer = f"{time_lbl_hi} '{matched_prod.name}' के कुल {qty_str} {unit} बिके हैं (कुल बिक्री ₹{rev:.2f})."
+                        answer = f"{time_lbl_hi} '{matched_prod.name}' के कुल {q_str} {unit} बिके हैं (कुल बिक्री ₹{money_str(rev)})."
                 else:
                     if lang == 'mr':
                         answer = f"{time_lbl_mr} '{matched_prod.name}' ची कोणतीही विक्री झालेली नाही."
@@ -468,36 +469,36 @@ class BusinessAssistantQueryRouter:
                 Transaction.created_at <= end_time
             ).first()
 
-            total = float(res[0] or 0)
+            total = to_money(res[0] or 0)
             count = res[1] or 0
 
             if lang == 'mr':
                 if time_range == 'yesterday':
-                    answer = f"काल तुमच्या दुकानात एकूण ₹{total:.2f} ची विक्री झाली होती ({count} बिल्स)."
+                    answer = f"काल तुमच्या दुकानात एकूण ₹{money_str(total)} ची विक्री झाली होती ({count} बिल्स)."
                 elif time_range == 'last_7_days':
-                    answer = f"मागील ७ दिवसांत तुमच्या दुकानात एकूण ₹{total:.2f} ची विक्री झाली आहे ({count} बिल्स)."
+                    answer = f"मागील ७ दिवसांत तुमच्या दुकानात एकूण ₹{money_str(total)} ची विक्री झाली आहे ({count} बिल्स)."
                 elif time_range == 'this_month':
-                    answer = f"या महिन्यात तुमच्या दुकानात एकूण ₹{total:.2f} ची विक्री झाली आहे ({count} बिल्स)."
+                    answer = f"या महिन्यात तुमच्या दुकानात एकूण ₹{money_str(total)} ची विक्री झाली आहे ({count} बिल्स)."
                 else:
-                    answer = f"आज तुमच्या दुकानात एकूण ₹{total:.2f} ची विक्री झाली आहे ({count} बिल्स)."
+                    answer = f"आज तुमच्या दुकानात एकूण ₹{money_str(total)} ची विक्री झाली आहे ({count} बिल्स)."
             elif lang == 'en':
                 if time_range == 'yesterday':
-                    answer = f"Yesterday's total sales were ₹{total:.2f} across {count} transactions."
+                    answer = f"Yesterday's total sales were ₹{money_str(total)} across {count} transactions."
                 elif time_range == 'last_7_days':
-                    answer = f"Total sales in the last 7 days are ₹{total:.2f} across {count} transactions."
+                    answer = f"Total sales in the last 7 days are ₹{money_str(total)} across {count} transactions."
                 elif time_range == 'this_month':
-                    answer = f"Total sales this month are ₹{total:.2f} across {count} transactions."
+                    answer = f"Total sales this month are ₹{money_str(total)} across {count} transactions."
                 else:
-                    answer = f"Today's total sales are ₹{total:.2f} across {count} transactions."
+                    answer = f"Today's total sales are ₹{money_str(total)} across {count} transactions."
             else:  # Hindi
                 if time_range == 'yesterday':
-                    answer = f"कल आपकी दुकान पर कुल ₹{total:.2f} की बिक्री हुई थी ({count} बिल्स)."
+                    answer = f"कल आपकी दुकान पर कुल ₹{money_str(total)} की बिक्री हुई थी ({count} बिल्स)."
                 elif time_range == 'last_7_days':
-                    answer = f"पिछले 7 दिनों में कुल ₹{total:.2f} की बिक्री हुई है ({count} बिल्स)."
+                    answer = f"पिछले 7 दिनों में कुल ₹{money_str(total)} की बिक्री हुई है ({count} बिल्स)."
                 elif time_range == 'this_month':
-                    answer = f"इस महीने में कुल ₹{total:.2f} की बिक्री हुई है ({count} बिल्स)."
+                    answer = f"इस महीने में कुल ₹{money_str(total)} की बिक्री हुई है ({count} बिल्स)."
                 else:
-                    answer = f"आज आपकी दुकान पर कुल ₹{total:.2f} की बिक्री हुई है ({count} बिल्स)."
+                    answer = f"आज आपकी दुकान पर कुल ₹{money_str(total)} की बिक्री हुई है ({count} बिल्स)."
 
             return {
                 "answer_text": answer,

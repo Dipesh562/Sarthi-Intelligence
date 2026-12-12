@@ -11,14 +11,16 @@ class Inventory(db.Model):
 
     @property
     def is_low_stock(self) -> bool:
-        return float(self.quantity_on_hand) <= float(self.low_stock_threshold)
+        from app.utils.decimal_math import to_qty
+        return to_qty(self.quantity_on_hand) <= to_qty(self.low_stock_threshold)
 
     @property
     def stock_status(self) -> str:
-        qty = float(self.quantity_on_hand)
+        from app.utils.decimal_math import to_qty
+        qty = to_qty(self.quantity_on_hand)
         if qty <= 0:
             return "out_of_stock"
-        elif qty <= float(self.low_stock_threshold):
+        elif qty <= to_qty(self.low_stock_threshold):
             return "low_stock"
         else:
             return "in_stock"
