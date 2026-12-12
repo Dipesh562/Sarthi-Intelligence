@@ -1,0 +1,1929 @@
+# Vyapar Saarthi — Golden Voice Utterance Evaluation Dataset (X2)
+# 160 multilingual kirana utterances across hinglish, hi, mr, en.
+# Categories: numerals, fractions, category_ambiguous, noise_corrupted, khata_and_payment, stock_and_ops
+# Seed catalog reference: seed/seed_inventory.csv (product_id 1..22)
+
+utterances:
+  # ─── 1. NUMERALS (30 cases) ───
+  - id: "vg_001"
+    utterance: "2 kilo sugar"
+    language: "hinglish"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "sugar", qty: 2.0, unit: "kg", expected_product_id: 1, expected_match_status: "matched" }
+
+  - id: "vg_002"
+    utterance: "ek packet parle g"
+    language: "hinglish"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "parle g", qty: 1.0, unit: "packet", expected_product_id: 5, expected_match_status: "matched" }
+
+  - id: "vg_003"
+    utterance: "teen packet maggi aur do tata salt"
+    language: "hinglish"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "maggi", qty: 3.0, unit: "packet", expected_product_id: 16, expected_match_status: "matched" }
+      - { product_hint: "tata salt", qty: 2.0, unit: "pc", expected_product_id: 7, expected_match_status: "matched" }
+
+  - id: "vg_004"
+    utterance: "२ किलो आटा और १ अमूल बटर"
+    language: "hi"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "aata", qty: 2.0, unit: "kg", expected_product_id: 6, expected_match_status: "matched" }
+      - { product_hint: "amul butter", qty: 1.0, unit: "pc", expected_product_id: 8, expected_match_status: "matched" }
+
+  - id: "vg_005"
+    utterance: "पांच पैकेट पार्ले जी और दो लीटर अमूल दूध"
+    language: "hi"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "parle g", qty: 5.0, unit: "packet", expected_product_id: 5, expected_match_status: "matched" }
+      - { product_hint: "amul milk", qty: 2.0, unit: "litre", expected_product_id: 9, expected_match_status: "matched" }
+
+  - id: "vg_006"
+    utterance: "दोन किलो साखर आणि तीन मॅगी"
+    language: "mr"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "sakhar", qty: 2.0, unit: "kg", expected_product_id: 1, expected_match_status: "matched" }
+      - { product_hint: "maggi", qty: 3.0, unit: "pc", expected_product_id: 16, expected_match_status: "matched" }
+
+  - id: "vg_007"
+    utterance: "चार पैकेट डेटॉल साबुन"
+    language: "hi"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "dettol soap", qty: 4.0, unit: "packet", expected_product_id: 20, expected_match_status: "matched" }
+
+  - id: "vg_008"
+    utterance: "सहा किलो बटाटा आणि दोन किलो कांदा"
+    language: "mr"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "batata", qty: 6.0, unit: "kg", expected_product_id: 14, expected_match_status: "matched" }
+      - { product_hint: "kanda", qty: 2.0, unit: "kg", expected_product_id: 13, expected_match_status: "matched" }
+
+  - id: "vg_009"
+    utterance: "3 packets of maggie noodles and 1 kg basmati rice"
+    language: "en"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "maggie noodles", qty: 3.0, unit: "packet", expected_product_id: 16, expected_match_status: "matched" }
+      - { product_hint: "basmati rice", qty: 1.0, unit: "kg", expected_product_id: 12, expected_match_status: "matched" }
+
+  - id: "vg_010"
+    utterance: "2 kg red onion and 4 kg potato"
+    language: "en"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "red onion", qty: 2.0, unit: "kg", expected_product_id: 13, expected_match_status: "matched" }
+      - { product_hint: "potato", qty: 4.0, unit: "kg", expected_product_id: 14, expected_match_status: "matched" }
+
+  - id: "vg_011"
+    utterance: "10 parle g biscuit packets"
+    language: "en"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "parle g biscuit", qty: 10.0, unit: "packet", expected_product_id: 5, expected_match_status: "matched" }
+
+  - id: "vg_012"
+    utterance: "do kilo pyaz aur ek kilo tamatar"
+    language: "hinglish"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "pyaz", qty: 2.0, unit: "kg", expected_product_id: 13, expected_match_status: "matched" }
+      - { product_hint: "tamatar", qty: 1.0, unit: "kg", expected_product_id: 15, expected_match_status: "matched" }
+
+  - id: "vg_013"
+    utterance: "saat packet tata namak"
+    language: "hinglish"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "tata namak", qty: 7.0, unit: "packet", expected_product_id: 7, expected_match_status: "matched" }
+
+  - id: "vg_014"
+    utterance: "एक बॉक्स नेस्काफे कॉफी"
+    language: "hi"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "nescafe coffee", qty: 1.0, unit: "box", expected_product_id: 18, expected_match_status: "matched" }
+
+  - id: "vg_015"
+    utterance: "दहा पार्ले जी बिस्कीट पुडे"
+    language: "mr"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "parle g biscuit", qty: 10.0, unit: "packet", expected_product_id: 5, expected_match_status: "matched" }
+
+  - id: "vg_016"
+    utterance: "2 packet surf excel 1kg"
+    language: "en"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "surf excel", qty: 2.0, unit: "packet", expected_product_id: 19, expected_match_status: "matched" }
+
+  - id: "vg_017"
+    utterance: "तीन किलो बासमती चावल"
+    language: "hi"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "basmati chawal", qty: 3.0, unit: "kg", expected_product_id: 12, expected_match_status: "matched" }
+
+  - id: "vg_018"
+    utterance: "don packet red label chaha"
+    language: "mr"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "red label tea", qty: 2.0, unit: "packet", expected_product_id: 17, expected_match_status: "matched" }
+
+  - id: "vg_019"
+    utterance: "5 dettol soap"
+    language: "en"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "dettol soap", qty: 5.0, unit: "pc", expected_product_id: 20, expected_match_status: "matched" }
+
+  - id: "vg_020"
+    utterance: "aath packet amul doodh"
+    language: "hinglish"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "amul doodh", qty: 8.0, unit: "packet", expected_product_id: 9, expected_match_status: "matched" }
+
+  - id: "vg_021"
+    utterance: "नऊ किलो तूर डाळ"
+    language: "mr"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "toor dal", qty: 9.0, unit: "kg", expected_product_id: 10, expected_match_status: "matched" }
+
+  - id: "vg_022"
+    utterance: "६ पैकेट सर्फ एक्सेल"
+    language: "hi"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "surf excel", qty: 6.0, unit: "packet", expected_product_id: 19, expected_match_status: "matched" }
+
+  - id: "vg_023"
+    utterance: "1 fortune sunflower oil and 1 saffola gold"
+    language: "en"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "fortune sunflower oil", qty: 1.0, unit: "pc", expected_product_id: 2, expected_match_status: "matched" }
+      - { product_hint: "saffola gold", qty: 1.0, unit: "pc", expected_product_id: 3, expected_match_status: "matched" }
+
+  - id: "vg_024"
+    utterance: "ek packet hari mirchi aur ek garlic"
+    language: "hinglish"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "hari mirchi", qty: 1.0, unit: "packet", expected_product_id: 21, expected_match_status: "matched" }
+      - { product_hint: "garlic", qty: 1.0, unit: "pc", expected_product_id: 22, expected_match_status: "matched" }
+
+  - id: "vg_025"
+    utterance: "दो पैकेट हरी मिर्च और चार किलो आलू"
+    language: "hi"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "hari mirchi", qty: 2.0, unit: "packet", expected_product_id: 21, expected_match_status: "matched" }
+      - { product_hint: "aalu", qty: 4.0, unit: "kg", expected_product_id: 14, expected_match_status: "matched" }
+
+  - id: "vg_026"
+    utterance: "तीन पैकेट हिरवी मिरची आणि एक लसूण"
+    language: "mr"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "hirvi mirchi", qty: 3.0, unit: "packet", expected_product_id: 21, expected_match_status: "matched" }
+      - { product_hint: "lasun", qty: 1.0, unit: "pc", expected_product_id: 22, expected_match_status: "matched" }
+
+  - id: "vg_027"
+    utterance: "2 boxes nescafe classic coffee"
+    language: "en"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "nescafe classic", qty: 2.0, unit: "box", expected_product_id: 18, expected_match_status: "matched" }
+
+  - id: "vg_028"
+    utterance: "4 kg moong dal and 2 kg toor dal"
+    language: "en"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "moong dal", qty: 4.0, unit: "kg", expected_product_id: 11, expected_match_status: "matched" }
+      - { product_hint: "toor dal", qty: 2.0, unit: "kg", expected_product_id: 10, expected_match_status: "matched" }
+
+  - id: "vg_029"
+    utterance: "ek dhara sarson tel aur do amul butter"
+    language: "hinglish"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "dhara sarson tel", qty: 1.0, unit: "pc", expected_product_id: 4, expected_match_status: "matched" }
+      - { product_hint: "amul butter", qty: 2.0, unit: "pc", expected_product_id: 8, expected_match_status: "matched" }
+
+  - id: "vg_030"
+    utterance: "१२ पैकेट मॅगी"
+    language: "mr"
+    category: "numerals"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "maggi", qty: 12.0, unit: "packet", expected_product_id: 16, expected_match_status: "matched" }
+
+  # ─── 2. FRACTIONS (28 cases) ───
+  - id: "vg_031"
+    utterance: "paav kilo sugar"
+    language: "hinglish"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "sugar", qty: 0.25, unit: "kg", expected_product_id: 1, expected_match_status: "matched" }
+
+  - id: "vg_032"
+    utterance: "ardha kilo sakhar ani dedh kilo batata"
+    language: "mr"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "sakhar", qty: 0.5, unit: "kg", expected_product_id: 1, expected_match_status: "matched" }
+      - { product_hint: "batata", qty: 1.5, unit: "kg", expected_product_id: 14, expected_match_status: "matched" }
+
+  - id: "vg_033"
+    utterance: "aadha kilo toor dal aur dhai kilo aalu"
+    language: "hinglish"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "toor dal", qty: 0.5, unit: "kg", expected_product_id: 10, expected_match_status: "matched" }
+      - { product_hint: "aalu", qty: 2.5, unit: "kg", expected_product_id: 14, expected_match_status: "matched" }
+
+  - id: "vg_034"
+    utterance: "savva kilo chawal"
+    language: "hinglish"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "chawal", qty: 1.25, unit: "kg", expected_product_id: 12, expected_match_status: "matched" }
+
+  - id: "vg_035"
+    utterance: "pauna kilo tamatar"
+    language: "hinglish"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "tamatar", qty: 0.75, unit: "kg", expected_product_id: 15, expected_match_status: "matched" }
+
+  - id: "vg_036"
+    utterance: "अर्धा किलो साखर आणि पाव किलो मूग डाळ"
+    language: "mr"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "sakhar", qty: 0.5, unit: "kg", expected_product_id: 1, expected_match_status: "matched" }
+      - { product_hint: "moong dal", qty: 0.25, unit: "kg", expected_product_id: 11, expected_match_status: "matched" }
+
+  - id: "vg_037"
+    utterance: "दीड किलो कांदा आणि अडीच किलो बटाटा"
+    language: "mr"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "kanda", qty: 1.5, unit: "kg", expected_product_id: 13, expected_match_status: "matched" }
+      - { product_hint: "batata", qty: 2.5, unit: "kg", expected_product_id: 14, expected_match_status: "matched" }
+
+  - id: "vg_038"
+    utterance: "आधा किलो चीनी और डेढ़ किलो प्याज"
+    language: "hi"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "cheeni", qty: 0.5, unit: "kg", expected_product_id: 1, expected_match_status: "matched" }
+      - { product_hint: "pyaz", qty: 1.5, unit: "kg", expected_product_id: 13, expected_match_status: "matched" }
+
+  - id: "vg_039"
+    utterance: "ढाई किलो बासमती चावल"
+    language: "hi"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "basmati chawal", qty: 2.5, unit: "kg", expected_product_id: 12, expected_match_status: "matched" }
+
+  - id: "vg_040"
+    utterance: "सवा किलो तूर दाल"
+    language: "hi"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "toor dal", qty: 1.25, unit: "kg", expected_product_id: 10, expected_match_status: "matched" }
+
+  - id: "vg_041"
+    utterance: "पौना किलो टमाटर"
+    language: "hi"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "tamatar", qty: 0.75, unit: "kg", expected_product_id: 15, expected_match_status: "matched" }
+
+  - id: "vg_042"
+    utterance: "half kg sugar and 1.5 kg potato"
+    language: "en"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "sugar", qty: 0.5, unit: "kg", expected_product_id: 1, expected_match_status: "matched" }
+      - { product_hint: "potato", qty: 1.5, unit: "kg", expected_product_id: 14, expected_match_status: "matched" }
+
+  - id: "vg_043"
+    utterance: "0.25 kg red onion and 0.5 kg tomato"
+    language: "en"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "red onion", qty: 0.25, unit: "kg", expected_product_id: 13, expected_match_status: "matched" }
+      - { product_hint: "tomato", qty: 0.5, unit: "kg", expected_product_id: 15, expected_match_status: "matched" }
+
+  - id: "vg_044"
+    utterance: "2.5 kg toor dal"
+    language: "en"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "toor dal", qty: 2.5, unit: "kg", expected_product_id: 10, expected_match_status: "matched" }
+
+  - id: "vg_045"
+    utterance: "dedh liter fortune oil"
+    language: "hinglish"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "fortune oil", qty: 1.5, unit: "litre", expected_product_id: 2, expected_match_status: "matched" }
+
+  - id: "vg_046"
+    utterance: "पाव किलो मूंग दाल"
+    language: "hi"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "moong dal", qty: 0.25, unit: "kg", expected_product_id: 11, expected_match_status: "matched" }
+
+  - id: "vg_047"
+    utterance: "सवा किलो तांदूळ"
+    language: "mr"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "basmati rice", qty: 1.25, unit: "kg", expected_product_id: 12, expected_match_status: "matched" }
+
+  - id: "vg_048"
+    utterance: "पाऊण किलो टोमॅटो"
+    language: "mr"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "tomato", qty: 0.75, unit: "kg", expected_product_id: 15, expected_match_status: "matched" }
+
+  - id: "vg_049"
+    utterance: "1.5 litre amul milk"
+    language: "en"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "amul milk", qty: 1.5, unit: "litre", expected_product_id: 9, expected_match_status: "matched" }
+
+  - id: "vg_050"
+    utterance: "quarter kg moong dal"
+    language: "en"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "moong dal", qty: 0.25, unit: "kg", expected_product_id: 11, expected_match_status: "matched" }
+
+  - id: "vg_051"
+    utterance: "deed kilo kanda"
+    language: "mr"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "kanda", qty: 1.5, unit: "kg", expected_product_id: 13, expected_match_status: "matched" }
+
+  - id: "vg_052"
+    utterance: "adeech kilo batata"
+    language: "mr"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "batata", qty: 2.5, unit: "kg", expected_product_id: 14, expected_match_status: "matched" }
+
+  - id: "vg_053"
+    utterance: "half kg basmati rice"
+    language: "en"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "basmati rice", qty: 0.5, unit: "kg", expected_product_id: 12, expected_match_status: "matched" }
+
+  - id: "vg_054"
+    utterance: "500 gram sugar"
+    language: "en"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "sugar", qty: 500.0, unit: "gram", expected_product_id: 1, expected_match_status: "matched" }
+
+  - id: "vg_055"
+    utterance: "250 gram toor dal"
+    language: "hinglish"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "toor dal", qty: 250.0, unit: "gram", expected_product_id: 10, expected_match_status: "matched" }
+
+  - id: "vg_056"
+    utterance: "आधे किलो आलू दे दो"
+    language: "hi"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "aalu", qty: 0.5, unit: "kg", expected_product_id: 14, expected_match_status: "matched" }
+
+  - id: "vg_057"
+    utterance: "अर्धी साखर आणि पाव मूग डाळ"
+    language: "mr"
+    category: "fractions"
+    noise_level: "moderate"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "sakhar", qty: 0.5, unit: "pc", expected_product_id: 1, expected_match_status: "matched" }
+      - { product_hint: "moong dal", qty: 0.25, unit: "pc", expected_product_id: 11, expected_match_status: "matched" }
+
+  - id: "vg_058"
+    utterance: "1.25 kg madhur sugar"
+    language: "en"
+    category: "fractions"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "madhur sugar", qty: 1.25, unit: "kg", expected_product_id: 1, expected_match_status: "matched" }
+
+  # ─── 3. CATEGORY & AMBIGUOUS ITEMS (26 cases) ───
+  - id: "vg_059"
+    utterance: "ek liter tel"
+    language: "hinglish"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "ambiguous"
+    expected_items:
+      - { product_hint: "tel", qty: 1.0, unit: "litre", expected_product_id: null, expected_match_status: "ambiguous" }
+
+  - id: "vg_060"
+    utterance: "do kilo dal"
+    language: "hinglish"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "ambiguous"
+    expected_items:
+      - { product_hint: "dal", qty: 2.0, unit: "kg", expected_product_id: null, expected_match_status: "ambiguous" }
+
+  - id: "vg_061"
+    utterance: "1 bottle oil"
+    language: "en"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "ambiguous"
+    expected_items:
+      - { product_hint: "oil", qty: 1.0, unit: "pc", expected_product_id: null, expected_match_status: "ambiguous" }
+
+  - id: "vg_062"
+    utterance: "एक लीटर तेल देना"
+    language: "hi"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "ambiguous"
+    expected_items:
+      - { product_hint: "tel", qty: 1.0, unit: "litre", expected_product_id: null, expected_match_status: "ambiguous" }
+
+  - id: "vg_063"
+    utterance: "एक लिटर तेल द्या"
+    language: "mr"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "ambiguous"
+    expected_items:
+      - { product_hint: "tel", qty: 1.0, unit: "litre", expected_product_id: null, expected_match_status: "ambiguous" }
+
+  - id: "vg_064"
+    utterance: "दो किलो दाल"
+    language: "hi"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "ambiguous"
+    expected_items:
+      - { product_hint: "dal", qty: 2.0, unit: "kg", expected_product_id: null, expected_match_status: "ambiguous" }
+
+  - id: "vg_065"
+    utterance: "एक किलो डाळ"
+    language: "mr"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "ambiguous"
+    expected_items:
+      - { product_hint: "dal", qty: 1.0, unit: "kg", expected_product_id: null, expected_match_status: "ambiguous" }
+
+  - id: "vg_066"
+    utterance: "2 kg dal"
+    language: "en"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "ambiguous"
+    expected_items:
+      - { product_hint: "dal", qty: 2.0, unit: "kg", expected_product_id: null, expected_match_status: "ambiguous" }
+
+  - id: "vg_067"
+    utterance: "1 packet cooking oil"
+    language: "en"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "ambiguous"
+    expected_items:
+      - { product_hint: "cooking oil", qty: 1.0, unit: "packet", expected_product_id: null, expected_match_status: "ambiguous" }
+
+  - id: "vg_068"
+    utterance: "ek packet biscuit"
+    language: "hinglish"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "biscuit", qty: 1.0, unit: "packet", expected_product_id: 5, expected_match_status: "matched" }
+
+  - id: "vg_069"
+    utterance: "ek packet sabun"
+    language: "hinglish"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "sabun", qty: 1.0, unit: "packet", expected_product_id: 20, expected_match_status: "matched" }
+
+  - id: "vg_070"
+    utterance: "ek packet chai patti"
+    language: "hinglish"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "chai patti", qty: 1.0, unit: "packet", expected_product_id: 17, expected_match_status: "matched" }
+
+  - id: "vg_071"
+    utterance: "1 packet tea"
+    language: "en"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "tea", qty: 1.0, unit: "packet", expected_product_id: 17, expected_match_status: "matched" }
+
+  - id: "vg_072"
+    utterance: "ek nirma packet"
+    language: "hinglish"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "nirma", qty: 1.0, unit: "packet", expected_product_id: 19, expected_match_status: "matched" }
+
+  - id: "vg_073"
+    utterance: "1 kg vegetable"
+    language: "en"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "ambiguous"
+    expected_items:
+      - { product_hint: "vegetable", qty: 1.0, unit: "kg", expected_product_id: null, expected_match_status: "ambiguous" }
+
+  - id: "vg_074"
+    utterance: "एक पैकेट दूध"
+    language: "hi"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "doodh", qty: 1.0, unit: "packet", expected_product_id: 9, expected_match_status: "matched" }
+
+  - id: "vg_075"
+    utterance: "एक पैकेट लोणी"
+    language: "mr"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "butter", qty: 1.0, unit: "packet", expected_product_id: 8, expected_match_status: "matched" }
+
+  - id: "vg_076"
+    utterance: "एक किलो मीठ"
+    language: "mr"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "salt", qty: 1.0, unit: "kg", expected_product_id: 7, expected_match_status: "matched" }
+
+  - id: "vg_077"
+    utterance: "एक पैकेट नूडल्स"
+    language: "hi"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "noodles", qty: 1.0, unit: "packet", expected_product_id: 16, expected_match_status: "matched" }
+
+  - id: "vg_078"
+    utterance: "ek sarson tel"
+    language: "hinglish"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "sarson tel", qty: 1.0, unit: "pc", expected_product_id: 4, expected_match_status: "matched" }
+
+  - id: "vg_079"
+    utterance: "ek sunflower oil"
+    language: "en"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "sunflower oil", qty: 1.0, unit: "pc", expected_product_id: 2, expected_match_status: "matched" }
+
+  - id: "vg_080"
+    utterance: "2 packet detergent"
+    language: "en"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "detergent", qty: 2.0, unit: "packet", expected_product_id: 19, expected_match_status: "matched" }
+
+  - id: "vg_081"
+    utterance: "ek arhar dal"
+    language: "hinglish"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "arhar dal", qty: 1.0, unit: "pc", expected_product_id: 10, expected_match_status: "matched" }
+
+  - id: "vg_082"
+    utterance: "एक किलो वरण डाळ"
+    language: "mr"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "varan dal", qty: 1.0, unit: "kg", expected_product_id: 10, expected_match_status: "matched" }
+
+  - id: "vg_083"
+    utterance: "एक कॉफी का डब्बा"
+    language: "hi"
+    category: "category_ambiguous"
+    noise_level: "moderate"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "coffee", qty: 1.0, unit: "pc", expected_product_id: 18, expected_match_status: "matched" }
+
+  - id: "vg_084"
+    utterance: "1 amul makkhan"
+    language: "hinglish"
+    category: "category_ambiguous"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "amul makkhan", qty: 1.0, unit: "pc", expected_product_id: 8, expected_match_status: "matched" }
+
+  # ─── 4. NOISE-CORRUPTED TRANSCRIPTS (26 cases) ───
+  - id: "vg_085"
+    utterance: "2 packet parle jee biskit"
+    language: "hinglish"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "parle jee biskit", qty: 2.0, unit: "packet", expected_product_id: 5, expected_match_status: "matched" }
+
+  - id: "vg_086"
+    utterance: "teen magi noodels"
+    language: "hinglish"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "magi noodels", qty: 3.0, unit: "pc", expected_product_id: 16, expected_match_status: "matched" }
+
+  - id: "vg_087"
+    utterance: "ek ashirwad aata 5 kg"
+    language: "hinglish"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "ashirwad aata", qty: 1.0, unit: "pc", expected_product_id: 6, expected_match_status: "matched" }
+
+  - id: "vg_088"
+    utterance: "do tatar namak packet"
+    language: "hinglish"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "tatar namak", qty: 2.0, unit: "packet", expected_product_id: 7, expected_match_status: "matched" }
+
+  - id: "vg_089"
+    utterance: "1 forchun sunflawer oil"
+    language: "en"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "forchun sunflawer oil", qty: 1.0, unit: "pc", expected_product_id: 2, expected_match_status: "matched" }
+
+  - id: "vg_090"
+    utterance: "1 safolla gold tel"
+    language: "hinglish"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "safolla gold tel", qty: 1.0, unit: "pc", expected_product_id: 3, expected_match_status: "matched" }
+
+  - id: "vg_091"
+    utterance: "2 kg bismati chaval"
+    language: "hinglish"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "bismati chaval", qty: 2.0, unit: "kg", expected_product_id: 12, expected_match_status: "matched" }
+
+  - id: "vg_092"
+    utterance: "1 nescafe cofee 50g"
+    language: "en"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "nescafe cofee", qty: 1.0, unit: "pc", expected_product_id: 18, expected_match_status: "matched" }
+
+  - id: "vg_093"
+    utterance: "2 detol bathing sop"
+    language: "en"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "detol bathing sop", qty: 2.0, unit: "pc", expected_product_id: 20, expected_match_status: "matched" }
+
+  - id: "vg_094"
+    utterance: "1 serf excel qwick wash"
+    language: "en"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "serf excel qwick wash", qty: 1.0, unit: "pc", expected_product_id: 19, expected_match_status: "matched" }
+
+  - id: "vg_095"
+    utterance: "एक फार्च्यून ऑयल दे दो भैया"
+    language: "hi"
+    category: "noise_corrupted"
+    noise_level: "moderate"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "fortune oil", qty: 1.0, unit: "pc", expected_product_id: 2, expected_match_status: "matched" }
+
+  - id: "vg_096"
+    utterance: "दोन सेफोला तेल पॅकेट द्या"
+    language: "mr"
+    category: "noise_corrupted"
+    noise_level: "moderate"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "saffola oil", qty: 2.0, unit: "packet", expected_product_id: 3, expected_match_status: "matched" }
+
+  - id: "vg_097"
+    utterance: "एक आशिर्वाद अटा पॅकेट"
+    language: "mr"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "ashirvaad atta", qty: 1.0, unit: "packet", expected_product_id: 6, expected_match_status: "matched" }
+
+  - id: "vg_098"
+    utterance: "तीन सरफ ऐक्सेल पॅकेट"
+    language: "hi"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "surf excel", qty: 3.0, unit: "packet", expected_product_id: 19, expected_match_status: "matched" }
+
+  - id: "vg_099"
+    utterance: "1 madur sugr 1kg"
+    language: "en"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "madur sugr", qty: 1.0, unit: "pc", expected_product_id: 1, expected_match_status: "matched" }
+
+  - id: "vg_100"
+    utterance: "2 amool taza doodh"
+    language: "hinglish"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "amool taza doodh", qty: 2.0, unit: "pc", expected_product_id: 9, expected_match_status: "matched" }
+
+  - id: "vg_101"
+    utterance: "1 bruk bond red lebal cha"
+    language: "mr"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "red label tea", qty: 1.0, unit: "pc", expected_product_id: 17, expected_match_status: "matched" }
+
+  - id: "vg_102"
+    utterance: "1 dara musturd oil"
+    language: "en"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "dara musturd oil", qty: 1.0, unit: "pc", expected_product_id: 4, expected_match_status: "matched" }
+
+  - id: "vg_103"
+    utterance: "एक नेस्कफे काफी देना"
+    language: "hi"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "nescafe coffee", qty: 1.0, unit: "pc", expected_product_id: 18, expected_match_status: "matched" }
+
+  - id: "vg_104"
+    utterance: "2 kg tomatose fresh"
+    language: "en"
+    category: "noise_corrupted"
+    noise_level: "moderate"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "tomatose", qty: 2.0, unit: "kg", expected_product_id: 15, expected_match_status: "matched" }
+
+  - id: "vg_105"
+    utterance: "1 mung dal yeloo"
+    language: "en"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "mung dal", qty: 1.0, unit: "pc", expected_product_id: 11, expected_match_status: "matched" }
+
+  - id: "vg_106"
+    utterance: "2 tuvar daal 1kg"
+    language: "hinglish"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "tuvar daal", qty: 2.0, unit: "pc", expected_product_id: 10, expected_match_status: "matched" }
+
+  - id: "vg_107"
+    utterance: "ek hara mirch packet"
+    language: "hinglish"
+    category: "noise_corrupted"
+    noise_level: "moderate"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "hara mirch", qty: 1.0, unit: "packet", expected_product_id: 21, expected_match_status: "matched" }
+
+  - id: "vg_108"
+    utterance: "एक लहसन पैकेट दे दो"
+    language: "hi"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "lahsun", qty: 1.0, unit: "packet", expected_product_id: 22, expected_match_status: "matched" }
+
+  - id: "vg_109"
+    utterance: "एक अमूल बटर दहा शंभर ग्रॅम"
+    language: "mr"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "amul butter", qty: 1.0, unit: "pc", expected_product_id: 8, expected_match_status: "matched" }
+
+  - id: "vg_110"
+    utterance: "3 packet garlik"
+    language: "en"
+    category: "noise_corrupted"
+    noise_level: "noisy"
+    expected_intent: "create_bill"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "garlik", qty: 3.0, unit: "packet", expected_product_id: 22, expected_match_status: "matched" }
+
+  # ─── 5. KHATA & PAYMENT (25 cases) ───
+  - id: "vg_111"
+    utterance: "Ramesh ke khate me 2 kilo sugar likho udhaar"
+    language: "hinglish"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "udhaar"
+    expected_customer: "Ramesh"
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "sugar", qty: 2.0, unit: "kg", expected_product_id: 1, expected_match_status: "matched" }
+
+  - id: "vg_112"
+    utterance: "Suresh ko 1 fortune oil aur 3 maggi udhaar de do"
+    language: "hinglish"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "udhaar"
+    expected_customer: "Suresh"
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "fortune oil", qty: 1.0, unit: "pc", expected_product_id: 2, expected_match_status: "matched" }
+      - { product_hint: "maggi", qty: 3.0, unit: "pc", expected_product_id: 16, expected_match_status: "matched" }
+
+  - id: "vg_113"
+    utterance: "रमेश के खाते में दो किलो चीनी उधार लिखो"
+    language: "hi"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "udhaar"
+    expected_customer: "Ramesh"
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "cheeni", qty: 2.0, unit: "kg", expected_product_id: 1, expected_match_status: "matched" }
+
+  - id: "vg_114"
+    utterance: "महेशच्या खात्यात एक तांदूळ उधार टाक"
+    language: "mr"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "udhaar"
+    expected_customer: "Mahesh"
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "rice", qty: 1.0, unit: "pc", expected_product_id: 12, expected_match_status: "matched" }
+
+  - id: "vg_115"
+    utterance: "Add 2 packets amul milk to Rahul khata"
+    language: "en"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "udhaar"
+    expected_customer: "Rahul"
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "amul milk", qty: 2.0, unit: "packet", expected_product_id: 9, expected_match_status: "matched" }
+
+  - id: "vg_116"
+    utterance: "Rahul ne 500 jama kiye khata me"
+    language: "hinglish"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "record_payment"
+    expected_payment_status: null
+    expected_customer: "Rahul"
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_117"
+    utterance: "Suresh ne 1000 rupaye udhaar chukaya"
+    language: "hinglish"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "record_payment"
+    expected_payment_status: null
+    expected_customer: "Suresh"
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_118"
+    utterance: "रमेश ने ५०० रुपये उधार जमा किए"
+    language: "hi"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "record_payment"
+    expected_payment_status: null
+    expected_customer: "Ramesh"
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_119"
+    utterance: "महेशने ३०० रुपये उधारी दिले"
+    language: "mr"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "record_payment"
+    expected_payment_status: null
+    expected_customer: "Mahesh"
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_120"
+    utterance: "Record 250 payment from Anil"
+    language: "en"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "record_payment"
+    expected_payment_status: null
+    expected_customer: "Anil"
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_121"
+    utterance: "Rahul ka udhaar kitna baki hai"
+    language: "hinglish"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "business_query"
+    expected_payment_status: null
+    expected_customer: "Rahul"
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_122"
+    utterance: "Kiska sabse zyada udhaar baki hai"
+    language: "hinglish"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "business_query"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_123"
+    utterance: "सुरेश का कितना उधार बाकी है?"
+    language: "hi"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "business_query"
+    expected_payment_status: null
+    expected_customer: "Suresh"
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_124"
+    utterance: "सर्वात जास्त उधारी कोणाची बाकी आहे?"
+    language: "mr"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "business_query"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_125"
+    utterance: "List all customers with pending udhaar"
+    language: "en"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "business_query"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_126"
+    utterance: "Anil ke khata me 1 packet red label tea likho"
+    language: "hinglish"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "udhaar"
+    expected_customer: "Anil"
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "red label tea", qty: 1.0, unit: "packet", expected_product_id: 17, expected_match_status: "matched" }
+
+  - id: "vg_127"
+    utterance: "Amit ke khate me 2 kg toor dal credit pe"
+    language: "hinglish"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "udhaar"
+    expected_customer: "Amit"
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "toor dal", qty: 2.0, unit: "kg", expected_product_id: 10, expected_match_status: "matched" }
+
+  - id: "vg_128"
+    utterance: "विजय को एक आशीर्वाद आटा उधार दे दो"
+    language: "hi"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "udhaar"
+    expected_customer: "Vijay"
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "ashirvaad atta", qty: 1.0, unit: "pc", expected_product_id: 6, expected_match_status: "matched" }
+
+  - id: "vg_129"
+    utterance: "संतोषच्या उधारीवर दोन अमूल दूध लिहा"
+    language: "mr"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "udhaar"
+    expected_customer: "Santosh"
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "amul milk", qty: 2.0, unit: "pc", expected_product_id: 9, expected_match_status: "matched" }
+
+  - id: "vg_130"
+    utterance: "Create credit bill for Priya 1 dettol soap and 1 tata salt"
+    language: "en"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "create_bill"
+    expected_payment_status: "udhaar"
+    expected_customer: "Priya"
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "dettol soap", qty: 1.0, unit: "pc", expected_product_id: 20, expected_match_status: "matched" }
+      - { product_hint: "tata salt", qty: 1.0, unit: "pc", expected_product_id: 7, expected_match_status: "matched" }
+
+  - id: "vg_131"
+    utterance: "Priya paid 200 towards khata"
+    language: "en"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "record_payment"
+    expected_payment_status: null
+    expected_customer: "Priya"
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_132"
+    utterance: "संजय ने १००० रुपये जमा केले"
+    language: "mr"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "record_payment"
+    expected_payment_status: null
+    expected_customer: "Sanjay"
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_133"
+    utterance: "अमित का खाता बैलेंस बताओ"
+    language: "hi"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "business_query"
+    expected_payment_status: null
+    expected_customer: "Amit"
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_134"
+    utterance: "राहुल चे उधार किती आहे"
+    language: "mr"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "business_query"
+    expected_payment_status: null
+    expected_customer: "Rahul"
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_135"
+    utterance: "Check credit balance of Ramesh"
+    language: "en"
+    category: "khata_and_payment"
+    noise_level: "clean"
+    expected_intent: "business_query"
+    expected_payment_status: null
+    expected_customer: "Ramesh"
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  # ─── 6. STOCK, QUERIES, MAAL AAYA, NAHI THA & CART CONTROLS (25 cases) ───
+  - id: "vg_136"
+    utterance: "sugar ka stock kitna hai"
+    language: "hinglish"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "check_stock"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "sugar", qty: 1.0, unit: "pc", expected_product_id: 1, expected_match_status: "matched" }
+
+  - id: "vg_137"
+    utterance: "fortune oil kitna bacha hai"
+    language: "hinglish"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "check_stock"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "fortune oil", qty: 1.0, unit: "pc", expected_product_id: 2, expected_match_status: "matched" }
+
+  - id: "vg_138"
+    utterance: "मैगी का स्टॉक कितना बचा है"
+    language: "hi"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "check_stock"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "maggi", qty: 1.0, unit: "pc", expected_product_id: 16, expected_match_status: "matched" }
+
+  - id: "vg_139"
+    utterance: "कांदा किती शिल्लक आहे?"
+    language: "mr"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "check_stock"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "kanda", qty: 1.0, unit: "pc", expected_product_id: 13, expected_match_status: "matched" }
+
+  - id: "vg_140"
+    utterance: "Check stock of tata salt"
+    language: "en"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "check_stock"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "tata salt", qty: 1.0, unit: "pc", expected_product_id: 7, expected_match_status: "matched" }
+
+  - id: "vg_141"
+    utterance: "aaj ki total sale kitni hui"
+    language: "hinglish"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "business_query"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_142"
+    utterance: "आजची एकूण विक्री किती झाली?"
+    language: "mr"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "business_query"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_143"
+    utterance: "आज की कुल कमाई और बिल कितने हुए?"
+    language: "hi"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "business_query"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_144"
+    utterance: "Show low stock items today"
+    language: "en"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "business_query"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_145"
+    utterance: "24 fortune oil aaya rate 135"
+    language: "hinglish"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "maal_aaya"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "fortune oil", qty: 24.0, unit: "pc", expected_product_id: 2, expected_match_status: "matched" }
+
+  - id: "vg_146"
+    utterance: "२० पैकेट मैगी आया रेट १२ रुपये"
+    language: "hi"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "maal_aaya"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "maggi", qty: 20.0, unit: "packet", expected_product_id: 16, expected_match_status: "matched" }
+
+  - id: "vg_147"
+    utterance: "१० किलो साखर आली खरेदी दर ४० रुपये"
+    language: "mr"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "maal_aaya"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "sakhar", qty: 10.0, unit: "kg", expected_product_id: 1, expected_match_status: "matched" }
+
+  - id: "vg_148"
+    utterance: "Received 12 boxes nescafe coffee at 160"
+    language: "en"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "maal_aaya"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "nescafe coffee", qty: 12.0, unit: "box", expected_product_id: 18, expected_match_status: "matched" }
+
+  - id: "vg_149"
+    utterance: "customer ne green chilli maanga nahi tha"
+    language: "hinglish"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "nahi_tha"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "green chilli", qty: 1.0, unit: "pc", expected_product_id: 21, expected_match_status: "matched" }
+
+  - id: "vg_150"
+    utterance: "ग्राहक ने अमूल बटर मांगा स्टॉक में नहीं था"
+    language: "hi"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "nahi_tha"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "amul butter", qty: 1.0, unit: "pc", expected_product_id: 8, expected_match_status: "matched" }
+
+  - id: "vg_151"
+    utterance: "गिऱ्हाइकाने रेड लेबल चहा मागितला पण नव्हता"
+    language: "mr"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "nahi_tha"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "red label tea", qty: 1.0, unit: "pc", expected_product_id: 17, expected_match_status: "matched" }
+
+  - id: "vg_152"
+    utterance: "Lost sale 2 packets surf excel out of stock"
+    language: "en"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "nahi_tha"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "matched"
+    expected_items:
+      - { product_hint: "surf excel", qty: 2.0, unit: "packet", expected_product_id: 19, expected_match_status: "matched" }
+
+  - id: "vg_153"
+    utterance: "pichla item hatao"
+    language: "hinglish"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "cart_control"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_154"
+    utterance: "confirm bill cash"
+    language: "en"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "cart_control"
+    expected_payment_status: "paid"
+    expected_customer: null
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_155"
+    utterance: "undo karo"
+    language: "hinglish"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "cart_control"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_156"
+    utterance: "cart khali karo"
+    language: "hinglish"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "cart_control"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_157"
+    utterance: "बिल पक्का करा"
+    language: "mr"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "cart_control"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_158"
+    utterance: "पिछला आइटम हटा दो"
+    language: "hi"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "cart_control"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_159"
+    utterance: "Remove last item from bill"
+    language: "en"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "cart_control"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "not_applicable"
+    expected_items: []
+
+  - id: "vg_160"
+    utterance: "Show cart summary"
+    language: "en"
+    category: "stock_and_ops"
+    noise_level: "clean"
+    expected_intent: "cart_control"
+    expected_payment_status: null
+    expected_customer: null
+    expected_match_status: "not_applicable"
+    expected_items: []
+
