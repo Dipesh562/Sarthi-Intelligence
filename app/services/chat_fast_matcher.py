@@ -40,8 +40,8 @@ def match_local_fast_intent(
     if re.search(r'\b(top\s+selling|top\s+products?|sabse\s+zyada\s+kya\s+bika|sabse\s+jyada\s+kya\s+bika|best\s+selling)\b', t):
         return [{"tool": "tool_top_products", "params": {"date_range": "today", "limit": 5}}], None
 
-    # 6. Low stock items
-    if re.search(r'\b(low\s+stock|kam\s+stock|kya\s+khatam\s+hone\s+wala\s+hai|out\s+of\s+stock|kya\s+kam\s+hai)\b', t):
+    # 6. Low stock items (ignore "lost sale ... out of stock" statements)
+    if re.search(r'\b(low\s+stock|kam\s+stock|kya\s+khatam\s+hone\s+wala\s+hai|out\s+of\s+stock|kya\s+kam\s+hai)\b', t) and not re.search(r'\b(lost\s+sale|customer|maanga|\d+)\b', t):
         return [{"tool": "tool_low_stock_query", "params": {}}], None
 
     # 7. Customer udhaar queries (Granular semantics)
@@ -102,11 +102,15 @@ def match_local_fast_intent(
 
     # 9. Specific Customer Khata balance e.g. "rahul ka udhaar kitna hai", "udhaar of suresh"
     m_cust = re.search(r'\b([a-zA-Z\u0900-\u097F]+)\s+(?:ka|ki|ke)\s+(?:udhaar|khata|balance|baaki)\b', t)
-    if m_cust and m_cust.group(1).lower() not in ('kiska', 'customer', 'pending', 'total'):
+    if (
+        m_cust
+        and m_cust.group(1).lower() not in ('kiska', 'customer', 'pending', 'total')
+        and not re.search(r'\b(likho|packet|packets|kilo|kg|litre|liter|gram|bottle|box|dozen)\b', t)
+    ):
         return [{"tool": "tool_khata_balance", "params": {"customer_name": m_cust.group(1).title()}}], None
 
     # 10. Specific Product Stock e.g. "sugar ka stock", "sugar ka stock kitna hai", "stock of parle g", "fortune oil kitna bacha hai"
-    m_stock = re.search(r'^(?:check\s+)?([a-zA-Z0-9\s]+?)\s+(?:(?:ka|ki|ke)?\s*stock(?:\s+kitna\s+hai|\s+kitna\s+bacha\s+hai)?|kitna\s+bacha\s+hai|kitna\s+hai)$', t)
+    m_stock = None if re.search(r'\b(lost\s+sale|out\s+of\s+stock|nahi|maanga)\b', t) else re.search(r'^(?:check\s+)?([a-zA-Z0-9\s]+?)\s+(?:(?:ka|ki|ke)?\s*stock(?:\s+kitna\s+hai|\s+kitna\s+bacha\s+hai)?|kitna\s+bacha\s+hai|kitna\s+hai)$', t)
     if m_stock:
         prod_candidate = m_stock.group(1).strip()
         prod_candidate = re.sub(r'\b(ka|ki|ke|stock)\b', '', prod_candidate).strip()

@@ -18,6 +18,7 @@
 
 ## Phase 1 Task Progress (`feat/phase-1-resilient-voice`)
 - [x] `P1-1`: `app/services/normalizer.py` (Devanagari digits `०-९`, Hindi/Marathi cardinals, fractions `paav/ardha/pauna/savva/dedh/dhai/sadhe`, unit aliases & `darjan`/`dozen`, pure `Decimal`), wired into `product_matching.py` & `ai_orchestration.py` (fixed decimal `re.split` bug), `tests/unit/test_normalizer.py` (`313 passed, 1 skipped` pytest, `8/8` JS, `47/47` Brain SQL, `160` Golden offline Qty+Unit `89.17%` / Top-1 SKU `82.31%`)
+- [x] `P1-2`: `app/services/local_intent_parser.py` (Tier-3 deterministic parser covering `create_bill`, `cart_control`, `record_payment`, `business_query`, `check_stock`, `maal_aaya`, `nahi_tha` in pure `Decimal`), guarded `chat_fast_matcher.py` collisions, wired `AIOrchestrationService._fallback_parser`, `tests/unit/test_local_intent_parser.py` (`318 passed, 1 skipped` pytest, `8/8` JS, `47/47` Brain SQL, `160` Golden offline Intent `99.38%` / Qty+Unit `92.36%` / Top-1 SKU `87.07%`)
 
 ## Phase 0B Plan (Order: P0B-1, 2, 3, 4, 5, 6, 9, 7, 8)
 - **Tasks:**
