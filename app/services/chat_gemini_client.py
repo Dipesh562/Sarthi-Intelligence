@@ -51,15 +51,22 @@ def interpret_turn_with_gemini(
         getattr(Config, 'GEMINI_CHAT_FALLBACK_MODELS', None),
     )
 
+    from app.services.llm_orchestrator import run_with_timeout
+
+    timeout_sec = float(getattr(Config, 'LLM_TIMEOUT_SECONDS', 4.0))
+
     def _execute():
         client = genai.Client(api_key=gemini_key)
         last_err = None
         for m in models_chain:
             try:
-                return client.models.generate_content(
-                    model=m,
-                    contents=prompt,
-                    config=config
+                return run_with_timeout(
+                    lambda model=m: client.models.generate_content(
+                        model=model,
+                        contents=prompt,
+                        config=config
+                    ),
+                    timeout_seconds=timeout_sec,
                 )
             except Exception as e:
                 last_err = e

@@ -86,74 +86,22 @@ class AIOrchestrationService:
 
         # ── LEGACY MODE: Pure Local Regex Fallback (Zero Gemini Calls) ──
         if pipeline_mode == 'legacy':
-            return AIOrchestrationService._fallback_parser(transcript)
+            res = AIOrchestrationService._fallback_parser(transcript)
+            res.setdefault('llm_provider_used', 'local_parser')
+            res['fallback_triggered'] = True
+            return res
 
-        # ── AI FIRST MODE: Preprocess -> Gemini -> Claude -> Fallback ──
+        # ── AI FIRST MODE: Preprocess -> Gemini -> Claude -> LocalIntentParser ──
         cleaned_transcript = AIOrchestrationService._preprocess_transcript(transcript)
-
-        gemini_key = Config.GEMINI_API_KEY
-        anthropic_key = Config.ANTHROPIC_API_KEY
-
-        # 1. Try Gemini Models (all IDs loaded from Config; validated with Pydantic schema)
-        if gemini_key and not gemini_key.startswith('mock') and gemini_key != 'mock_key_for_dev':
-            ext_primary = getattr(Config, 'GEMINI_EXTRACTION_MODEL', None)
-            ext_fallbacks = getattr(Config, 'GEMINI_EXTRACTION_FALLBACK_MODELS', None)
-            gemini_chain = Config.get_model_chain(
-                ext_primary if ext_primary is not None else getattr(Config, 'GEMINI_CHAT_MODEL', None),
-                ext_fallbacks if ext_fallbacks is not None else getattr(Config, 'GEMINI_CHAT_FALLBACK_MODELS', None),
-            )
-            for model_name in gemini_chain:
-                try:
-                    from google import genai
-                    from google.genai import types
-
-                    client = genai.Client(api_key=gemini_key)
-                    prompt_content = f"Spoken Transcript: \"{transcript}\"\nCleaned Transcript: \"{cleaned_transcript}\"\nContext: {json.dumps(context or {})}"
-
-                    response = client.models.generate_content(
-                        model=model_name,
-                        contents=prompt_content,
-                        config=types.GenerateContentConfig(
-                            system_instruction=SYSTEM_PROMPT,
-                            response_mime_type="application/json",
-                            response_schema=VoiceIntentSchema,
-                        )
-                    )
-
-                    if response.text:
-                        parsed = json.loads(response.text.strip())
-                        validated = VoiceIntentSchema.model_validate(parsed)
-                        return validated.model_dump()
-                except (json.JSONDecodeError, ValidationError, Exception) as gemini_err:
-                    logger.warning("AIOrchestrationService Gemini (%s) notice: %s", model_name, gemini_err)
-
-        # 2. Try Anthropic Claude API
-        if anthropic_key and not anthropic_key.startswith('mock') and anthropic_key != 'mock_key_for_dev':
-            try:
-                client = anthropic.Anthropic(api_key=anthropic_key)
-                prompt_content = f"Spoken Transcript: \"{transcript}\"\nCleaned Transcript: \"{cleaned_transcript}\"\nContext: {json.dumps(context or {})}"
-                anthropic_model = getattr(Config, 'ANTHROPIC_FALLBACK_MODEL', None)
-                if not anthropic_model:
-                    raise ValueError("ANTHROPIC_FALLBACK_MODEL is not configured")
-
-                response = client.messages.create(
-                    model=anthropic_model,
-                    max_tokens=500,
-                    system=SYSTEM_PROMPT,
-                    messages=[{"role": "user", "content": prompt_content}]
-                )
-
-                response_text = response.content[0].text.strip()
-                json_match = re.search(r'\{.*\}', response_text, re.DOTALL)
-                if json_match:
-                    parsed = json.loads(json_match.group(0))
-                    validated = VoiceIntentSchema.model_validate(parsed)
-                    return validated.model_dump()
-            except (json.JSONDecodeError, ValidationError, Exception) as anthropic_err:
-                logger.warning("AIOrchestrationService Anthropic error: %s", anthropic_err)
-
-        # 3. Rule-based Kirana Regex Fallback Parser
-        return AIOrchestrationService._fallback_parser(transcript)
+        from app.services.llm_orchestrator import LLMOrchestrator
+        return LLMOrchestrator.understand_utterance(
+            transcript=transcript,
+            cleaned_transcript=cleaned_transcript,
+            system_prompt=SYSTEM_PROMPT,
+            schema_cls=VoiceIntentSchema,
+            context=context,
+            anthropic_mod=anthropic,
+        )
 
     @staticmethod
     def _fallback_parser(transcript: str) -> Dict[str, Any]:

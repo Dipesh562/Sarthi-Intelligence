@@ -1,5 +1,7 @@
+import logging
+import time
 import uuid
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, g
 from flask_login import login_required, current_user
 from app.extensions import db
 from app.models import VoiceSession, Customer, Product
@@ -13,6 +15,7 @@ from app.services.sarvam_tts_client import SarvamTTSClient
 from app.utils.decorators import get_active_store_id
 
 voice_bp = Blueprint('voice', __name__, url_prefix='/api/v1/voice')
+logger = logging.getLogger(__name__)
 
 
 @voice_bp.route('/transcribe', methods=['POST'])
@@ -27,23 +30,33 @@ def transcribe():
 
     audio_file = request.files.get('audio')
     audio_bytes = audio_file.read() if audio_file else b''
+    audio_filename = audio_file.filename if audio_file else None
 
     # Fallback to plain text if passed in form for dev/testing
     raw_transcript_text = request.form.get('transcript_text')
 
+    t_stt0 = time.perf_counter()
     if raw_transcript_text:
         transcript = raw_transcript_text
         confidence = 0.95
+        stt_provider = 'text_override'
     else:
-        stt_res = STTClient.transcribe_audio(audio_bytes, language_hint=language_hint)
+        stt_res = STTClient.transcribe_audio(
+            audio_bytes,
+            filename=audio_filename,
+            language_hint=language_hint,
+        )
         transcript = stt_res.get('transcript', '')
         confidence = stt_res.get('confidence', 0.0)
+        stt_provider = stt_res.get('provider', 'gemini')
+    stt_latency_ms = int((time.perf_counter() - t_stt0) * 1000)
 
     if confidence < 0.6:
         retry_msg = VoiceFeedbackService.build_stt_failed_message()
         return jsonify({
             "status": "stt_failed",
             "message": retry_msg,
+            "stt_latency_ms": stt_latency_ms,
             "error": {
                 "code": "LOW_CONFIDENCE_TRANSCRIPTION",
                 "message": retry_msg
@@ -61,10 +74,19 @@ def transcribe():
     db.session.add(session)
     db.session.commit()
 
+    logger.info(
+        "Voice transcribe completed: store_id=%s stt_provider=%s stt_latency_ms=%s",
+        get_active_store_id(),
+        stt_provider,
+        stt_latency_ms,
+    )
+
     return jsonify({
         "session_id": session_id,
         "transcript": transcript,
-        "confidence": float(confidence)
+        "confidence": confidence,
+        "stt_latency_ms": stt_latency_ms,
+        "stt_provider": stt_provider,
     }), 200
 
 @voice_bp.route('/process_bill', methods=['POST'])
@@ -95,6 +117,9 @@ def process_voice_bill():
     ai_res = AIOrchestrationService.understand_transcript(transcript, context=session_ctx)
     intent = ai_res.get('intent', 'create_bill')
     confidence = ai_res.get('confidence', 1.0)
+    llm_provider_used = ai_res.get('llm_provider_used', 'local_parser')
+    fallback_triggered = bool(ai_res.get('fallback_triggered', True))
+    match_tier = ai_res.get('match_tier', 'tier3_local')
 
     if intent in ['check_stock', 'business_query']:
         return jsonify({
@@ -132,6 +157,7 @@ def process_voice_bill():
     # Step 2: Product Matching Engine for each raw item entity
     matched_items = []
     clarifications_needed = []
+    product_match_tiers = []
 
     for item in parsed_items:
         raw_text = item.get('raw_text', '')
@@ -144,6 +170,7 @@ def process_voice_bill():
                 raw_text = last_item_ref.get('raw_text') or last_item_ref.get('name') or raw_text
 
         match_result = ProductMatchingEngine.match_product(get_active_store_id(), raw_text)
+        product_match_tiers.append(match_result.get('stage') or ('unmatched' if not match_result.get('matched') else 'fuzzy'))
 
         if match_result['matched'] and match_result['product']:
             product = match_result['product']
@@ -196,12 +223,20 @@ def process_voice_bill():
             },
             draft_bill_id=data.get('draft_bill_id'),
         )
+        telemetry = {
+            "llm_provider_used": llm_provider_used,
+            "fallback_triggered": fallback_triggered,
+            "match_tier": match_tier,
+            "product_match_tiers": product_match_tiers,
+        }
+        logger.info("Voice process_bill clarification: store_id=%s %s", get_active_store_id(), telemetry)
         return jsonify({
             "session_id": session_id,
             "draft_bill_id": persisted_draft_id,
             "status": "needs_clarification",
             "clarifications": clarifications_needed,
-            "partial_matched_items": matched_items
+            "partial_matched_items": matched_items,
+            "telemetry": telemetry,
         }), 200
 
     # Step 3: Deterministic Billing Engine -> Create or Update Draft Bill
@@ -243,13 +278,21 @@ def process_voice_bill():
     )
 
     readback_text = VoiceFeedbackService.build_readback_text(draft_bill)
+    telemetry = {
+        "llm_provider_used": llm_provider_used,
+        "fallback_triggered": fallback_triggered,
+        "match_tier": match_tier,
+        "product_match_tiers": product_match_tiers,
+    }
+    logger.info("Voice process_bill draft_created: store_id=%s %s", get_active_store_id(), telemetry)
 
     return jsonify({
         "session_id": session_id,
         "status": "draft_created",
         "payment_status": payment_status,
         "draft_bill": draft_bill,
-        "readback_text": readback_text
+        "readback_text": readback_text,
+        "telemetry": telemetry,
     }), 201
 
 @voice_bp.route('/feedback', methods=['POST'])

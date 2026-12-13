@@ -1,3 +1,4 @@
+import threading
 import time
 import os
 from datetime import datetime, timezone, timedelta
@@ -20,19 +21,62 @@ class RoleForbiddenError(PermissionError):
     """Raised when user role does not permit invoking a tool."""
     pass
 
+class CircuitBreaker:
+    """Thread-safe consecutive-failure circuit breaker (OPEN after N errors for cooldown)."""
+
+    def __init__(self, failure_threshold: int = 3, cooldown_seconds: float = 30.0):
+        self._lock = threading.RLock()
+        self.failure_threshold = failure_threshold
+        self.cooldown_seconds = cooldown_seconds
+        self._consecutive_failures = 0
+        self._open_until = 0.0
+
+    def is_open(self) -> bool:
+        with self._lock:
+            now = time.time()
+            if now < self._open_until:
+                return True
+            if self._open_until > 0.0 and now >= self._open_until:
+                self._open_until = 0.0
+                self._consecutive_failures = 0
+            return False
+
+    def record_success(self) -> None:
+        with self._lock:
+            self._consecutive_failures = 0
+            self._open_until = 0.0
+
+    def record_failure(self, cooldown_seconds: float | None = None) -> bool:
+        """Records failure; returns True if circuit tripped OPEN."""
+        with self._lock:
+            self._consecutive_failures += 1
+            if self._consecutive_failures >= self.failure_threshold:
+                cd = cooldown_seconds if cooldown_seconds is not None else self.cooldown_seconds
+                self._open_until = time.time() + cd
+                return True
+            return False
+
+    def reset(self) -> None:
+        with self._lock:
+            self._consecutive_failures = 0
+            self._open_until = 0.0
+
+
 class GlobalRateLimiter:
     """
-    In-memory rate limiter and daily quota tracker for Gemini API free tier.
+    Thread-safe rate limiter, daily quota tracker, and circuit breaker for Gemini API.
     - Limits to 12 requests per minute.
     - Tracks daily usage against GEMINI_DAILY_LIMIT (default 1400).
     - Resets daily counter at 00:00 Pacific Time (PT).
-    - Manages temporary 60-second cooldown on 429 exhaustion.
+    - Manages temporary cooldown on 429/5xx exhaustion and 3-failure circuit breaker.
     """
     def __init__(self):
+        self._lock = threading.RLock()
         self._minute_calls = []
         self._cooldown_until = 0.0
         self._daily_count = 0
         self._current_pt_date = self._get_pacific_date()
+        self._circuit = CircuitBreaker(failure_threshold=3, cooldown_seconds=30.0)
 
     def _get_pacific_date(self):
         """
@@ -47,44 +91,60 @@ class GlobalRateLimiter:
         return datetime.now(pt_tz).date()
 
     def check_and_increment(self):
-        now = time.time()
+        with self._lock:
+            now = time.time()
 
-        # Check cooldown
-        if now < self._cooldown_until:
-            wait_sec = int(self._cooldown_until - now)
-            raise QuotaExhaustedError(f"Gemini API in temporary cooldown. Try again in {wait_sec}s.")
+            if self._circuit.is_open() or now < self._cooldown_until:
+                wait_sec = max(1, int(self._cooldown_until - now)) if now < self._cooldown_until else 30
+                raise QuotaExhaustedError(f"Gemini API in temporary cooldown. Try again in {wait_sec}s.")
 
-        # Check daily reset
-        today_pt = self._get_pacific_date()
-        if today_pt != self._current_pt_date:
-            self._daily_count = 0
-            self._current_pt_date = today_pt
+            # Check daily reset
+            today_pt = self._get_pacific_date()
+            if today_pt != self._current_pt_date:
+                self._daily_count = 0
+                self._current_pt_date = today_pt
 
-        limit = getattr(Config, 'GEMINI_DAILY_LIMIT', 1400)
-        if self._daily_count >= limit:
-            raise QuotaExhaustedError(
-                f"Daily free-tier Gemini quota ({limit} requests) reached. Resets at midnight Pacific Time."
-            )
+            limit = getattr(Config, 'GEMINI_DAILY_LIMIT', 1400)
+            if self._daily_count >= limit:
+                raise QuotaExhaustedError(
+                    f"Daily free-tier Gemini quota ({limit} requests) reached. Resets at midnight Pacific Time."
+                )
 
-        # Minute-level sliding window (12 calls / min)
-        cutoff = now - 60.0
-        self._minute_calls = [t for t in self._minute_calls if t > cutoff]
-        if len(self._minute_calls) >= 12:
-            earliest = self._minute_calls[0]
-            retry_after = max(1, int(60.0 - (now - earliest)))
-            raise QuotaExhaustedError(f"Rate limit exceeded (12 calls/min). Retry in {retry_after}s.")
+            # Minute-level sliding window (12 calls / min)
+            cutoff = now - 60.0
+            self._minute_calls = [t for t in self._minute_calls if t > cutoff]
+            if len(self._minute_calls) >= 12:
+                earliest = self._minute_calls[0]
+                retry_after = max(1, int(60.0 - (now - earliest)))
+                raise QuotaExhaustedError(f"Rate limit exceeded (12 calls/min). Retry in {retry_after}s.")
 
-        self._minute_calls.append(now)
-        self._daily_count += 1
+            self._minute_calls.append(now)
+            self._daily_count += 1
 
     def mark_exhausted(self, cooldown_seconds: float = 60.0):
-        self._cooldown_until = time.time() + cooldown_seconds
+        with self._lock:
+            self._cooldown_until = time.time() + cooldown_seconds
+            self._circuit.record_failure(cooldown_seconds=cooldown_seconds)
+
+    def record_success(self):
+        with self._lock:
+            self._circuit.record_success()
+
+    def record_failure(self, cooldown_seconds: float = 30.0) -> bool:
+        with self._lock:
+            return self._circuit.record_failure(cooldown_seconds=cooldown_seconds)
+
+    def is_circuit_open(self) -> bool:
+        with self._lock:
+            return self._circuit.is_open() or time.time() < self._cooldown_until
 
     def reset(self):
-        self._minute_calls = []
-        self._cooldown_until = 0.0
-        self._daily_count = 0
-        self._current_pt_date = self._get_pacific_date()
+        with self._lock:
+            self._minute_calls = []
+            self._cooldown_until = 0.0
+            self._daily_count = 0
+            self._current_pt_date = self._get_pacific_date()
+            self._circuit.reset()
 
 GLOBAL_LIMITER = GlobalRateLimiter()
 
@@ -104,7 +164,9 @@ def call_gemini_with_backoff(dispatch_fn: Callable, *args, **kwargs) -> Any:
         genai_errors = None
 
     try:
-        return dispatch_fn(*args, **kwargs)
+        res = dispatch_fn(*args, **kwargs)
+        GLOBAL_LIMITER.record_success()
+        return res
 
     except Exception as err:
         # Check for Google GenAI ClientError / ServerError

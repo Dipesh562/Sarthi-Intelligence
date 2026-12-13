@@ -1912,6 +1912,9 @@
                                 <p style="font-size:13px;color:var(--text-secondary);margin:0" data-i18n="assistant_card_sub">Instant SQL store data & Gemini AI assistance by voice or text</p>
                             </div>
                             <div class="d-flex align-items-center gap-2">
+                                <button id="btn-toggle-chotu" type="button" class="btn btn-sm btn-outline-primary" onclick="toggleChotuContinuousMode()">
+                                    <i class="fa-solid fa-ear-listen me-1"></i> <span id="chotu-btn-text">Start Chotu Mode</span>
+                                </button>
                                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1" style="font-size:12px" title="Powered by Sarvam AI TTS">
                                     <i class="fa-solid fa-volume-high me-1"></i> Voice: Sarvam Aayan
                                 </span>
@@ -1924,6 +1927,10 @@
                     <div class="card-body-vs">
                         <div class="privacy-note p-2 mb-3 rounded" id="chotu-privacy-note" style="background:var(--primary-light);font-size:12px;color:var(--text-secondary);border:1px solid #bfdbfe;">
                             🎙 <strong>Voice & Speech:</strong> Chotu speaks using <strong>Sarvam AI (Aayan voice persona)</strong> with natural Hindi/Marathi/English expression, backed by automatic offline browser fallback.
+                        </div>
+                        <div id="chotu-status-bar" class="d-none d-flex align-items-center justify-content-between p-2 mb-3 rounded border" style="background:#f8fafc;font-size:12px;">
+                            <span id="chotu-status-label"><i class="fa-solid fa-circle-dot text-danger fa-fade me-1"></i> <strong id="chotu-listening-badge">Chotu Sun Raha Hai...</strong> (Boliye: "Hey Chotu...")</span>
+                            <span id="chotu-mode-tag" class="badge bg-secondary">Wake Word Mode</span>
                         </div>
                         <div class="chat-suggestions" id="chat-suggestions-container">
                             <button class="chat-suggest-chip" onclick="askAI(this.innerText)"><i class="fa-solid fa-chart-line me-1 text-primary"></i> Today's sales?</button>
@@ -3621,6 +3628,12 @@
                     'service-not-allowed': 'Speech service not allowed on this browser.',
                 };
                 const msg = errorMessages[e.error];
+                if ((e.error === 'network' || e.error === 'service-not-allowed') && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                    _useMediaRecorderFallback = true;
+                    showToast('Switching to audio upload fallback...', 'info');
+                    setTimeout(() => { _startMediaRecorder(); }, 100);
+                    return;
+                }
                 if (msg) showToast(msg, 'error');
                 console.warn('Speech recognition error:', e.error);
             };
