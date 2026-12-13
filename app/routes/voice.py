@@ -234,6 +234,7 @@ def process_voice_bill():
             "match_tier": match_tier,
             "product_match_tiers": product_match_tiers,
         }
+        credit_warning = BillingEngine._resolve_credit_warning(get_active_store_id(), resolved_customer_id)
         logger.info("Voice process_bill clarification: store_id=%s %s", get_active_store_id(), telemetry)
         return jsonify({
             "session_id": session_id,
@@ -241,6 +242,7 @@ def process_voice_bill():
             "status": "needs_clarification",
             "clarifications": clarifications_needed,
             "partial_matched_items": matched_items,
+            "credit_warning": credit_warning,
             "telemetry": telemetry,
         }), 200
 
@@ -296,6 +298,7 @@ def process_voice_bill():
         "status": "draft_created",
         "payment_status": payment_status,
         "draft_bill": draft_bill,
+        "credit_warning": draft_bill.get("credit_warning"),
         "readback_text": readback_text,
         "telemetry": telemetry,
     }), 201

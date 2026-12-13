@@ -81,14 +81,27 @@ class BillingEngine:
         db.session.add(draft_obj)
         db.session.commit()
 
-        return draft_obj.to_dict()
+        result = draft_obj.to_dict()
+        result["credit_warning"] = BillingEngine._resolve_credit_warning(store_id, customer_id)
+        return result
+
+    @staticmethod
+    def _resolve_credit_warning(store_id: int, customer_id: int = None):
+        if customer_id is None:
+            return None
+        from config import Config
+        if not getattr(Config, "ENABLE_CREDIT_WARNING", True):
+            return None
+        return KhataEngine.get_customer_credit_warning(store_id, customer_id)
 
     @staticmethod
     def get_draft_bill(draft_bill_id: str, store_id: int) -> dict:
         draft_obj = DraftBill.query.filter_by(draft_bill_id=draft_bill_id, store_id=store_id).first()
         if not draft_obj:
             return None
-        return draft_obj.to_dict()
+        result = draft_obj.to_dict()
+        result["credit_warning"] = BillingEngine._resolve_credit_warning(store_id, draft_obj.customer_id)
+        return result
 
     @staticmethod
     def void_draft_bill(draft_bill_id: str, store_id: int) -> bool:
