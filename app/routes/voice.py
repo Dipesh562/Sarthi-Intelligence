@@ -45,6 +45,7 @@ def transcribe():
             audio_bytes,
             filename=audio_filename,
             language_hint=language_hint,
+            store_id=get_active_store_id(),
         )
         transcript = stt_res.get('transcript', '')
         confidence = stt_res.get('confidence', 0.0)
