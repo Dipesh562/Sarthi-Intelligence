@@ -169,7 +169,11 @@ def process_voice_bill():
             if last_item_ref:
                 raw_text = last_item_ref.get('raw_text') or last_item_ref.get('name') or raw_text
 
-        match_result = ProductMatchingEngine.match_product(get_active_store_id(), raw_text)
+        match_result = ProductMatchingEngine.match_product(
+            get_active_store_id(),
+            raw_text,
+            customer_id=resolved_customer_id,
+        )
         product_match_tiers.append(match_result.get('stage') or ('unmatched' if not match_result.get('matched') else 'fuzzy'))
 
         if match_result['matched'] and match_result['product']:

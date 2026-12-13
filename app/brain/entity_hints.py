@@ -7,7 +7,7 @@ from app.services.product_matching import ProductMatchingEngine, _normalize_mult
 # Words commonly used in retail analytics queries that should not be mistaken for product names
 QUERY_STOPWORDS = {
     # Commerce concepts
-    'sale', 'sales', 'vikri', 'biki', 'bikri', 'vikle', 'khaple', 'total', 'profit', 'nafa', 'fayda', 'nuksan', 'loss',
+    'sale', 'sales', 'vikri', 'bika', 'biki', 'bike', 'bikri', 'vikle', 'khaple', 'total', 'profit', 'nafa', 'fayda', 'nuksan', 'loss',
     'margin', 'udhaar', 'khata', 'baki', 'balance', 'due', 'bill', 'bills', 'bille', 'cash', 'jama', 'naame', 'credit',
     'stock', 'mal', 'maal', 'saman', 'vastu', 'inventory', 'bhav', 'rate', 'kimmat', 'price',
     # Quantifiers & Superlatives

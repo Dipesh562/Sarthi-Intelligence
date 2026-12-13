@@ -18,4 +18,5 @@ class ProductSynonym(db.Model):
 
     __table_args__ = (
         db.Index('idx_syn_store_term', 'store_id', 'term'),
+        db.UniqueConstraint('store_id', 'term', 'maps_to_product_id', name='uq_synonym_store_term_product'),
     )

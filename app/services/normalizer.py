@@ -69,25 +69,25 @@ KIRANA_LEXICON: Dict[str, str] = {
     "चाय": "tea", "चाई": "tea", "चहा": "tea",
     "कॉफी": "coffee", "कोफी": "coffee", "काफी": "coffee",
     "चीनी": "sugar", "शक्कर": "sugar", "साखर": "sugar", "sakhar": "sugar",
-    "दाल": "dal", "डाळ": "dal", "तूर": "toor", "मूग": "moong", "मूंग": "moong",
+    "दाल": "dal", "डाळ": "dal", "तूर": "toor", "तुवर": "tuvar", "वरण": "varan", "मूग": "moong", "मूंग": "moong",
     "चावल": "rice", "तांदूळ": "rice",
     "कांदा": "onion", "प्याज": "onion",
     "बटाटा": "potato", "आलू": "potato",
     "टमाटर": "tomato", "टोमॅटो": "tomato",
-    "मैगी": "maggi", "मॅगी": "maggi",
+    "मैगी": "maggi", "मॅगी": "maggi", "नूडल्स": "noodles",
     "बिस्कुट": "biscuit", "बिस्किट": "biscuit", "बिस्कीट": "biscuit",
     "साबुन": "soap", "साबू": "soap", "डिटर्जेंट": "detergent", "शैम्पू": "shampoo",
     "क्रीम": "cream", "टूथपेस्ट": "toothpaste", "मैदा": "maida",
     "सूजी": "suji", "रवा": "rava",
     "हल्दी": "haldi", "हळद": "haldi",
-    "मिर्च": "mirchi", "मिरची": "mirchi", "हरी": "hari", "हिरवी": "hirvi",
-    "लहसुन": "lahsun", "लसूण": "lasun",
+    "मिर्च": "mirchi", "मिरची": "mirchi", "हरा": "hari", "हरी": "hari", "हिरवी": "hirvi",
+    "लहसुन": "lahsun", "लहसन": "lahsun", "लसूण": "lasun",
     "बासमती": "basmati",
     "बटर": "butter", "मक्खन": "butter",
     "धनिया": "dhania", "धणे": "dhania",
     "जीरा": "jeera", "जिरे": "jeera",
-    "आटा": "atta", "अटा": "atta", "आटे": "atta", "कणिक": "atta",
-    "फॉर्चून": "fortune", "फोर्चून": "fortune", "फार्चून": "fortune", "फॉर्चन": "fortune", "फॉर्च्युन": "fortune", "फॉर्च्यून": "fortune",
+    "आटा": "aata", "अटा": "aata", "आटे": "aata", "कणिक": "aata",
+    "फॉर्चून": "fortune", "फोर्चून": "fortune", "फार्चून": "fortune", "फार्च्यून": "fortune", "फॉर्चन": "fortune", "फॉर्च्युन": "fortune", "फॉर्च्यून": "fortune",
     "अमूल": "amul",
     "आशीर्वाद": "ashirvaad", "अशिर्वाद": "ashirvaad", "आशिरवाद": "ashirvaad",
     "टाटा": "tata", "नेस्काफे": "nescafe", "नेस्कफे": "nescafe",
@@ -233,8 +233,16 @@ def extract_qty_and_unit(
         qty = default_qty
 
     raw_unit = m.group(2)
-    unit = normalize_unit(raw_unit) if raw_unit else "pc"
     item_text = (m.group(3) or "").strip()
+
+    # Check if unit was spoken after item text e.g. "1 nirma packet" when no leading unit was given
+    if not raw_unit and item_text:
+        tokens = item_text.split()
+        if tokens and tokens[-1].lower() in UNIT_ALIASES and len(tokens) > 1:
+            raw_unit = tokens[-1]
+            item_text = " ".join(tokens[:-1]).strip()
+
+    unit = normalize_unit(raw_unit) if raw_unit else "pc"
 
     if expand_dozen and unit == "dozen":
         qty = qty * Decimal("12")

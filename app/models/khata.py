@@ -18,4 +18,5 @@ class KhataEntry(db.Model):
 
     __table_args__ = (
         db.Index('idx_khata_customer', 'customer_id', 'created_at'),
+        db.Index('ix_khata_store_customer_created', 'store_id', 'customer_id', 'created_at'),
     )

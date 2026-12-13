@@ -25,7 +25,7 @@ def test_no_float_in_normalizer():
 
 def test_devanagari_digits_and_cardinals():
     assert normalize_devanagari_digits("२.५ किलो") == "2.5 किलो"
-    assert normalize_multilingual("२ किलो आटा") == "2 kg atta"
+    assert normalize_multilingual("२ किलो आटा") == "2 kg aata"
     res = extract_qty_and_unit("तीन पैकेट मॅगी")
     assert res["quantity"] == Decimal("3")
     assert res["unit"] == "packet"

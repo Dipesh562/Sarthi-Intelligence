@@ -97,6 +97,7 @@ _NOISE_WORDS = frozenset({
     "ke", "ko", "me", "pe", "ka", "ki", "hai", "aur", "and",
     "do", "de", "bhi", "ek", "ne", "se", "karo", "kara", "kijiye",
     "rupaye", "rupees", "rs", "inr", "likho", "daal", "dalna",
+    "bhaiya", "ji", "please", "add", "to", "for", "create", "bill", "credit",
 })
 
 _UNIT_TOKENS = "|".join(
@@ -104,12 +105,24 @@ _UNIT_TOKENS = "|".join(
 )
 
 
+_DEVANAGARI_INTENT_MAP.update({
+    "खात्यात": "khate",
+    "उधारीवर": "udhaar",
+    "टाक": "likho",
+    "लिहा": "likho",
+    "लिखा": "likho",
+    "भैया": "bhaiya",
+    "संतोष": "santosh",
+    "प्रिया": "priya",
+})
+
 def _normalize_intent_text(utterance: str) -> str:
     """Normalizes Devanagari digits/intent cues + multilingual SKU/unit words cleanly."""
     if not utterance:
         return ""
     text = normalize_devanagari_digits(utterance.strip())
-    # Handle attached Marathi suffixes like "महेशने" -> "महेश ने" BEFORE word map
+    # Handle attached Marathi suffixes like "महेशने", "महेशच्या", "संतोषच्या"
+    text = re.sub(r"([\u0900-\u097F]+)च्या\b", r"\1 ke", text)
     text = re.sub(r"([\u0900-\u097F]+)ने\b", r"\1 ne", text)
     text = re.sub(r"([\u0900-\u097F]+)चे\b", r"\1 ka", text)
 
@@ -157,7 +170,7 @@ def _extract_items_decimal(text: str, raw_fallback: str) -> List[Dict[str, Any]]
     for chunk in _split_item_chunks(text):
         parsed = extract_qty_and_unit(chunk)
         raw_item = re.sub(
-            r"\b(ke|ko|me|pe|ka|ki|hai|aur|and|ani|do|de|bhi|likho|chahiye|dena)\b",
+            r"\b(ke|ko|me|pe|ka|ki|hai|aur|and|ani|do|de|bhi|likho|chahiye|dena|bhaiya|ji|please)\b",
             " ",
             parsed.get("item_text") or "",
             flags=re.IGNORECASE,
@@ -513,17 +526,32 @@ class LocalIntentParser:
         customer_name = None
         working_text = norm_text
 
-        cust_match = re.search(r"\b([a-zA-Z]+)\s+(?:ke\s+khate|ke\s+khata|ko|ka)(?:\s+(?:me|pe))?\b", working_text, re.IGNORECASE)
-        if cust_match and cust_match.group(1).lower() not in {"kilo", "gram", "litre", "liter", "packet"}:
-            customer_name = cust_match.group(1).capitalize()
+        # Handle English prefixes: "create credit bill for Priya ...", "add 2 ... to Rahul khata"
+        m_en_cust = re.search(r"\b(?:create\s+(?:credit\s+)?bill\s+for|bill\s+for)\s+([a-zA-Z]+)\b", working_text, re.IGNORECASE)
+        if m_en_cust:
+            customer_name = m_en_cust.group(1).capitalize()
             working_text = re.sub(
-                r"\b[a-zA-Z]+\s+(?:ke\s+khate|ke\s+khata|ko|ka)(?:\s+(?:me|pe))?\b",
+                r"\b(?:create\s+(?:credit\s+)?bill\s+for|bill\s+for)\s+[a-zA-Z]+\b",
+                " ",
+                working_text,
+                flags=re.IGNORECASE,
+            )
+        m_to_khata = re.search(r"\bto\s+([a-zA-Z]+)\s+(?:khata|khate|account)\b", working_text, re.IGNORECASE)
+        if m_to_khata:
+            customer_name = customer_name or m_to_khata.group(1).capitalize()
+            working_text = re.sub(r"\bto\s+[a-zA-Z]+\s+(?:khata|khate|account)\b", " ", working_text, flags=re.IGNORECASE)
+
+        cust_match = re.search(r"\b([a-zA-Z]+)\s+(?:ke\s+khate|ke\s+khata|ke\s+udhaar|ko|ka)(?:\s+(?:me|pe))?\b", working_text, re.IGNORECASE)
+        if cust_match and cust_match.group(1).lower() not in {"kilo", "gram", "litre", "liter", "packet"}:
+            customer_name = customer_name or cust_match.group(1).capitalize()
+            working_text = re.sub(
+                r"\b[a-zA-Z]+\s+(?:ke\s+khate|ke\s+khata|ke\s+udhaar|ko|ka)(?:\s+(?:me|pe))?\b",
                 " ",
                 working_text,
                 flags=re.IGNORECASE,
             )
 
-        working_text = re.sub(r"\b(udhaar|khata|credit|paid|online|cash|likho)\b", " ", working_text, flags=re.IGNORECASE)
+        working_text = re.sub(r"\b(udhaar|khata|khate|credit|paid|online|cash|likho|create|bill|add)\b", " ", working_text, flags=re.IGNORECASE)
         working_text = re.sub(r"\s+", " ", working_text).strip()
 
         items = _extract_items_decimal(working_text, utterance)

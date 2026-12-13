@@ -32,6 +32,7 @@ class Config:
     # Feature Flags
     ENABLE_CSRF = os.environ.get('ENABLE_CSRF', 'false').lower() == 'true'
     ENABLE_PG_RLS = os.environ.get('ENABLE_PG_RLS', 'false').lower() == 'true'
+    MATCHER_STAGE4_ENABLED = os.environ.get('MATCHER_STAGE4_ENABLED', 'true').lower() == 'true'
     
     # Demo Seed Gate (default True for demo mode)
     SEED_DEMO = os.environ.get('SEED_DEMO', 'true').lower() == 'true'

@@ -84,4 +84,8 @@ def test_alembic_stamp_baseline_and_upgrade_on_create_all_db_with_backfill(tmp_p
 
             insp = inspect(db.engine)
             assert "idempotency_keys" in set(insp.get_table_names())
+            syn_uniques = {uc["name"] for uc in insp.get_unique_constraints("product_synonyms")}
+            assert "uq_synonym_store_term_product" in syn_uniques
+            khata_indexes = {ix["name"] for ix in insp.get_indexes("khata_entries")}
+            assert "ix_khata_store_customer_created" in khata_indexes
         db.engine.dispose()
