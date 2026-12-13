@@ -12,7 +12,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `main` | `main.index` | `GET` | `/` | Public | Public | N/A | Serves PWA `templates/index.html` |
 | `main` | `main.manifest` | `GET` | `/manifest.json` | Public | Public | N/A | PWA manifest |
-| `main` | `main.service_worker` | `GET` | `/sw.js` | Public | Public | N/A | Currently network-only stub; upgraded in `P8-1` |
+| `main` | `main.service_worker` | `GET` | `/sw.js` | Public | Public | N/A | `P1-7`: precaches read-only app shell (`/`, `/manifest.json`, `chotu.js`, `offline_catalog.js`, `wake_aliases.json`); `P8` adds mutation queue |
 | `health` | `health.health_check` | `GET` | `/health` | Public | Public | N/A | Liveness probe |
 | `auth` | `auth.register_owner` | `POST` | `/api/v1/auth/register_owner` | Public | Public + rate limit | N/A | Creates store + owner |
 | `auth` | `auth.login` | `POST` | `/api/v1/auth/login` | Public | Public + DB rate limit (5/min, 20/hr) | N/A | `P0B-7`: DB `rate_limit_entries`, checks `Store.is_active` |
@@ -45,20 +45,20 @@
 | `customers` | `customers.create_customer` | `POST` | `/api/v1/customers` | `@login_required` | `@tenant_required` | N/A | Store-scoped |
 | `customers` | `customers.get_customer_khata` | `GET` | `/api/v1/customers/<int:customer_id>/khata` | `owner` (`P0B-7`) | `owner` | N/A | `P0B-7`: aligned with `ToolRouter` (`403` helper) |
 | `payments` | `payments.record_payment` | `POST` | `/api/v1/payments` | `@login_required` | `@tenant_required` | `X-Idempotency-Key` (`409` conflict) | `P0B-4`: DB `idempotency_keys` replaces RAM cache |
-| `billing` | `billing.create_draft_bill` | `POST` | `/api/v1/billing/create` | `@login_required` | `@tenant_required` | N/A | `0-HF`: enforces `Customer.store_id` (`404`) |
+| `billing` | `billing.create_draft_bill` | `POST` | `/api/v1/billing/create` | `@login_required` | `@tenant_required` | N/A | `0-HF`: enforces `Customer.store_id` (`404`); `P1-6`: attaches FIFO `credit_warning` |
 | `billing` | `billing.confirm_bill` | `POST` | `/api/v1/billing/confirm` | `@login_required` | `@tenant_required` | `X-Idempotency-Key` (`409` conflict) | `0-HF`: `Customer.store_id` (`404`); `P0B-4/5`: DB `idempotency_keys`, sorted locks, atomic IST seq |
 | `billing` | `billing.void_draft_bill` | `DELETE` | `/api/v1/billing/<draft_bill_id>` | `@login_required` | `@tenant_required` | N/A | Store-scoped draft delete |
 | `receipts` | `receipts.generate_receipt` | `POST` | `/api/v1/receipts/generate` | `@login_required` | `@tenant_required` | N/A | `0-HF`: adds `Config.TWILIO_*` env attributes |
 | `receipts` | `receipts.view_receipt` | `GET` | `/api/v1/receipts/<int:txn_id>/view` | `@login_required` | `@tenant_required` | N/A | HTML receipt view |
 | `sales` | `sales.sales_summary` | `GET` | `/api/v1/sales/summary` | `owner` | `owner` + `@tenant_required` | N/A | Store-scoped summary |
 | `sales` | `sales.sales_history` | `GET` | `/api/v1/sales/history` | `@login_required` + `owner` | `owner` + `@tenant_required` | N/A | `0-HF`: `@login_required` + `@require_role('owner')` applied |
-| `voice` | `voice.transcribe` | `POST` | `/api/v1/voice/transcribe` | `@login_required` | `@tenant_required` + 5MB cap | N/A | P1-3 passes `filename` to `STTClient` |
-| `voice` | `voice.process_voice_bill` | `POST` | `/api/v1/voice/process_bill` | `@login_required` | `@tenant_required` | Optional | `P0B-6`: persists `disambiguation_state` + returns `draft_bill_id`; P1 adds normalizer + credit warning |
+| `voice` | `voice.transcribe` | `POST` | `/api/v1/voice/transcribe` | `@login_required` | `@tenant_required` + 5MB cap | N/A | `P1-3/5`: passes `filename` & top-50 `vocabulary`, returns `stt_latency_ms` & `stt_provider` |
+| `voice` | `voice.process_voice_bill` | `POST` | `/api/v1/voice/process_bill` | `@login_required` | `@tenant_required` | Optional | `P0B-6`: persists `disambiguation_state`; `P1`: returns `credit_warning` & `telemetry` (`llm_provider_used`, `fallback_triggered`, `match_tier`) |
 | `voice` | `voice.voice_feedback` | `POST` | `/api/v1/voice/feedback` | `@login_required` | `@tenant_required` | N/A | `0-HF`: checks `chosen_product_id` `Product.store_id` (`404`) |
 | `voice` | `voice.text_to_speech` | `POST` | `/api/v1/voice/tts` | `@login_required` | `@tenant_required` | N/A | Sarvam TTS + native fallback |
 | `ai` | `ai.understand` | `POST` | `/api/v1/ai/understand` | `@login_required` | `@tenant_required` | N/A | Stateless NLP parse |
 | `assistant` | `assistant.query_assistant` | `POST` | `/api/v1/assistant/query` | `@login_required` + `owner` financial | `owner` (financial intents) | N/A | `P0B-7`: restricts sales/profit/udhaar to `owner` (`403`) |
-| `alerts` | `alerts.get_dashboard_alerts` | `GET` | `/api/v1/alerts` | `@login_required` | `owner` (udhaar) / `helper` (stock) | N/A | `P0B-7`: redacts `udhaar_alerts` for `helper` |
+| `alerts` | `alerts.get_dashboard_alerts` | `GET` | `/api/v1/alerts` | `@login_required` | `owner` (udhaar) / `helper` (stock) | N/A | `P0B-7`: redacts `udhaar_alerts` for `helper`; `P1-6`: includes `oldest_unpaid_days`, `avg_repayment_days`, `risk_level` |
 | `chat` | `chat.chat_turn` | `POST` | `/api/v1/chat/turn` | `@login_required` | `@tenant_required` | N/A | ToolRouter enforces per-tool role |
 | `chat` | `chat.chat_confirm` | `POST` | `/api/v1/chat/confirm` | `@login_required` | `@tenant_required` | `ChatActionLog` + CAS | Executes pending confirm card |
 | `chat` | `chat.chat_cancel` | `POST` | `/api/v1/chat/cancel` | `@login_required` | `@tenant_required` | N/A | Cancels pending confirm |

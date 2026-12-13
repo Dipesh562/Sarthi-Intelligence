@@ -1,8 +1,8 @@
 # Sarthi Intelligence — Planning & Execution Progress
 
 **Plan Run Status:** Complete (all planning docs under `docs/sarthi-plan/`)  
-**Current Implementation Phase:** **Phase 1 — Resilient Voice & Counter** (Branch: `feat/phase-1-resilient-voice`)  
-**Next Incomplete Phase:** **Phase 1** (in progress)  
+**Current Implementation Phase:** **Phase 1 — Resilient Voice & Counter** (Complete locally on `feat/phase-1-resilient-voice`; awaiting real audio/API keys for live X1 & AI eval)  
+**Next Incomplete Phase:** **Phase 2 — Data Health ("Maal Aaya" & "Nahi Tha")** (blocked on `"CONTINUE"`)  
 **Updated:** 2026-12-13
 
 ## Phase 1 Plan (`feat/phase-1-resilient-voice`)
@@ -23,6 +23,13 @@
 - [x] `P1-4`: Migration `004_voice_khata.py` (`revises 003_rls`; dedupes `product_synonyms` & adds `uq_synonym_store_term_product` + `ix_khata_store_customer_created`), `ProductMatchingEngine` Stage-4 context ranking (`0.50*Text + 0.30*Velocity + 0.20*CustomerHistory`, `MATCHER_STAGE4_ENABLED`), `evidence_count >= 2` synonym promotion & `IntegrityError` handling, `88/10` / `65-87` thresholds, `entity_hints.py` `'bika'`/`'bike'` stopwords, `tests/unit/test_product_matching_cascade.py` (`325 passed, 1 skipped` pytest, `8/8` JS, `47/47` Brain SQL, `160` Golden offline Intent `99.38%` / Qty+Unit `97.45%` / Top-1 SKU `93.88%`)
 - [x] `P1-5`: X1 fair STT A/B adapter (`STTProvider`, `GeminiSTTProvider`, `SarvamSaarasProvider` with symmetrical `get_store_stt_vocabulary(store_id, limit=50, max_chars=64)`), `scripts/eval_stt_ab.py`, `docs/sarthi-plan/x1_stt_ab_report.md` (**GATE BLOCKED FOR LIVE X1 METRICS**: 0/50 real shop audio clips & no live keys; adapter + mocks + fair parity verified via `tests/unit/test_stt_sarvam_mock.py`, `329 passed, 1 skipped` pytest)
 - [x] `P1-6`: `KhataEngine.get_customer_credit_summary()` & `get_customer_credit_warning()` FIFO unpaid aging + average repayment days in pure `Decimal` (`>500.00` INR and `>14d`), `ENABLE_CREDIT_WARNING`, surfaced on `BillingEngine` (`create_draft_bill` & `get_draft_bill`), `voice.py`, and real `oldest_unpaid_days`/`risk_level` in `alerts.py`, `tests/unit/test_khata_credit_warning.py` (`332 passed, 1 skipped` pytest, `8/8` JS, `47/47` Brain SQL)
+- [x] `P1-7`: UI `.clarify-chip-btn` disambiguation chips & `#draft-credit-warning-badge` in `index.html`, read-only app-shell `/sw.js` precaching (`main.py`), IndexedDB store-scoped `OfflineCatalogCache` (`static/js/offline_catalog.js`, cleared on `switchActiveStore` & `logoutActiveSession`), `tests/js/test_offline_catalog.test.js`, `tests/unit/test_phase1_ui_offline.py`, `docs/sarthi-plan/pilot_t1_script.md`, `docs/sarthi-plan/api_contract_v1.md`
+- **Phase 1 Gate Verification (`feat/phase-1-resilient-voice`):**
+  - `pytest -q`: `334 passed, 1 skipped` (live Postgres RLS test skipped locally; `POSTGRES_TEST_URL` unset)
+  - `node --test tests/js/*.test.js`: `9/9` passing (`chotu.js` + `offline_catalog.js`)
+  - `scripts/eval_brain_sql.py`: `47/47` passing (`10/10` attacks blocked, `37/37` queries)
+  - `scripts/eval_voice_golden.py --mode offline`: Intent `99.38%` (`159/160`), Qty+Unit `97.45%` (`153/157`), Top-1 SKU `93.88%` (`138/147`), Ambiguous `90.00%` (`9/10`), p95 `14.42ms`
+  - **Blocked on external credentials/assets (not fabricated):** X1 live STT A/B (`0/50` real shop clips in repo & no live `SARVAM_API_KEY`/`GEMINI_API_KEY`) and `--mode live` golden AI evaluation (`>=90%` live Gemini mode).
 
 ## Phase 0B Plan (Order: P0B-1, 2, 3, 4, 5, 6, 9, 7, 8)
 - **Tasks:**

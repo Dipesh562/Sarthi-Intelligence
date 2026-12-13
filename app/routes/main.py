@@ -34,23 +34,53 @@ def manifest():
 @main_bp.route('/sw.js', methods=['GET'])
 def service_worker():
     sw_code = """
-// Network-first Service Worker for Vyapar Saarthi
+// Read-only App-Shell Precache + Safe Network-First Service Worker (Phase 1 / P1-7)
+const CACHE_NAME = 'vyapar-saarthi-shell-v1';
+const APP_SHELL_URLS = [
+    '/',
+    '/manifest.json',
+    '/static/js/chotu.js',
+    '/static/js/offline_catalog.js',
+    '/static/data/wake_aliases.json'
+];
+
 self.addEventListener('install', event => {
-    self.skipWaiting();
+    event.waitUntil(
+        caches.open(CACHE_NAME)
+            .then(cache => cache.addAll(APP_SHELL_URLS))
+            .catch(() => {})
+            .then(() => self.skipWaiting())
+    );
 });
 
 self.addEventListener('activate', event => {
-    event.waitUntil(self.clients.claim());
+    event.waitUntil(
+        caches.keys().then(keys => Promise.all(
+            keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
+        )).then(() => self.clients.claim())
+    );
 });
 
 self.addEventListener('fetch', event => {
-    // Network-first for all API and HTML page requests
-    event.respondWith(
-        fetch(event.request).catch(err => {
-            console.log('Network request failed, falling back to cache if available:', event.request.url);
-            return caches.match(event.request);
-        })
-    );
+    if (event.request.method !== 'GET') return;
+    const url = new URL(event.request.url);
+    if (url.pathname.startsWith('/static/')) {
+        event.respondWith(
+            caches.match(event.request).then(cached => cached || fetch(event.request))
+        );
+        return;
+    }
+    if (url.pathname === '/' || url.pathname === '/manifest.json') {
+        event.respondWith(
+            fetch(event.request)
+                .then(res => {
+                    const clone = res.clone();
+                    caches.open(CACHE_NAME).then(c => c.put(event.request, clone)).catch(() => {});
+                    return res;
+                })
+                .catch(() => caches.match(event.request))
+        );
+    }
 });
 """
     return Response(sw_code, mimetype='application/javascript')

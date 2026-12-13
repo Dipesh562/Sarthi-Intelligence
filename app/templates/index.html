@@ -1601,6 +1601,9 @@
                 <button class="btn-ghost" onclick="autoLoginOwner()" style="background:var(--surface2);border:none;border-radius:8px;padding:8px 14px;font-family:'Inter',sans-serif;font-size:13px;font-weight:500;color:var(--text-secondary);cursor:pointer;" title="Refresh Data">
                     <i class="fa-solid fa-arrows-rotate me-1"></i> <span data-i18n="btn_refresh">Refresh</span>
                 </button>
+                <button id="btn-logout-session" class="btn-ghost" onclick="logoutActiveSession()" style="background:var(--surface2);border:none;border-radius:8px;padding:8px 12px;font-family:'Inter',sans-serif;font-size:13px;font-weight:500;color:var(--text-secondary);cursor:pointer;" title="Logout & Clear Offline Cache">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
             </div>
         </div>
 
@@ -2494,6 +2497,7 @@
     ══════════════════════════════════════════════════════════ -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/static/js/chotu.js"></script>
+    <script src="/static/js/offline_catalog.js"></script>
     <script>
         /* ═══ MULTI-LANGUAGE TRANSLATION SYSTEM (English, Hindi, Marathi, Hinglish) ═══ */
         const TRANSLATIONS = {
@@ -3825,6 +3829,17 @@
             }
         }
 
+        async function logoutActiveSession() {
+            if (window.OfflineCatalogCache) {
+                try { await OfflineCatalogCache.clearCatalogCache(); } catch (e) {}
+            }
+            try {
+                await fetch('/api/v1/auth/logout', { method: 'POST' });
+            } catch (e) {}
+            currentActiveStore = null;
+            window.location.reload();
+        }
+
         /* ═══ STORE MANAGEMENT ═══════════════════════════════════ */
         let userStoresList = [];
         let currentActiveStore = null;
@@ -3965,6 +3980,9 @@
                 });
 
                 if (res.ok) {
+                    if (window.OfflineCatalogCache) {
+                        try { await OfflineCatalogCache.clearCatalogCache(); } catch (e) {}
+                    }
                     showToast(`Switched active session to "${storeName}"`, 'success');
                     
                     const storesModalEl = document.getElementById('modalStores');
@@ -4076,15 +4094,28 @@
 
         /* ═══ INVENTORY ══════════════════════════════════════════ */
         async function loadInventory() {
+            const tbody = document.getElementById('inventory-table-body');
+            const searchTerm = (document.getElementById('inventory-search-input')?.value || '').trim();
+            const activeStoreId = currentActiveStore ? currentActiveStore.store_id : null;
+            let data = null;
             try {
                 let queryParams = "";
-                const searchTerm = document.getElementById('inventory-search-input').value.trim();
                 if (searchTerm) queryParams = `?q=${encodeURIComponent(searchTerm)}`;
 
                 const res = await fetch(`/api/v1/products/search${queryParams}`);
                 if (!res.ok) return;
-                const data = await res.json();
-                const tbody = document.getElementById('inventory-table-body');
+                data = await res.json();
+                if (!searchTerm && activeStoreId && window.OfflineCatalogCache) {
+                    OfflineCatalogCache.saveCatalog(activeStoreId, data, []).catch(() => {});
+                }
+            } catch (e) {
+                if (activeStoreId && window.OfflineCatalogCache) {
+                    data = await OfflineCatalogCache.searchLocal(activeStoreId, searchTerm);
+                    showToast('Offline mode: showing cached store catalog.', 'info');
+                }
+            }
+            if (!Array.isArray(data)) return;
+            try {
                 tbody.innerHTML = '';
 
                 let inStock = 0, lowStock = 0, outOfStock = 0;
@@ -4559,9 +4590,11 @@
 
             item.candidates.forEach((c, idx) => {
                 const optNum = idx + 1;
+                const brandTag = c.brand ? `<span class="badge bg-light text-secondary border me-1">${escapeHtml(c.brand)}</span>` : '';
+                const unitTag = c.unit ? `<small class="text-muted">(${escapeHtml(c.unit)})</small>` : '';
                 candidatesDiv.innerHTML += `
-                    <button class="clarify-btn" onclick="selectClarifiedProduct(${c.product_id})">
-                        Option ${optNum}: ${escapeHtml(c.name)} — ₹${c.price}
+                    <button type="button" class="clarify-btn clarify-chip-btn rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1" data-product-id="${c.product_id}" onclick="selectClarifiedProduct(${c.product_id})">
+                        <span>Option ${optNum}:</span> ${brandTag}<strong>${escapeHtml(c.name)}</strong> ${unitTag} — ₹${Number(c.price || 0).toFixed(2)}
                     </button>
                 `;
                 spokenParts.push(`Option ${optNum}: ${c.name}.`);
@@ -4646,12 +4679,12 @@
             }
 
             document.getElementById('draft-id-badge').innerText = `ID: ${draft.draft_bill_id.substring(0, 8)}...`;
-            document.getElementById('cart-total-display').innerText = `₹${draft.total.toFixed(2)}`;
+            document.getElementById('cart-total-display').innerText = `₹${Number(draft.total || 0).toFixed(2)}`;
 
             document.getElementById('bill-empty-state').classList.add('d-none');
             document.getElementById('bill-items-list').classList.remove('d-none');
 
-            // Render warning banner if stock is insufficient
+            // Render warning banner if stock is insufficient or Khata credit-risk triggered
             let warningBanner = document.getElementById('draft-warnings-banner');
             if (!warningBanner) {
                 warningBanner = document.createElement('div');
@@ -4660,16 +4693,25 @@
                 parent.insertBefore(warningBanner, parent.firstChild);
             }
 
-            if (draft.warnings && draft.warnings.length > 0) {
-                let html = '<div style="background:var(--amber-light);border:1px solid var(--amber);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:12px">';
-                draft.warnings.forEach(w => {
-                    html += `<div style="color:#92400E;font-size:12px;font-weight:600">⚠️ Stock Warning: ${escapeHtml(w.product_name)} (Req: ${w.requested}, Available: ${w.available})</div>`;
-                });
-                html += '</div>';
-                warningBanner.innerHTML = html;
-            } else {
-                warningBanner.innerHTML = '';
+            let bannerHtml = '';
+            if (draft.credit_warning && draft.credit_warning.message) {
+                const cw = draft.credit_warning;
+                const badgeCls = cw.risk_level === 'HIGH' ? 'bg-danger text-white' : 'bg-warning text-dark';
+                bannerHtml += `
+                    <div id="draft-credit-warning-badge" class="d-flex align-items-center justify-content-between p-2 mb-2 rounded border border-danger-subtle" style="background:#fef2f2;color:#991b1b;font-size:12px;font-weight:600;">
+                        <span><i class="fa-solid fa-triangle-exclamation me-1"></i> Udhaar Risk (${escapeHtml(cw.risk_level || 'MEDIUM')}): ${escapeHtml(cw.message)}</span>
+                        <span class="badge ${badgeCls}">${cw.oldest_unpaid_days || 0}d due</span>
+                    </div>
+                `;
             }
+            if (draft.warnings && draft.warnings.length > 0) {
+                bannerHtml += '<div style="background:var(--amber-light);border:1px solid var(--amber);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:12px">';
+                draft.warnings.forEach(w => {
+                    bannerHtml += `<div style="color:#92400E;font-size:12px;font-weight:600">⚠️ Stock Warning: ${escapeHtml(w.product_name)} (Req: ${w.requested}, Available: ${w.available})</div>`;
+                });
+                bannerHtml += '</div>';
+            }
+            warningBanner.innerHTML = bannerHtml;
 
             const tbody = document.getElementById('cart-items-body');
             tbody.innerHTML = '';
@@ -4688,8 +4730,8 @@
                             <input type="number" class="qty-input" value="${item.quantity}" step="${step}" min="0.1" onchange="updateDraftItemQty(${item.product_id}, this.value)">
                             <button class="qty-btn" onclick="changeDraftItemQty(${item.product_id}, ${step})">+</button>
                         </div>
-                        <div style="font-size:12px;color:var(--text-secondary)">₹${item.unit_price.toFixed(0)}</div>
-                        <div style="text-align:right;font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;color:var(--green)">₹${item.line_total.toFixed(2)}</div>
+                        <div style="font-size:12px;color:var(--text-secondary)">₹${Number(item.unit_price || 0).toFixed(0)}</div>
+                        <div style="text-align:right;font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;color:var(--green)">₹${Number(item.line_total || 0).toFixed(2)}</div>
                         <div>
                             <button class="btn-remove-item" onclick="removeDraftItem(${item.product_id})" title="Remove item">
                                 <i class="fa-solid fa-trash-can"></i>
@@ -4797,10 +4839,20 @@
                 return;
             }
             const q = val.trim().toLowerCase();
+            const activeStoreId = currentActiveStore ? currentActiveStore.store_id : null;
+            let products = null;
             try {
                 const res = await fetch(`/api/v1/products/search?q=${encodeURIComponent(q)}`);
-                if (!res.ok) return;
-                const products = await res.json();
+                if (res.ok) {
+                    products = await res.json();
+                }
+            } catch (e) {
+                if (activeStoreId && window.OfflineCatalogCache) {
+                    products = await OfflineCatalogCache.searchLocal(activeStoreId, q);
+                }
+            }
+            if (!Array.isArray(products)) return;
+            try {
                 if (products.length === 0) {
                     dropdown.innerHTML = '<div class="p-2 text-center text-muted" style="font-size:12px">No products found</div>';
                     dropdown.classList.remove('d-none');
