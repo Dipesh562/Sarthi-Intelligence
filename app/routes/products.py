@@ -14,6 +14,7 @@ def list_products():
     List all active products for the authenticated user's store.
     """
     from app.utils.decimal_math import to_money, to_qty
+    is_owner = getattr(current_user, 'role', None) == 'owner'
     products = Product.query.filter_by(store_id=get_active_store_id(), is_active=True).all()
     result = []
     for p in products:
@@ -25,7 +26,7 @@ def list_products():
             "price": to_money(p.price),
             "category": p.category,
             "brand": p.brand,
-            "cost_price": to_money(p.cost_price) if p.cost_price is not None else None,
+            "cost_price": (to_money(p.cost_price) if p.cost_price is not None else None) if is_owner else None,
             "sku": p.sku,
             "barcode": p.barcode,
             "image_url": p.image_url,
@@ -120,11 +121,13 @@ def create_product():
             }
         }), 201
     except Exception as e:
+        import logging
+        logging.getLogger(__name__).exception("Product creation error: %s", e)
         db.session.rollback()
         return jsonify({
             "error": {
                 "code": "CREATE_PRODUCT_FAILED",
-                "message": str(e)
+                "message": "Failed to create product. Please check your input."
             }
         }), 500
 
@@ -283,6 +286,7 @@ def search_products():
                 continue
                 
         from app.utils.decimal_math import to_money, to_qty
+        is_owner = getattr(current_user, 'role', None) == 'owner'
         result.append({
             "product_id": p.product_id,
             "name": p.name,
@@ -290,7 +294,7 @@ def search_products():
             "price": to_money(p.price),
             "category": p.category,
             "brand": p.brand,
-            "cost_price": to_money(p.cost_price) if p.cost_price is not None else None,
+            "cost_price": (to_money(p.cost_price) if p.cost_price is not None else None) if is_owner else None,
             "sku": p.sku,
             "barcode": p.barcode,
             "image_url": p.image_url,

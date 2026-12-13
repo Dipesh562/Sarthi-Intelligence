@@ -27,18 +27,19 @@ def get_dashboard_alerts():
                 "unit": p.unit
             })
 
-    # 2. Payment due / Udhaar alerts
-    customers = Customer.query.filter_by(store_id=get_active_store_id()).all()
+    # 2. Payment due / Udhaar alerts (Owner only; helpers receive empty list)
     udhaar_alerts = []
-    for c in customers:
-        balance = to_money(KhataEngine.get_customer_balance(c.customer_id))
-        if balance > 0:
-            udhaar_alerts.append({
-                "customer_id": c.customer_id,
-                "name": c.name,
-                "phone": c.phone,
-                "outstanding_balance": balance
-            })
+    if getattr(current_user, 'role', None) == 'owner':
+        customers = Customer.query.filter_by(store_id=get_active_store_id()).all()
+        for c in customers:
+            balance = to_money(KhataEngine.get_customer_balance(c.customer_id))
+            if balance > 0:
+                udhaar_alerts.append({
+                    "customer_id": c.customer_id,
+                    "name": c.name,
+                    "phone": c.phone,
+                    "outstanding_balance": balance
+                })
 
     return jsonify({
         "low_stock_alerts": low_stock_alerts,

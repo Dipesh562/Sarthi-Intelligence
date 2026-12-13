@@ -42,11 +42,29 @@ def preview_csv_import():
         }), 400
 
     try:
-        stream = io.StringIO(file.stream.read().decode("UTF8"), newline=None)
+        raw_bytes = file.stream.read()
+        try:
+            text_data = raw_bytes.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            return jsonify({
+                "error": {
+                    "code": "INVALID_CSV",
+                    "message": "CSV file must be valid UTF-8 encoded text."
+                }
+            }), 400
+
+        stream = io.StringIO(text_data, newline=None)
         csv_input = csv.DictReader(stream)
-        
+        if not csv_input.fieldnames:
+            return jsonify({
+                "error": {
+                    "code": "INVALID_CSV",
+                    "message": "CSV file is empty or missing header row."
+                }
+            }), 400
+
         # Normalize headers to lowercase and strip spaces
-        headers = [h.strip().lower() for h in csv_input.fieldnames]
+        headers = [h.strip().lower() for h in csv_input.fieldnames if h is not None]
         
         # We need a mapping from possible header names to our expected keys
         header_mapping = {}
@@ -142,10 +160,12 @@ def preview_csv_import():
         }), 200
 
     except Exception as e:
+        import logging
+        logging.getLogger(__name__).exception("CSV preview parse error: %s", e)
         return jsonify({
             "error": {
                 "code": "CSV_PARSE_ERROR",
-                "message": f"Error parsing CSV file: {str(e)}"
+                "message": "Unable to parse CSV file. Please verify formatting."
             }
         }), 500
 
@@ -248,10 +268,12 @@ def confirm_csv_import():
         }), 201
         
     except Exception as e:
+        import logging
+        logging.getLogger(__name__).exception("CSV confirm import error: %s", e)
         db.session.rollback()
         return jsonify({
             "error": {
                 "code": "IMPORT_FAILED",
-                "message": str(e)
+                "message": "Failed to import CSV products. Please try again."
             }
         }), 500

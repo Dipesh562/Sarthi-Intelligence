@@ -168,4 +168,7 @@ def create_app(config_class=Config):
     from app.cli import register_cli
     register_cli(app_obj)
 
+    from app.middleware.tenant_auth import init_tenant_context_hooks
+    init_tenant_context_hooks(app_obj)
+
     return app_obj

@@ -40,15 +40,21 @@ class User(UserMixin, db.Model):
     @property
     def accessible_store_ids(self):
         """
-        Returns list of store_ids this user can access.
-        For owners: all stores in owner_stores junction table.
-        For helpers (future): only their assigned store.
+        Returns list of ACTIVE store_ids this user can access.
+        For owners: active stores in owner_stores junction table.
+        For helpers: their assigned store if active.
         """
+        from app.models.store import Store
+
         if self.role != 'owner':
-            return [self.store_id]
-        # Import here to avoid circular import at module level
+            store = Store.query.filter_by(store_id=self.store_id, is_active=True).first()
+            return [self.store_id] if store else []
         from app.models.owner_store import OwnerStore
-        links = OwnerStore.query.filter_by(owner_id=self.user_id).all()
+        links = (
+            OwnerStore.query.join(Store, OwnerStore.store_id == Store.store_id)
+            .filter(OwnerStore.owner_id == self.user_id, Store.is_active == True)
+            .all()
+        )
         return [link.store_id for link in links]
 
 

@@ -1,8 +1,14 @@
 from flask import Blueprint, request, jsonify, session
 from flask_login import login_user, logout_user, login_required, current_user
 from app.extensions import db
+from app.middleware.tenant_auth import (
+    check_login_rate_limit,
+    clear_login_failures,
+    ensure_csrf_token,
+    record_login_failure,
+)
 from app.models import Store, User, OwnerStore
-from app.utils.decorators import require_role
+from app.utils.decorators import require_role, get_active_store_id
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/api/v1/auth')
 
@@ -91,9 +97,11 @@ def register_owner():
         db.session.commit()
 
         login_user(user)
+        csrf_token = ensure_csrf_token()
 
         return jsonify({
             "message": "Owner registered successfully.",
+            "csrf_token": csrf_token,
             "user": {
                 "user_id": user.user_id,
                 "name": user.name,
@@ -238,15 +246,15 @@ def switch_store():
 @require_role('owner')
 def my_stores():
     """
-    Returns all stores owned by the current user, including which is currently active.
+    Returns all active stores owned by the current user, including which is currently active.
     """
-    active_store_id = session.get('active_store_id', current_user.store_id)
+    active_store_id = get_active_store_id()
 
     memberships = OwnerStore.query.filter_by(owner_id=current_user.user_id).all()
     stores = []
     for m in memberships:
         store = db.session.get(Store, m.store_id)
-        if store:
+        if store and store.is_active:
             d = _store_dict(store)
             d['is_primary'] = m.is_primary
             d['is_active_now'] = (store.store_id == active_store_id)
@@ -257,6 +265,12 @@ def my_stores():
         "active_store_id": active_store_id,
         "total": len(stores)
     }), 200
+
+
+@auth_bp.route('/csrf', methods=['GET'])
+def get_csrf_token():
+    """Returns session CSRF token for browser/API clients when ENABLE_CSRF=true."""
+    return jsonify({"csrf_token": ensure_csrf_token()}), 200
 
 
 # ---------------------------------------------------------------------------
@@ -276,8 +290,14 @@ def login():
             }
         }), 400
 
+    remote_addr = request.remote_addr or "unknown"
+    blocked = check_login_rate_limit(phone, remote_addr)
+    if blocked:
+        return blocked
+
     user = User.query.filter_by(phone=phone).first()
     if not user or not user.check_password(password):
+        record_login_failure(phone, remote_addr)
         return jsonify({
             "error": {
                 "code": "INVALID_CREDENTIALS",
@@ -285,7 +305,9 @@ def login():
             }
         }), 401
 
+    clear_login_failures(phone, remote_addr)
     login_user(user)
+    csrf_token = ensure_csrf_token()
 
     # For owners: ensure primary store_id has an OwnerStore junction record
     if user.role == 'owner' and user.store_id:
@@ -295,20 +317,33 @@ def login():
             db.session.add(link)
             db.session.commit()
 
+    active_ids = user.accessible_store_ids
+    if not active_ids:
+        logout_user()
+        return jsonify({
+            "error": {
+                "code": "STORE_INACTIVE",
+                "message": "Your store has been deactivated."
+            }
+        }), 403
+
     owned_count = 0
     requires_store_selection = False
     if user.role == 'owner':
-        owned_count = OwnerStore.query.filter_by(owner_id=user.user_id).count()
+        owned_count = len(active_ids)
         requires_store_selection = owned_count > 1
+
+    active_store_id = get_active_store_id()
 
     return jsonify({
         "message": "Logged in successfully.",
+        "csrf_token": csrf_token,
         "user": {
             "user_id": user.user_id,
             "name": user.name,
             "role": user.role,
             "store_id": user.store_id,
-            "active_store_id": session.get('active_store_id', user.store_id),
+            "active_store_id": active_store_id,
         },
         "requires_store_selection": requires_store_selection,
         "owned_stores_count": owned_count

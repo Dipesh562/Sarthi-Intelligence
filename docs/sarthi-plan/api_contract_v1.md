@@ -15,12 +15,13 @@
 | `main` | `main.service_worker` | `GET` | `/sw.js` | Public | Public | N/A | Currently network-only stub; upgraded in `P8-1` |
 | `health` | `health.health_check` | `GET` | `/health` | Public | Public | N/A | Liveness probe |
 | `auth` | `auth.register_owner` | `POST` | `/api/v1/auth/register_owner` | Public | Public + rate limit | N/A | Creates store + owner |
-| `auth` | `auth.login` | `POST` | `/api/v1/auth/login` | Public | Public + rate limit | N/A | Global phone lookup (C4) |
+| `auth` | `auth.login` | `POST` | `/api/v1/auth/login` | Public | Public + DB rate limit (5/min, 20/hr) | N/A | `P0B-7`: DB `rate_limit_entries`, checks `Store.is_active` |
+| `auth` | `auth.csrf` | `GET` | `/api/v1/auth/csrf` | Public | Public | N/A | `P0B-7`: returns session `csrf_token` (`ENABLE_CSRF`) |
 | `auth` | `auth.logout` | `POST` | `/api/v1/auth/logout` | `@login_required` | `@login_required` | N/A | Clears session |
 | `auth` | `auth.get_me` | `GET` | `/api/v1/auth/me` | `@login_required` | `@tenant_required` | N/A | Uses `get_active_store_id()` |
 | `auth` | `auth.add_store` | `POST` | `/api/v1/auth/add_store` | `owner` | `owner` (frozen C4) | N/A | Multi-store frozen per C4 |
 | `auth` | `auth.switch_store` | `POST` | `/api/v1/auth/switch_store` | `owner` | `owner` (frozen C4) | N/A | Validates `OwnerStore` & `is_active` |
-| `auth` | `auth.my_stores` | `GET` | `/api/v1/auth/my_stores` | `owner` | `owner` (`get_active_store_id`) | N/A | P0B fixes direct `session.get` |
+| `auth` | `auth.my_stores` | `GET` | `/api/v1/auth/my_stores` | `owner` | `owner` (`get_active_store_id` + `is_active`) | N/A | `P0B-7`: uses `get_active_store_id()` and filters `is_active` |
 | `auth` | `auth.register_helper` | `POST` | `/api/v1/auth/register_helper` | `owner` | `owner` | N/A | Returns `501 NOT_IMPLEMENTED` |
 | `stores` | `stores.list_stores` | `GET` | `/api/v1/stores` | `owner` | `owner` (`is_active`) | N/A | Multi-store frozen per C4 |
 | `stores` | `stores.create_store` | `POST` | `/api/v1/stores` | `owner` | `owner` | N/A | Multi-store frozen per C4 |
@@ -29,20 +30,20 @@
 | `stores` | `stores.delete_store` | `DELETE` | `/api/v1/stores/<int:store_id>` | `owner` | `owner` (`_assert_owns_store`) | N/A | Soft-delete (`is_active=False`) |
 | `stores` | `stores.switch_to_store` | `POST` | `/api/v1/stores/<int:store_id>/switch` | `owner` | `owner` (`_assert_owns_store`) | N/A | Alias `/api/v1/stores/switch/<int:store_id>` |
 | `stores` | `stores.switch_to_store` | `POST` | `/api/v1/stores/switch/<int:store_id>` | `owner` | `owner` (`_assert_owns_store`) | N/A | Legacy alias |
-| `products` | `products.list_products` | `GET` | `/api/v1/products` | `@login_required` | `@tenant_required` | N/A | P0B redacts `cost_price` for `helper` |
+| `products` | `products.list_products` | `GET` | `/api/v1/products` | `@login_required` | `@tenant_required` | N/A | `P0B-7`: redacts `cost_price` for `helper` |
 | `products` | `products.create_product` | `POST` | `/api/v1/products` | `owner` | `owner` + `@tenant_required` | N/A | `P0B-9`: writes opening `STOCK_IN` `InventoryMovement` |
 | `products` | `products.update_product` | `PATCH` | `/api/v1/products/<int:product_id>` | `owner` | `owner` + `@tenant_required` | N/A | P2-5 adds `PriceChangeLog` |
 | `products` | `products.delete_product` | `DELETE` | `/api/v1/products/<int:product_id>` | `owner` | `owner` + `@tenant_required` | N/A | Soft-delete |
 | `products` | `products.get_inventory_stats` | `GET` | `/api/v1/products/stats` | `@login_required` | `@tenant_required` | N/A | Store-scoped stats |
-| `products` | `products.search_products` | `GET` | `/api/v1/products/search` | `@login_required` | `@tenant_required` | N/A | P0B redacts `cost_price` for `helper` |
-| `inventory_csv` | `inventory_csv.preview_csv_import` | `POST` | `/api/v1/products/import/preview` | `owner` | `owner` + 5MB cap | N/A | P0B guards invalid UTF-8/empty CSV |
+| `products` | `products.search_products` | `GET` | `/api/v1/products/search` | `@login_required` | `@tenant_required` | N/A | `P0B-7`: redacts `cost_price` for `helper` |
+| `inventory_csv` | `inventory_csv.preview_csv_import` | `POST` | `/api/v1/products/import/preview` | `owner` | `owner` + 5MB cap + sanitized `400` | N/A | `P0B-7`: rejects non-UTF8/empty CSV with `INVALID_CSV` |
 | `inventory_csv` | `inventory_csv.confirm_csv_import` | `POST` | `/api/v1/products/import/confirm` | `owner` | `owner` + `Decimal` | Optional | P0B converts float parse to `Decimal` |
 | `inventory` | `inventory.get_inventory` | `GET` | `/api/v1/inventory` | `@login_required` | `@tenant_required` | N/A | Helper allowed |
 | `inventory` | `inventory.adjust_inventory` | `PATCH` | `/api/v1/inventory/<int:product_id>` | `owner` | `owner` + `with_for_update` | N/A | P0B adds row lock |
 | `inventory` | `inventory.get_inventory_history` | `GET` | `/api/v1/inventory/<int:product_id>/history` | `@login_required` | `@tenant_required` | N/A | Movement ledger history |
 | `customers` | `customers.list_customers` | `GET` | `/api/v1/customers` | `@login_required` | `@tenant_required` | N/A | Store-scoped; emits `X-Total-Outstanding` header |
 | `customers` | `customers.create_customer` | `POST` | `/api/v1/customers` | `@login_required` | `@tenant_required` | N/A | Store-scoped |
-| `customers` | `customers.get_customer_khata` | `GET` | `/api/v1/customers/<int:customer_id>/khata` | `@login_required` | `owner` (P0B alignment) | N/A | Aligns with `ToolRouter` owner rule |
+| `customers` | `customers.get_customer_khata` | `GET` | `/api/v1/customers/<int:customer_id>/khata` | `owner` (`P0B-7`) | `owner` | N/A | `P0B-7`: aligned with `ToolRouter` (`403` helper) |
 | `payments` | `payments.record_payment` | `POST` | `/api/v1/payments` | `@login_required` | `@tenant_required` | `X-Idempotency-Key` (`409` conflict) | `P0B-4`: DB `idempotency_keys` replaces RAM cache |
 | `billing` | `billing.create_draft_bill` | `POST` | `/api/v1/billing/create` | `@login_required` | `@tenant_required` | N/A | `0-HF`: enforces `Customer.store_id` (`404`) |
 | `billing` | `billing.confirm_bill` | `POST` | `/api/v1/billing/confirm` | `@login_required` | `@tenant_required` | `X-Idempotency-Key` (`409` conflict) | `0-HF`: `Customer.store_id` (`404`); `P0B-4/5`: DB `idempotency_keys`, sorted locks, atomic IST seq |
@@ -56,8 +57,8 @@
 | `voice` | `voice.voice_feedback` | `POST` | `/api/v1/voice/feedback` | `@login_required` | `@tenant_required` | N/A | `0-HF`: checks `chosen_product_id` `Product.store_id` (`404`) |
 | `voice` | `voice.text_to_speech` | `POST` | `/api/v1/voice/tts` | `@login_required` | `@tenant_required` | N/A | Sarvam TTS + native fallback |
 | `ai` | `ai.understand` | `POST` | `/api/v1/ai/understand` | `@login_required` | `@tenant_required` | N/A | Stateless NLP parse |
-| `assistant` | `assistant.query_assistant` | `POST` | `/api/v1/assistant/query` | `@login_required` | `owner` (financial intents) | N/A | P0B restricts sales/profit/udhaar to `owner` |
-| `alerts` | `alerts.get_dashboard_alerts` | `GET` | `/api/v1/alerts` | `@login_required` | `owner` (udhaar) / `helper` (stock) | N/A | P1-6 adds real Khata aging |
+| `assistant` | `assistant.query_assistant` | `POST` | `/api/v1/assistant/query` | `@login_required` + `owner` financial | `owner` (financial intents) | N/A | `P0B-7`: restricts sales/profit/udhaar to `owner` (`403`) |
+| `alerts` | `alerts.get_dashboard_alerts` | `GET` | `/api/v1/alerts` | `@login_required` | `owner` (udhaar) / `helper` (stock) | N/A | `P0B-7`: redacts `udhaar_alerts` for `helper` |
 | `chat` | `chat.chat_turn` | `POST` | `/api/v1/chat/turn` | `@login_required` | `@tenant_required` | N/A | ToolRouter enforces per-tool role |
 | `chat` | `chat.chat_confirm` | `POST` | `/api/v1/chat/confirm` | `@login_required` | `@tenant_required` | `ChatActionLog` + CAS | Executes pending confirm card |
 | `chat` | `chat.chat_cancel` | `POST` | `/api/v1/chat/cancel` | `@login_required` | `@tenant_required` | N/A | Cancels pending confirm |

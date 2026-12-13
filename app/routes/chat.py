@@ -131,7 +131,9 @@ def chat_turn():
             except ConfigurationError:
                 free_text_reply = "AI service configure nahi hai. Direct command actions use karein."
             except Exception as e:
-                free_text_reply = f"Error: {str(e)}"
+                import logging
+                logging.getLogger(__name__).exception("Chat turn Gemini error: %s", e)
+                free_text_reply = "AI service abhi uplabdh nahi hai. Kripya dubara koshish karein."
 
     if not incoming_actions and free_text_reply:
         turn = ChatTurn(

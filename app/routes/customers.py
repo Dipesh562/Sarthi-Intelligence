@@ -4,7 +4,7 @@ from flask_login import login_required, current_user
 from app.extensions import db
 from app.models import Customer, KhataEntry
 from app.services.khata_engine import KhataEngine
-from app.utils.decorators import get_active_store_id
+from app.utils.decorators import get_active_store_id, require_role
 
 customers_bp = Blueprint('customers', __name__, url_prefix='/api/v1/customers')
 
@@ -86,7 +86,7 @@ def create_customer():
     return jsonify(res), 201
 
 @customers_bp.route('/<int:customer_id>/khata', methods=['GET'])
-@login_required
+@require_role('owner')
 def get_customer_khata(customer_id):
     """
     GET /api/v1/customers/{id}/khata
