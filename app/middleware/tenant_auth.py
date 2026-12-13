@@ -1,17 +1,26 @@
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import functools
 import hmac
 import secrets
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Optional, Tuple
+from typing import Any, Callable, Iterator, Optional, Tuple
 
-from flask import abort, current_app, g, jsonify, make_response, request, session
+from flask import current_app, g, has_app_context, has_request_context, jsonify, make_response, request, session
 from flask_login import current_user
+from sqlalchemy import event, text
+from sqlalchemy.orm import Session
 
 from app.extensions import db
 from app.models import RateLimitEntry, Store
 from app.utils.decorators import get_active_store_id
+
+_rls_store_override: contextvars.ContextVar[Optional[int]] = contextvars.ContextVar(
+    "sarthi_rls_store_override", default=None
+)
+_rls_listener_registered = False
 
 LOGIN_MINUTE_LIMIT = 5
 LOGIN_HOUR_LIMIT = 20
@@ -231,8 +240,61 @@ def _build_tenant_wrapper(fn: Callable[..., Any], allowed_roles: Tuple[str, ...]
     return wrapper
 
 
+@contextlib.contextmanager
+def rls_store_context(store_id: Optional[int]) -> Iterator[None]:
+    """Bind an explicit tenant store_id for background jobs/CLI running with Postgres RLS."""
+    token = _rls_store_override.set(store_id)
+    try:
+        if (
+            store_id is not None
+            and has_app_context()
+            and current_app.config.get("ENABLE_PG_RLS")
+            and db.engine.dialect.name == "postgresql"
+        ):
+            db.session.execute(
+                text("SELECT set_config('app.current_store_id', :sid, true)"),
+                {"sid": str(store_id)},
+            )
+        yield
+    finally:
+        _rls_store_override.reset(token)
+
+
+def resolve_rls_store_id() -> Optional[int]:
+    """Return active tenant store_id from explicit background override or HTTP request context."""
+    override = _rls_store_override.get()
+    if override is not None:
+        return override
+    if has_request_context():
+        sid = getattr(g, "current_store_id", None)
+        if sid is not None:
+            return sid
+    return None
+
+
+def _apply_pg_rls_on_after_begin(session_obj: Any, transaction: Any, connection: Any) -> None:
+    if not has_app_context() or not current_app.config.get("ENABLE_PG_RLS"):
+        return
+    if connection.dialect.name != "postgresql":
+        return
+    sid = resolve_rls_store_id()
+    if sid is not None:
+        connection.execute(
+            text("SELECT set_config('app.current_store_id', :sid, true)"),
+            {"sid": str(sid)},
+        )
+
+
+def register_pg_rls_listener() -> None:
+    global _rls_listener_registered
+    if not _rls_listener_registered:
+        event.listen(Session, "after_begin", _apply_pg_rls_on_after_begin)
+        _rls_listener_registered = True
+
+
 def init_tenant_context_hooks(app_obj) -> None:
-    """Register request-level tenant context population and optional CSRF verification."""
+    """Register request-level tenant context population, Postgres RLS after_begin hook, and optional CSRF."""
+    register_pg_rls_listener()
 
     @app_obj.before_request
     def _populate_tenant_and_check_csrf():
@@ -257,6 +319,17 @@ def init_tenant_context_hooks(app_obj) -> None:
             else:
                 g.current_store_id = current_user.store_id
                 g.current_user_role = current_user.role
+
+            if (
+                current_app.config.get("ENABLE_PG_RLS")
+                and getattr(g, "current_store_id", None) is not None
+                and db.engine.dialect.name == "postgresql"
+            ):
+                # Also set on any transaction already opened during Flask-Login user_loader
+                db.session.execute(
+                    text("SELECT set_config('app.current_store_id', :sid, true)"),
+                    {"sid": str(g.current_store_id)},
+                )
 
         if current_app.config.get("ENABLE_CSRF") and request.method in ("POST", "PUT", "PATCH", "DELETE"):
             if request.path in CSRF_EXEMPT_PATHS:

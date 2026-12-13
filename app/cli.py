@@ -9,7 +9,8 @@ from flask.cli import AppGroup
 from sqlalchemy import or_
 
 from app.extensions import db
-from app.models import DraftBill, DraftBillUndoLog, IdempotencyKey, RateLimitEntry
+from app.middleware.tenant_auth import rls_store_context
+from app.models import DraftBill, DraftBillUndoLog, IdempotencyKey, RateLimitEntry, Store
 
 
 def cleanup_expired_records(now: Optional[datetime] = None) -> Dict[str, int]:
@@ -31,24 +32,39 @@ def cleanup_expired_records(now: Optional[datetime] = None) -> Dict[str, int]:
     draft_cutoff = cutoff_24h if db.engine.dialect.name != "sqlite" else cutoff_naive
     expiry_cutoff = curr if db.engine.dialect.name != "sqlite" else curr_naive
 
-    stale_draft_ids = [
-        r[0]
-        for r in db.session.query(DraftBill.draft_bill_id)
-        .filter(DraftBill.updated_at < draft_cutoff)
-        .all()
-    ]
     deleted_drafts = 0
-    if stale_draft_ids:
-        DraftBillUndoLog.query.filter(
-            DraftBillUndoLog.draft_bill_id.in_(stale_draft_ids)
-        ).delete(synchronize_session=False)
-        deleted_drafts = DraftBill.query.filter(
-            DraftBill.draft_bill_id.in_(stale_draft_ids)
-        ).delete(synchronize_session=False)
+    deleted_idempotency = 0
 
-    deleted_idempotency = IdempotencyKey.query.filter(
-        IdempotencyKey.expires_at < expiry_cutoff
-    ).delete(synchronize_session=False)
+    store_ids = [r[0] for r in db.session.query(Store.store_id).all()]
+    for sid in store_ids:
+        with rls_store_context(sid):
+            stale_draft_ids = [
+                r[0]
+                for r in db.session.query(DraftBill.draft_bill_id)
+                .filter(DraftBill.store_id == sid, DraftBill.updated_at < draft_cutoff)
+                .all()
+            ]
+            if stale_draft_ids:
+                DraftBillUndoLog.query.filter(
+                    DraftBillUndoLog.store_id == sid,
+                    DraftBillUndoLog.draft_bill_id.in_(stale_draft_ids),
+                ).delete(synchronize_session=False)
+                deleted_drafts += int(
+                    DraftBill.query.filter(
+                        DraftBill.store_id == sid,
+                        DraftBill.draft_bill_id.in_(stale_draft_ids),
+                    ).delete(synchronize_session=False)
+                    or 0
+                )
+
+            deleted_idempotency += int(
+                IdempotencyKey.query.filter(
+                    IdempotencyKey.store_id == sid,
+                    IdempotencyKey.expires_at < expiry_cutoff,
+                ).delete(synchronize_session=False)
+                or 0
+            )
+            db.session.commit()
 
     deleted_rate_limits = RateLimitEntry.query.filter(
         RateLimitEntry.window_start < draft_cutoff,

@@ -51,6 +51,73 @@ jobs:
           name: voice-golden-baseline
           path: voice_golden_baseline.json
 
+  postgres-rls-ci:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_admin_pw
+          POSTGRES_DB: sarthi_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pydantic pytest
+
+      - name: Create owner and NOSUPERUSER NOBYPASSRLS app roles
+        env:
+          PGPASSWORD: postgres_admin_pw
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          psql -h localhost -U postgres -d sarthi_test -v ON_ERROR_STOP=1 << 'SQL'
+          CREATE ROLE sarthi_migrator WITH LOGIN PASSWORD 'migrator_pass' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+          CREATE ROLE sarthi_app WITH LOGIN PASSWORD 'app_pass' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+          GRANT ALL PRIVILEGES ON DATABASE sarthi_test TO sarthi_migrator;
+          GRANT ALL ON SCHEMA public TO sarthi_migrator;
+          ALTER DEFAULT PRIVILEGES FOR ROLE sarthi_migrator IN SCHEMA public
+            GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO sarthi_app;
+          ALTER DEFAULT PRIVILEGES FOR ROLE sarthi_migrator IN SCHEMA public
+            GRANT USAGE, SELECT ON SEQUENCES TO sarthi_app;
+          SQL
+
+      - name: Run Alembic upgrade -> downgrade -> upgrade as migrator
+        env:
+          FLASK_ENV: testing
+          FLASK_APP: run.py
+          SARTHI_MIGRATION_RUN: "1"
+          DATABASE_URL: postgresql://sarthi_migrator:migrator_pass@localhost:5432/sarthi_test
+        run: |
+          flask db upgrade
+          flask db downgrade 001_baseline
+          flask db upgrade
+          PGPASSWORD=postgres_admin_pw psql -h localhost -U postgres -d sarthi_test -c "GRANT USAGE ON SCHEMA public TO sarthi_app; GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO sarthi_app; GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO sarthi_app;"
+
+      - name: Run Postgres RLS, concurrency, idempotency, and ledger reconciliation tests as NOSUPERUSER NOBYPASSRLS role
+        env:
+          FLASK_ENV: testing
+          ENABLE_PG_RLS: "true"
+          SEED_DEMO: "false"
+          POSTGRES_TEST_URL: postgresql://sarthi_app:app_pass@localhost:5432/sarthi_test
+        run: pytest tests/integration/test_postgres_rls.py -q
+
   node-ci:
     runs-on: ubuntu-latest
     steps:
