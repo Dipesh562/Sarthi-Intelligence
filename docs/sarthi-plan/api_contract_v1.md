@@ -41,6 +41,10 @@
 | `inventory` | `inventory.get_inventory` | `GET` | `/api/v1/inventory` | `@login_required` | `@tenant_required` | N/A | Helper allowed |
 | `inventory` | `inventory.adjust_inventory` | `PATCH` | `/api/v1/inventory/<int:product_id>` | `owner` | `owner` + `with_for_update` | N/A | P0B adds row lock |
 | `inventory` | `inventory.get_inventory_history` | `GET` | `/api/v1/inventory/<int:product_id>/history` | `@login_required` | `@tenant_required` | N/A | Movement ledger history |
+| `inventory` | `inventory.stock_in` | `POST` | `/api/v1/inventory/stock-in` | `owner` | `owner` + `@tenant_required` | `X-Idempotency-Key` (`409` conflict) | `P2-1`: Atomic Maal Aaya stock-in, `unit_cost_price`, `PriceChangeLog`, `MarginAlert`, canonical `{success,data,error,meta}` envelope |
+| `inventory` | `inventory.stock_in_ocr_draft` | `POST` | `/api/v1/inventory/stock-in/ocr-draft` | `owner` | `owner` + 5MB cap | N/A | `P2-2`: X4 bill OCR `DRAFT`-only (`ENABLE_BILL_OCR=false`) |
+| `inventory` | `inventory.log_lost_sale` | `POST` | `/api/v1/inventory/lost-sale` | `owner`, `helper` | `@tenant_required` | Optional `X-Idempotency-Key` | `P2-3`: Nahi Tha lost-sale capture in `Decimal` |
+| `inventory` | `inventory.get_adoption_metrics` | `GET` | `/api/v1/inventory/adoption-metrics` | `owner` | `owner` + `@tenant_required` | N/A | `P2-4`: Daily stock-ins, lost-sales, voice adoption pct |
 | `customers` | `customers.list_customers` | `GET` | `/api/v1/customers` | `@login_required` | `@tenant_required` | N/A | Store-scoped; emits `X-Total-Outstanding` header |
 | `customers` | `customers.create_customer` | `POST` | `/api/v1/customers` | `@login_required` | `@tenant_required` | N/A | Store-scoped |
 | `customers` | `customers.get_customer_khata` | `GET` | `/api/v1/customers/<int:customer_id>/khata` | `owner` (`P0B-7`) | `owner` | N/A | `P0B-7`: aligned with `ToolRouter` (`403` helper) |
@@ -58,27 +62,23 @@
 | `voice` | `voice.text_to_speech` | `POST` | `/api/v1/voice/tts` | `@login_required` | `@tenant_required` | N/A | Sarvam TTS + native fallback |
 | `ai` | `ai.understand` | `POST` | `/api/v1/ai/understand` | `@login_required` | `@tenant_required` | N/A | Stateless NLP parse |
 | `assistant` | `assistant.query_assistant` | `POST` | `/api/v1/assistant/query` | `@login_required` + `owner` financial | `owner` (financial intents) | N/A | `P0B-7`: restricts sales/profit/udhaar to `owner` (`403`) |
-| `alerts` | `alerts.get_dashboard_alerts` | `GET` | `/api/v1/alerts` | `@login_required` | `owner` (udhaar) / `helper` (stock) | N/A | `P0B-7`: redacts `udhaar_alerts` for `helper`; `P1-6`: includes `oldest_unpaid_days`, `avg_repayment_days`, `risk_level` |
+| `alerts` | `alerts.get_dashboard_alerts` | `GET` | `/api/v1/alerts` | `@login_required` | `owner` (udhaar+margin) / `helper` (stock) | N/A | `P0B-7`: redacts `udhaar_alerts` for `helper`; `P1-6`: includes `oldest_unpaid_days`, `avg_repayment_days`, `risk_level`; `P2-1`: includes `margin_alerts` |
 | `chat` | `chat.chat_turn` | `POST` | `/api/v1/chat/turn` | `@login_required` | `@tenant_required` | N/A | ToolRouter enforces per-tool role |
 | `chat` | `chat.chat_confirm` | `POST` | `/api/v1/chat/confirm` | `@login_required` | `@tenant_required` | `ChatActionLog` + CAS | Executes pending confirm card |
 | `chat` | `chat.chat_cancel` | `POST` | `/api/v1/chat/cancel` | `@login_required` | `@tenant_required` | N/A | Cancels pending confirm |
 | `chat` | `chat.chat_session` | `GET`, `POST` | `/api/v1/chat/session` | `@login_required` | `@tenant_required` | N/A | Active `ChatSession` |
 | `chat` | `chat.chat_history` | `GET` | `/api/v1/chat/history` | `@login_required` | `@tenant_required` | N/A | Turn history |
+| `intelligence` | `intelligence.get_data_maturity` | `GET` | `/api/v1/intelligence/data-maturity` | `owner` | `owner` + `@tenant_required` | N/A | `P3-3`: Canonical C6 data maturity tier & DCS |
+| `intelligence` | `intelligence.refresh_daily_state` | `POST` | `/api/v1/intelligence/state/refresh` | `owner` | `owner` + `@tenant_required` | `X-Idempotency-Key` | `P3-2`/`P4-3`: Materializes IST `daily_sku_states` & computes velocity/stockout forecasts |
+| `intelligence` | `intelligence.get_store_forecasts` | `GET` | `/api/v1/intelligence/forecasts` | `owner` | `owner` + `@tenant_required` | N/A | `P4-3`: Censored demand velocity, days-until-stockout (`?filter=critical|all&page=1`), & C9 accuracy summary |
 | `brain` | `brain.ask_brain_sql` | `POST` | `/api/v1/brain/sql/ask` | `owner` (`BRAIN_ENABLED`) | `owner` + `sarthi_brain_ro` + RLS | N/A | `0-HF`: fixed `routes.py` `Tuple` import; P3 adds `sarthi_brain_ro` |
 | `brain` | `brain.get_brain_history` | `GET` | `/api/v1/brain/sql/history` | `owner` (`BRAIN_ENABLED`) | `owner` + `@tenant_required` | N/A | Query log |
 | `brain` | `brain.ask_brain_ui` | `GET` | `/brain/ask` | `owner` (`BRAIN_ENABLED`) | `owner` | N/A | HTML Brain console |
 
 ---
 
-## 2. Planned Phase 2–8 Additions (All Under `/api/v1/*`)
+## 2. Planned Phase 5–8 Additions (All Under `/api/v1/*`)
 
-- `POST /api/v1/inventory/stock-in` (Phase 2, `owner`, `X-Idempotency-Key`)
-- `POST /api/v1/inventory/stock-in/ocr-draft` (Phase 2 conditional, `owner`, read-only draft)
-- `POST /api/v1/inventory/lost-sale` (Phase 2, `owner`/`helper`)
-- `GET /api/v1/inventory/adoption-metrics` (Phase 2, `owner`)
-- `GET /api/v1/intelligence/data-maturity` (Phase 3, `owner`)
-- `POST /api/v1/intelligence/state/refresh` (Phase 3, `owner`, `X-Idempotency-Key`)
-- `GET /api/v1/intelligence/forecasts` (Phase 4, `owner`)
 - `GET /api/v1/intelligence/briefing` (Phase 5, `owner`)
 - `GET|POST /api/v1/procurement/suppliers` (Phase 6, `owner`)
 - `POST /api/v1/procurement/suppliers/<int:id>/products` (Phase 6, `owner`)

@@ -8,8 +8,9 @@
 2. **Correction Rate:** Count how often merchant taps a disambiguation chip vs edits quantity/SKU manually (`correction_rate`).
 3. **Offline/Flaky Network Recovery:** Observe Web Speech `network` error transition to `MediaRecorder` upload fallback and IndexedDB catalog quick-search during signal drops.
 4. **Credit-Risk Reaction:** Note merchant reaction when `#draft-credit-warning-badge` alerts on `> ₹500` & `> 14 days` overdue Khata customers.
+5. **Phase 2 Data Health Adoption (`Maal Aaya` & `Nahi Tha`):** Observe `#btn-quick-maal-aaya` / voice *"24 fortune tel aaya rate 135"* and 1-tap `#btn-quick-nahi-tha` / *"Hide and Seek maanga, nahi tha"* usage during busy hours (`adoption-metrics` check).
 
-## 2. Success Thresholds (T1 Phase 1 Exit Signal)
+## 2. Success Thresholds (T1 Phase 1–2 Exit Signal)
 - Voice counter bills logged per active shop/day: `>= 10`
 - Manual SKU correction rate on matched items: `<= 20%`
 - Voice fallback latency on offline parser (`local_parser`): `< 200ms` p95
