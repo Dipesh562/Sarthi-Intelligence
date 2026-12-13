@@ -59,8 +59,8 @@ class AIOrchestrationService:
         if not transcript:
             return ""
         try:
-            from app.services.product_matching import _normalize_multilingual
-            return _normalize_multilingual(transcript)
+            from app.services.normalizer import normalize_multilingual
+            return normalize_multilingual(transcript)
         except Exception:
             return transcript.strip()
 
@@ -200,8 +200,8 @@ class AIOrchestrationService:
         }
         NOISE_WORDS = {'ke', 'ko', 'me', 'pe', 'ka', 'ki', 'hai', 'aur', 'and', 'do', 'de', 'bhi', 'ek'}
 
-        # Split transcript into item chunks by delimiters: comma, 'aur', 'and', or before a digit sequence
-        raw_chunks = re.split(r',|\baur\b|\band\b|(?=\b\d+(?:\.\d+)?\b)', t)
+        # Split transcript into item chunks by delimiters: comma, 'aur', 'and', or before a standalone digit sequence
+        raw_chunks = re.split(r',|\baur\b|\band\b|(?<!\.)(?=\b\d+(?:\.\d+)?\b)', t)
 
         for chunk in raw_chunks:
             chunk = chunk.strip()

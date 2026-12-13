@@ -1,9 +1,23 @@
 # Sarthi Intelligence — Planning & Execution Progress
 
 **Plan Run Status:** Complete (all planning docs under `docs/sarthi-plan/`)  
-**Current Implementation Phase:** **Phase 0B — Production Hardening** (Branch: `feat/phase-0b-hardening`)  
-**Next Incomplete Phase:** **Phase 0B** (in progress)
-**Updated:** 2026-12-12
+**Current Implementation Phase:** **Phase 1 — Resilient Voice & Counter** (Branch: `feat/phase-1-resilient-voice`)  
+**Next Incomplete Phase:** **Phase 1** (in progress)  
+**Updated:** 2026-12-13
+
+## Phase 1 Plan (`feat/phase-1-resilient-voice`)
+- **Tasks:**
+  - `P1-1`: `app/services/normalizer.py` (Devanagari digits, Hindi/Marathi numbers & fractions `paav/ardha/pauna/savva/dedh/dhai`, unit aliases, pure `Decimal`) + `tests/unit/test_normalizer.py`.
+  - `P1-2`: `app/services/local_intent_parser.py` (Tier 3 deterministic parser: add/remove/confirm bill, Khata payment/balance, stock check) + `tests/unit/test_local_intent_parser.py`.
+  - `P1-3`: `app/services/llm_orchestrator.py` + thread-safe `gemini_limiter.py` (4s timeouts, 3-error/30s circuit breaker, Gemini -> Claude -> local parser), `voice.py` `filename` MIME fix, `chotu.js`/`wake_aliases.json` sync, dead `toggleChotuContinuousMode` DOM fix & Web Speech `onerror` -> MediaRecorder fallback in `index.html`, structured telemetry (`llm_provider_used`, `fallback_triggered`, `stt_latency_ms`, `match_tier`) + `tests/unit/test_llm_fallback.py`.
+  - `P1-4`: Migration `004_voice_khata.py` (`revises 003_rls`; `uq_synonym_store_term_product` after dedup, `ix_khata_store_customer_created`), Stage-4 context matching (`0.50*Text + 0.30*Velocity + 0.20*CustomerHistory`), `evidence_count >= 2` synonym promotion rule, thresholds `>=88` (margin `>=10`), `65-87` ambiguous, `<65` not found + `tests/unit/test_product_matching_cascade.py` + calibrate golden set (`>=85%` offline / `>=90%` AI).
+  - `P1-5`: X1 fair STT A/B adapter (`GeminiSTTProvider` & `SarvamSaarasProvider` receiving identical top-50 store vocabulary `<=64` chars), `scripts/eval_stt_ab.py`, `tests/unit/test_stt_sarvam_mock.py` (real `>=50` audio clips absent in repo -> build adapter + harness + mocks and report missing real clips/keys at gate without fabricating metrics).
+  - `P1-6`: `KhataEngine.get_customer_credit_warning()` FIFO unpaid aging in `Decimal` (`>500` INR and `>14d`), `credit_warning` on `DraftBill`/billing/voice responses, real `oldest_unpaid_days` in `alerts.py` + `tests/unit/test_khata_credit_warning.py`.
+  - `P1-7`: UI disambiguation chips + `credit_warning` badge in `index.html`, read-only app-shell `/sw.js` precache + IndexedDB catalog/synonym cache (`clearCatalogCache` on logout/store switch), JS tests, `docs/sarthi-plan/pilot_t1_script.md`.
+- **Risks:** Raising fuzzy auto-match to `88` could alter existing tests expecting score ~70 auto-match — will verify and tune scoring features carefully so `tests/` stay 100% green AND `eval/voice_golden.yaml` reaches `>=85%` offline; missing real shop audio (`0` clips in repo) blocks live X1 metrics until supplied.
+
+## Phase 1 Task Progress (`feat/phase-1-resilient-voice`)
+- [x] `P1-1`: `app/services/normalizer.py` (Devanagari digits `०-९`, Hindi/Marathi cardinals, fractions `paav/ardha/pauna/savva/dedh/dhai/sadhe`, unit aliases & `darjan`/`dozen`, pure `Decimal`), wired into `product_matching.py` & `ai_orchestration.py` (fixed decimal `re.split` bug), `tests/unit/test_normalizer.py` (`313 passed, 1 skipped` pytest, `8/8` JS, `47/47` Brain SQL, `160` Golden offline Qty+Unit `89.17%` / Top-1 SKU `82.31%`)
 
 ## Phase 0B Plan (Order: P0B-1, 2, 3, 4, 5, 6, 9, 7, 8)
 - **Tasks:**

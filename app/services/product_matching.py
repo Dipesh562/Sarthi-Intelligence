@@ -100,41 +100,10 @@ ROMANIZED_NUMBER_MAP = {
 def _normalize_multilingual(text: str) -> str:
     """
     Normalize a product query that may contain Devanagari (Hindi/Marathi), Hinglish, or English.
+    Delegates to canonical normalizer in app/services/normalizer.py.
     """
-    if not text:
-        return ""
-
-    text = unicodedata.normalize('NFC', text)
-    words = text.strip().split()
-    result_words = []
-
-    for w in words:
-        clean = re.sub(r'^[।,!?.\-\s]+|[।,!?.\-\s]+$', '', w)
-        clean = unicodedata.normalize('NFC', clean)
-        if not clean:
-            continue
-
-        if clean in DEVANAGARI_KIRANA_MAP:
-            result_words.append(DEVANAGARI_KIRANA_MAP[clean])
-        else:
-            try:
-                from unidecode import unidecode
-                trans = unidecode(clean).lower()
-                trans = re.sub(r'[^a-z0-9]', '', trans)
-                if trans:
-                    result_words.append(trans)
-                else:
-                    result_words.append(clean.lower())
-            except ImportError:
-                result_words.append(clean.lower())
-
-    joined = ' '.join(result_words)
-    final_words = []
-    for w in joined.split():
-        final_words.append(ROMANIZED_NUMBER_MAP.get(w.lower(), w))
-    joined = ' '.join(final_words)
-    joined = re.sub(r'[^\w\s]', '', joined)
-    return re.sub(r'\s+', ' ', joined).strip()
+    from app.services.normalizer import normalize_multilingual
+    return normalize_multilingual(text)
 
 
 class ProductMatchingEngine:
