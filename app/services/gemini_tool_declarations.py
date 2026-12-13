@@ -1,10 +1,10 @@
 from typing import List
 from google.genai import types
 
-def get_gemini_tool_declarations() -> List[types.Tool]:
+def get_gemini_tool_declarations(include_phase2: bool = False) -> List[types.Tool]:
     """
-    Returns the complete list of 23 function declarations for Gemini function calling.
-    Declared using types.FunctionDeclaration.
+    Returns the base 23 function declarations for Gemini function calling, plus
+    Phase 2 Data Health declarations (`tool_stock_in`, `tool_log_lost_sale`) when `include_phase2=True`.
     """
     declarations = [
         # ─────────────────────────────────────────────────────────────────────
@@ -398,5 +398,35 @@ def get_gemini_tool_declarations() -> List[types.Tool]:
             }
         ),
     ]
+
+    if include_phase2:
+        declarations.extend([
+            types.FunctionDeclaration(
+                name="tool_stock_in",
+                description="Owner-only Maal Aaya stock-in with optional purchase cost per unit. Always creates a DRAFT requiring confirmation.",
+                parameters={
+                    "type": "OBJECT",
+                    "properties": {
+                        "product_name": {"type": "STRING", "description": "Spoken product name"},
+                        "quantity": {"type": "NUMBER", "description": "Received quantity"},
+                        "unit_cost_price": {"type": "NUMBER", "description": "Optional wholesale purchase rate per unit in INR"},
+                        "supplier_name": {"type": "STRING", "description": "Optional supplier/distributor name"},
+                    },
+                    "required": ["product_name", "quantity"]
+                }
+            ),
+            types.FunctionDeclaration(
+                name="tool_log_lost_sale",
+                description="Logs an unfulfilled customer item request ('Nahi Tha') for demand forecasting. Allowed for owner and helper.",
+                parameters={
+                    "type": "OBJECT",
+                    "properties": {
+                        "raw_spoken_name": {"type": "STRING", "description": "Spoken item name requested by customer"},
+                        "requested_qty": {"type": "NUMBER", "description": "Quantity requested (default 1)"},
+                    },
+                    "required": ["raw_spoken_name"]
+                }
+            ),
+        ])
 
     return [types.Tool(function_declarations=declarations)]

@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify
 from flask_login import login_required, current_user
-from app.models import Product, Customer
+from app.models import Product, Customer, MarginAlert
 from app.services.khata_engine import KhataEngine
 from app.utils.decorators import get_active_store_id
 
@@ -27,8 +27,9 @@ def get_dashboard_alerts():
                 "unit": p.unit
             })
 
-    # 2. Payment due / Udhaar alerts (Owner only; helpers receive empty list)
+    # 2. Payment due / Udhaar & Margin Guard alerts (Owner only; helpers receive empty list)
     udhaar_alerts = []
+    margin_alerts = []
     if getattr(current_user, 'role', None) == 'owner':
         store_id = get_active_store_id()
         customers = Customer.query.filter_by(store_id=store_id).all()
@@ -45,8 +46,16 @@ def get_dashboard_alerts():
                     "risk_level": summary["risk_level"],
                 })
 
+        open_margins = (
+            MarginAlert.query.filter_by(store_id=store_id, status='OPEN')
+            .order_by(MarginAlert.created_at.desc())
+            .all()
+        )
+        margin_alerts = [m.to_dict() for m in open_margins]
+
     return jsonify({
         "low_stock_alerts": low_stock_alerts,
         "udhaar_alerts": udhaar_alerts,
-        "total_alerts": len(low_stock_alerts) + len(udhaar_alerts)
+        "margin_alerts": margin_alerts,
+        "total_alerts": len(low_stock_alerts) + len(udhaar_alerts) + len(margin_alerts),
     }), 200

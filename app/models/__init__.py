@@ -18,6 +18,7 @@ from app.models.price_change_log import PriceChangeLog
 from app.models.draft_bill_undo_log import DraftBillUndoLog
 from app.models.idempotency import IdempotencyKey
 from app.models.rate_limit import RateLimitEntry
+from app.models.intelligence import DailySKUState, DemandForecastLog, LostSale, MarginAlert
 
 __all__ = [
     'Store',
@@ -43,4 +44,8 @@ __all__ = [
     'DraftBillUndoLog',
     'IdempotencyKey',
     'RateLimitEntry',
+    'LostSale',
+    'MarginAlert',
+    'DailySKUState',
+    'DemandForecastLog',
 ]

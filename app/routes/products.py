@@ -147,6 +147,12 @@ def update_product(product_id):
             }
         }), 404
 
+    from app.models import PriceChangeLog
+    from app.utils.decimal_math import to_money, to_qty
+    store_id = get_active_store_id()
+    old_selling = to_money(product.price)
+    old_cost = to_money(product.cost_price) if product.cost_price is not None else None
+
     data = request.get_json() or {}
     if 'name' in data:
         product.name = data['name']
@@ -154,13 +160,41 @@ def update_product(product_id):
     if 'unit' in data:
         product.unit = data['unit']
     if 'price' in data:
-        product.price = data['price']
+        new_selling = to_money(data['price'])
+        if new_selling != old_selling:
+            db.session.add(
+                PriceChangeLog(
+                    store_id=store_id,
+                    product_id=product.product_id,
+                    old_price=old_selling,
+                    new_price=new_selling,
+                    change_type='SELLING',
+                    changed_by_user_id=current_user.user_id,
+                )
+            )
+            product.price = new_selling
     if 'category' in data:
         product.category = data['category']
     if 'brand' in data:
         product.brand = data['brand']
-    if 'cost_price' in data:
-        product.cost_price = data['cost_price']
+    if 'cost_price' in data and data['cost_price'] is not None:
+        new_cost = to_money(data['cost_price'])
+        if old_cost is None or new_cost != old_cost:
+            db.session.add(
+                PriceChangeLog(
+                    store_id=store_id,
+                    product_id=product.product_id,
+                    old_price=old_cost if old_cost is not None else to_money(0),
+                    new_price=new_cost,
+                    change_type='COST',
+                    cost_price_old=old_cost,
+                    cost_price_new=new_cost,
+                    changed_by_user_id=current_user.user_id,
+                )
+            )
+            product.cost_price = new_cost
+    elif 'cost_price' in data and data['cost_price'] is None:
+        product.cost_price = None
     if 'sku' in data:
         product.sku = data['sku']
     if 'barcode' in data:
@@ -168,11 +202,9 @@ def update_product(product_id):
     if 'image_url' in data:
         product.image_url = data['image_url']
     if 'low_stock_threshold' in data and product.inventory:
-        product.inventory.low_stock_threshold = data['low_stock_threshold']
+        product.inventory.low_stock_threshold = to_qty(data['low_stock_threshold'])
 
     db.session.commit()
-
-    from app.utils.decimal_math import to_money, to_qty
     return jsonify({
         "message": "Product updated successfully.",
         "product": {

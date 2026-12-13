@@ -11,6 +11,9 @@ class InventoryMovement(db.Model):
     quantity = db.Column(db.Numeric(12, 3), nullable=False)
     previous_stock = db.Column(db.Numeric(12, 3), nullable=False)
     new_stock = db.Column(db.Numeric(12, 3), nullable=False)
+    unit_cost_price = db.Column(db.Numeric(12, 2), nullable=True)
+    supplier_name = db.Column(db.String(128), nullable=True)
+    source = db.Column(db.String(20), nullable=True)
     reason = db.Column(db.String(255), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 

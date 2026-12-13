@@ -76,3 +76,23 @@ def test_summarize_multi_row_products():
     en_sum = BrainSummarizer.summarize(rows, cols, language="en")
     assert "3 products found" in en_sum
     assert "Tata Salt" in en_sum
+
+
+def test_none_amounts_and_stock_valuation_labels():
+    cols_sales = [{"name": "total_sales", "type": "currency"}, {"name": "bill_count", "type": "number"}]
+    out_none = BrainSummarizer.summarize([{"total_sales": None, "bill_count": None}], cols_sales, language="mr")
+    assert "None" not in out_none
+    assert "₹0.00" in out_none
+
+    cols_val = [{"name": "total_inventory_cost", "type": "currency"}]
+    out_val = BrainSummarizer.summarize([{"total_inventory_cost": "1155.00"}], cols_val, language="en")
+    assert "valuation" in out_val.lower()
+    assert "sales" not in out_val.lower()
+    assert "₹1,155.00" in out_val
+
+    ok_good, _ = BrainSummarizer.verify_numbers_in_summary("Total stock valuation is ₹1,155.00.", [{"total_inventory_cost": "1155.00"}], language="en")
+    assert ok_good is True
+
+    ok_bad, safe = BrainSummarizer.verify_numbers_in_summary("Total sales is ₹9,999.00.", [{"total_inventory_cost": "1155.00"}], language="en")
+    assert ok_bad is False
+    assert "9,999" not in safe

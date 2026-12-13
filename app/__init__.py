@@ -94,6 +94,7 @@ def create_app(config_class=Config):
     from app.routes.inventory_csv import inventory_csv_bp
     from app.routes.stores import stores_bp
     from app.routes.chat import chat_bp
+    from app.routes.intelligence import intelligence_bp
 
     app_obj.register_blueprint(main_bp)
     app_obj.register_blueprint(health_bp)
@@ -112,6 +113,7 @@ def create_app(config_class=Config):
     app_obj.register_blueprint(inventory_csv_bp)
     app_obj.register_blueprint(stores_bp)
     app_obj.register_blueprint(chat_bp)
+    app_obj.register_blueprint(intelligence_bp)
     from app.brain.routes import brain_bp; app_obj.register_blueprint(brain_bp)
 
     # Global 413 & 500 Error Handlers (Sanitized output)
@@ -157,11 +159,13 @@ def create_app(config_class=Config):
 
         if not skip_auto and not app_obj.config.get('TESTING') and app_obj.config.get('SEED_DEMO', True):
             try:
+                from app.utils.db_locks import LOCK_BOOT_SEED, pg_advisory_lock
                 from app.models import Product
-                if Product.query.count() == 0:
-                    logger.info("First boot detected: auto-loading demo seed inventory")
-                    from seed.load_seed import run_seed_in_context
-                    run_seed_in_context()
+                with pg_advisory_lock(LOCK_BOOT_SEED) as acquired:
+                    if acquired and Product.query.count() == 0:
+                        logger.info("First boot detected: auto-loading demo seed inventory")
+                        from seed.load_seed import run_seed_in_context
+                        run_seed_in_context()
             except Exception as e:
                 logger.warning("Database init notice: %s", e)
 

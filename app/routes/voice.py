@@ -122,6 +122,61 @@ def process_voice_bill():
     fallback_triggered = bool(ai_res.get('fallback_triggered', True))
     match_tier = ai_res.get('match_tier', 'tier3_local')
 
+    if intent == 'nahi_tha':
+        from app.services.lost_sale_service import LostSaleService
+        logged_sales = []
+        for it in (ai_res.get('items') or [{"raw_text": transcript.strip(), "quantity": 1}]):
+            raw_text = (it.get('raw_text') or transcript).strip()
+            if not raw_text:
+                continue
+            logged = LostSaleService.log_lost_sale(
+                store_id=get_active_store_id(),
+                user_id=current_user.user_id,
+                raw_spoken_name=raw_text,
+                requested_qty=it.get('quantity', 1),
+                source='voice',
+            )
+            logged_sales.append(logged)
+        return jsonify({
+            "session_id": session_id,
+            "status": "lost_sale_logged",
+            "intent": "nahi_tha",
+            "lost_sales": logged_sales,
+            "telemetry": {
+                "llm_provider_used": llm_provider_used,
+                "fallback_triggered": fallback_triggered,
+                "match_tier": match_tier,
+            },
+        }), 201
+
+    if intent == 'maal_aaya':
+        from app.services.stock_in_service import StockInService
+        rate_val = ai_res.get('rate')
+        resolved_items = []
+        for it in ai_res.get('items') or []:
+            raw_text = it.get('raw_text', '')
+            match = ProductMatchingEngine.match_product(get_active_store_id(), raw_text)
+            prod = match.get('product') if match.get('matched') else None
+            resolved_items.append({
+                "product_id": prod.product_id if prod else None,
+                "product_name": prod.name if prod else raw_text,
+                "quantity": it.get('quantity', 1),
+                "unit": prod.unit if prod else it.get('unit', 'pc'),
+                "unit_cost_price": rate_val,
+            })
+        draft_payload = StockInService.build_draft(get_active_store_id(), resolved_items)
+        return jsonify({
+            "session_id": session_id,
+            "status": "stock_in_draft",
+            "intent": "maal_aaya",
+            "draft": draft_payload,
+            "telemetry": {
+                "llm_provider_used": llm_provider_used,
+                "fallback_triggered": fallback_triggered,
+                "match_tier": match_tier,
+            },
+        }), 200
+
     if intent in ['check_stock', 'business_query']:
         return jsonify({
             "session_id": session_id,

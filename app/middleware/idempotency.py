@@ -229,3 +229,16 @@ def require_idempotency_key(fn: Callable[..., Any]) -> Callable[..., Any]:
                 delattr(g, "active_idempotency_record_id")
 
     return wrapper
+
+
+def optional_idempotency_key(fn: Callable[..., Any]) -> Callable[..., Any]:
+    """Enforces idempotency when X-Idempotency-Key is supplied; passes through otherwise."""
+    guarded = require_idempotency_key(fn)
+
+    @functools.wraps(fn)
+    def wrapper(*args: Any, **kwargs: Any):
+        if _extract_idempotency_key():
+            return guarded(*args, **kwargs)
+        return fn(*args, **kwargs)
+
+    return wrapper

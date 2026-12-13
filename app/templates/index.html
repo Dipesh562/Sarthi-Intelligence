@@ -1673,6 +1673,14 @@
                         <div class="qa-icon qa-indigo"><i class="fa-solid fa-star-of-life"></i></div>
                         <div class="qa-label" data-i18n="qa_ask_ai">Ask AI</div>
                     </div>
+                    <div id="btn-quick-maal-aaya" class="quick-action-btn" onclick="openQuickMaalAayaPrompt()">
+                        <div class="qa-icon qa-green"><i class="fa-solid fa-truck-ramp-box"></i></div>
+                        <div class="qa-label">Maal Aaya</div>
+                    </div>
+                    <div id="btn-quick-nahi-tha" class="quick-action-btn" onclick="openQuickNahiThaPrompt()">
+                        <div class="qa-icon qa-amber"><i class="fa-solid fa-ban"></i></div>
+                        <div class="qa-label">Nahi Tha</div>
+                    </div>
                 </div>
 
             </div>
@@ -1806,6 +1814,12 @@
                 <div class="section-header">
                     <h2><i class="fa-solid fa-boxes-stacked me-2" style="color:var(--green)"></i><span data-i18n="inv_header">Inventory</span></h2>
                     <div class="d-flex gap-2">
+                        <button class="btn-vs-secondary" onclick="openQuickNahiThaPrompt()" title="Log Nahi Tha / Out-of-stock demand">
+                            <i class="fa-solid fa-ban"></i> Nahi Tha
+                        </button>
+                        <button class="btn-vs-secondary" onclick="openQuickMaalAayaPrompt()" title="Record Maal Aaya stock-in">
+                            <i class="fa-solid fa-truck-ramp-box"></i> Maal Aaya
+                        </button>
                         <button class="btn-vs-secondary" onclick="showCsvImportModal()">
                             <i class="fa-solid fa-file-csv"></i> <span data-i18n="btn_import_csv">Import CSV</span>
                         </button>
@@ -6142,6 +6156,48 @@
             initContinuousRecognizer();
             playChotuChime();
             showToast("🎙 Chotu Hands-Free Mode active! Boliye: 'Hey Chotu...'", "success");
+        }
+
+        /* ═══ QUICK MAAL AAYA & NAHI THA (PHASE 2) ═══════════════ */
+        async function openQuickMaalAayaPrompt() {
+            const productId = parseInt(prompt('Enter Product ID received (Maal Aaya):') || '', 10);
+            if (!productId) return;
+            const qty = prompt('Quantity received:', '10');
+            if (!qty) return;
+            const cost = prompt('Purchase rate per unit (INR, optional):', '');
+            const idem = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `maal_${Date.now()}`;
+            const item = { product_id: productId, quantity: qty };
+            if (cost && cost.trim()) item.unit_cost_price = cost.trim();
+            const res = await fetch('/api/v1/inventory/stock-in', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Idempotency-Key': idem },
+                body: JSON.stringify({ items: [item], source: 'touch' })
+            });
+            const body = await res.json().catch(() => ({}));
+            if (res.ok && body.success) {
+                const alerts = body.data?.margin_alerts || [];
+                showToast(alerts.length ? `Stock added! Margin Alert: ${alerts[0].message}` : 'Maal Aaya stock recorded!', alerts.length ? 'warning' : 'success');
+                loadInventory();
+            } else {
+                showToast(body.error?.message || 'Stock-in failed', 'error');
+            }
+        }
+
+        async function openQuickNahiThaPrompt() {
+            const name = prompt('Customer requested item not available (Nahi Tha):');
+            if (!name || !name.trim()) return;
+            const qty = prompt('Quantity requested:', '1') || '1';
+            const idem = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `nahi_${Date.now()}`;
+            const res = await fetch('/api/v1/inventory/lost-sale', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Idempotency-Key': idem },
+                body: JSON.stringify({ raw_spoken_name: name.trim(), requested_qty: qty, source: 'touch' })
+            });
+            if (res.ok) {
+                showToast(`Logged Nahi Tha: "${name.trim()}"`, 'info');
+            } else {
+                showToast('Could not log Nahi Tha request', 'error');
+            }
         }
 
         /* ═══ PWA SERVICE WORKER REGISTRATION ═══════════════════ */

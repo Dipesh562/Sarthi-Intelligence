@@ -22,6 +22,7 @@ from app.utils.decimal_math import decimal_json_dumps, money_str, qty_str, to_mo
 
 CONFIRM_REQUIRED_TOOLS = frozenset({
     'tool_manage_stock',
+    'tool_stock_in',
     'tool_set_price',
     'tool_manage_khata',
     'tool_confirm_bill',
@@ -38,10 +39,12 @@ IMMEDIATE_WRITE_TOOLS = frozenset({
     'tool_update_cart_item_quantity',
     'tool_remove_cart_item',
     'tool_undo_last_cart_edit',
+    'tool_log_lost_sale',
 })
 
 HIGH_RISK_TOOLS = frozenset({
     'tool_manage_stock',
+    'tool_stock_in',
     'tool_set_price',
     'tool_manage_khata',
     'tool_confirm_bill',
@@ -115,6 +118,75 @@ class ChatWriteTools:
             "new_stock": new_stock,
             "unit": product.unit
         }
+
+    @classmethod
+    def write_tool_stock_in(
+        cls,
+        params: dict,
+        store_id: int,
+        user_id: int,
+        user_role: str = 'owner',
+        **kwargs
+    ) -> Dict[str, Any]:
+        """Maal Aaya stock-in executed strictly after owner confirmation (R-2)."""
+        if user_role != 'owner':
+            raise RoleForbiddenError("Only store owners can record stock-in.")
+
+        product_name = params.get('product_name')
+        qty_dec = to_qty(params.get('quantity', 0))
+        cost_val = params.get('unit_cost_price')
+        supplier_name = params.get('supplier_name')
+
+        match = ProductMatchingEngine.match_product(store_id=store_id, raw_text=product_name)
+        if not match.get("matched") or not match.get("product"):
+            raise ValueError(f"Product '{product_name}' not found.")
+
+        product = match["product"]
+        from app.services.stock_in_service import StockInService
+        res = StockInService.process_stock_in(
+            store_id=store_id,
+            user_id=user_id,
+            items=[{
+                "product_id": product.product_id,
+                "quantity": qty_dec,
+                "unit_cost_price": cost_val,
+                "supplier_name": supplier_name,
+                "reason": "Chotu Maal Aaya confirmed stock-in",
+            }],
+            source="voice",
+        )
+        mov = res["movements"][0]
+        return {
+            "success": True,
+            "product_id": product.product_id,
+            "product_name": product.name,
+            "quantity_added": mov["quantity"],
+            "new_stock": mov["new_stock"],
+            "unit_cost_price": mov["unit_cost_price"],
+            "margin_alerts": res["margin_alerts"],
+        }
+
+    @classmethod
+    def write_tool_log_lost_sale(
+        cls,
+        params: dict,
+        store_id: int,
+        user_id: int,
+        user_role: str = 'owner',
+        **kwargs
+    ) -> Dict[str, Any]:
+        """Nahi Tha: logs unfulfilled demand (OWNER or HELPER)."""
+        from app.services.lost_sale_service import LostSaleService
+        raw_name = params.get('raw_spoken_name') or params.get('product_name') or ''
+        qty = params.get('requested_qty', params.get('quantity', 1))
+        return LostSaleService.log_lost_sale(
+            store_id=store_id,
+            user_id=user_id,
+            raw_spoken_name=raw_name,
+            requested_qty=qty,
+            product_id=params.get('product_id'),
+            source='voice',
+        )
 
     @classmethod
     def write_tool_set_price(
@@ -648,6 +720,8 @@ class ChatWriteTools:
 
     WRITE_TOOL_NAMES = frozenset({
         'tool_manage_stock',
+        'tool_stock_in',
+        'tool_log_lost_sale',
         'tool_set_price',
         'tool_manage_khata',
         'tool_confirm_bill',
@@ -775,6 +849,19 @@ class ChatWriteTools:
             if lang == 'mr':
                 return f"नवीन उत्पादन '{name}' (किंमत: ₹{money_str(price)}, Unit: {unit}) जोडावे का?"
             return f"Naya product '{name}' (Price: ₹{money_str(price)}, Unit: {unit}) add kar dein? Confirm karein?"
+
+        elif tool_name == 'tool_stock_in':
+            p_name = params.get('product_name')
+            qty_dec = to_qty(params.get('quantity', 0))
+            cp_raw = params.get('unit_cost_price')
+            cp_txt = f" at ₹{money_str(to_money(cp_raw))}" if cp_raw is not None else ""
+            match = ProductMatchingEngine.match_product(store_id=store_id, raw_text=p_name)
+            prod = match.get("product")
+            label = prod.name if prod else p_name
+            unit = prod.unit if prod else "unit"
+            if lang == 'mr':
+                return f"माल आवक DRAFT: {label} (+{qty_str(qty_dec)} {unit}{cp_txt}) खात्यात जमा करावा का?"
+            return f"Maal Aaya DRAFT: {label} +{qty_str(qty_dec)} {unit}{cp_txt} stock me add karein? Confirm karein?"
 
         elif tool_name == 'tool_clear_cart':
             if lang == 'mr':

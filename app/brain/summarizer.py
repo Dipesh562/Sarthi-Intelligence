@@ -1,11 +1,14 @@
+import re
 from decimal import Decimal
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Set, Tuple
 from app.utils.decimal_math import to_money
 
 def format_indian_currency(value: Any) -> str:
     """
     Formats a numeric value using the Indian numbering system (e.g. 1,23,456.78).
     """
+    if value is None or str(value).strip() == "":
+        return "₹0.00"
     try:
         val = to_money(value)
     except ValueError:
@@ -94,12 +97,21 @@ class BrainSummarizer:
                     else:
                         return f"कुल उधारी {amount_formatted} बाकी है।"
 
+                # Inventory / Stock Valuation / Cost
+                elif any(tok in c_lower for tok in ('inventory_cost', 'valuation', 'stock_value', 'cost')):
+                    if lang_code == 'mr':
+                        return f"स्टॉकचे एकूण मूल्य {amount_formatted} आहे."
+                    elif lang_code == 'en':
+                        return f"Total stock valuation is {amount_formatted}."
+                    else:
+                        return f"स्टॉक का कुल मूल्य {amount_formatted} है।"
+
                 # Revenue / Sales
                 else:
                     count_text = ""
                     if number_cols:
                         cnt_col = number_cols[0]
-                        cnt_val = row[cnt_col]
+                        cnt_val = row[cnt_col] if row[cnt_col] is not None else 0
                         if lang_code == 'mr':
                             count_text = f" ({cnt_val} बिले)"
                         elif lang_code == 'en':
@@ -116,7 +128,7 @@ class BrainSummarizer:
 
             elif number_cols:
                 main_col = number_cols[0]
-                val = row[main_col]
+                val = row[main_col] if row[main_col] is not None else 0
                 if lang_code == 'mr':
                     return f"एकूण संख्या {val} आहे."
                 elif lang_code == 'en':
@@ -174,3 +186,57 @@ class BrainSummarizer:
             return f"{row_count} records found."
         else:
             return f"कुल {row_count} रिकॉर्ड मिले।"
+
+    @classmethod
+    def verify_numbers_in_summary(
+        cls,
+        summary_text: str,
+        rows: List[Dict[str, Any]],
+        language: str = 'hi',
+    ) -> Tuple[bool, str]:
+        """
+        Numeric verification safety gate (P3-1 / R-1):
+        Every numeric/currency literal in summary text MUST trace to actual values in `rows`
+        (or row_count / 0 fallback). Rejects hallucinated numbers with deterministic fallback text.
+        """
+        if not summary_text:
+            return True, summary_text
+
+        allowed_decimals: Set[Decimal] = {Decimal("0"), Decimal("0.00"), Decimal(len(rows))}
+        for row in rows:
+            for val in (row or {}).values():
+                if val is None or isinstance(val, bool):
+                    continue
+                if isinstance(val, (int, float, Decimal)):
+                    try:
+                        d = Decimal(str(val))
+                        allowed_decimals.add(d)
+                        allowed_decimals.add(d.quantize(Decimal("0.01")))
+                        allowed_decimals.add(d.quantize(Decimal("1")))
+                    except Exception:
+                        pass
+                elif isinstance(val, str):
+                    for tok in re.findall(r"-?\d[\d,]*(?:\.\d+)?", val):
+                        try:
+                            d = Decimal(tok.replace(",", ""))
+                            allowed_decimals.add(d)
+                            allowed_decimals.add(d.quantize(Decimal("0.01")))
+                        except Exception:
+                            pass
+
+        for raw_num in re.findall(r"(?<![A-Za-z])-?\d[\d,]*(?:\.\d+)?(?![A-Za-z])", summary_text):
+            try:
+                num_dec = Decimal(raw_num.replace(",", ""))
+            except Exception:
+                continue
+            if num_dec not in allowed_decimals and num_dec.quantize(Decimal("0.01")) not in allowed_decimals:
+                lang_code = (language or 'hi').lower()[:2]
+                if lang_code == 'mr':
+                    safe = f"एकूण {len(rows)} नोंदी सापडल्या." if rows else "कोणताही डेटा आढळला नाही."
+                elif lang_code == 'en':
+                    safe = f"{len(rows)} records found." if rows else "No records found matching your query."
+                else:
+                    safe = f"कुल {len(rows)} रिकॉर्ड मिले।" if rows else "कोई डेटा नहीं मिला।"
+                return False, safe
+
+        return True, summary_text

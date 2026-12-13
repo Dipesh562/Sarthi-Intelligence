@@ -360,8 +360,11 @@ class LocalIntentParser:
                 " ",
                 t_lower,
             )
-            item_text = re.sub(r"\s+", " ", item_text).strip()
-            items = _extract_items_decimal(item_text, item_text)
+            item_text = re.sub(r"\s+", " ", item_text).strip(" ,.")
+            parsed_ls = extract_qty_and_unit(item_text)
+            ls_raw = re.sub(r"\b(ke|ko|me|pe|ka|ki|hai|do|de|bhi)\b", " ", parsed_ls.get("item_text") or item_text).strip()
+            ls_raw = re.sub(r"\s+", " ", ls_raw)
+            items = [{"raw_text": ls_raw or item_text, "quantity": parsed_ls.get("quantity", Decimal("1")), "unit": parsed_ls.get("unit", "pc"), "is_reference": False}] if (ls_raw or item_text) else []
             return {
                 "intent": "nahi_tha",
                 "items": items,

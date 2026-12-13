@@ -88,4 +88,23 @@ def test_alembic_stamp_baseline_and_upgrade_on_create_all_db_with_backfill(tmp_p
             assert "uq_synonym_store_term_product" in syn_uniques
             khata_indexes = {ix["name"] for ix in insp.get_indexes("khata_entries")}
             assert "ix_khata_store_customer_created" in khata_indexes
+            tables_head = set(insp.get_table_names())
+            assert "lost_sales" in tables_head
+            assert "margin_alerts" in tables_head
+            mov_cols = {c["name"] for c in insp.get_columns("inventory_movements")}
+            assert {"unit_cost_price", "supplier_name", "source"}.issubset(mov_cols)
+            pcl_cols = {c["name"] for c in insp.get_columns("price_change_log")}
+            assert {"change_type", "cost_price_old", "cost_price_new"}.issubset(pcl_cols)
+            assert "daily_sku_states" in tables_head
+            dss_uniques = {uc["name"] for uc in insp.get_unique_constraints("daily_sku_states")}
+            assert "uq_daily_sku_state" in dss_uniques
+            dss_cols = {c["name"] for c in insp.get_columns("daily_sku_states")}
+            assert {
+                "rolling_7d_velocity",
+                "rolling_14d_velocity",
+                "censored_daily_velocity",
+                "days_until_stockout",
+                "forecast_model_used",
+            }.issubset(dss_cols)
+            assert "demand_forecast_logs" in tables_head
         db.engine.dispose()

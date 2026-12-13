@@ -1,4 +1,5 @@
 import os
+import threading
 import time
 from datetime import datetime, timezone, timedelta
 from typing import Dict, Any, List, Optional, Tuple
@@ -6,6 +7,7 @@ from flask import Blueprint, request, jsonify, render_template, session, abort, 
 from flask_login import login_required, current_user
 from config import Config
 from app.extensions import db
+from app.models import Customer, Product, RateLimitEntry
 from app.utils.decorators import require_role, get_active_store_id
 from app.brain.registry import get_ist_parameters
 from app.brain.validator import SQLValidator
@@ -25,34 +27,61 @@ def _check_feature_enabled():
         abort(404)
 
 # ─────────────────────────────────────────────────────────────────────────────
-# In-memory User Rate Limiting (10 req/min, 100 req/day per user)
+# Thread-safe & DB-backed User Rate Limiting (10 req/min, 100 req/day per user)
 # ─────────────────────────────────────────────────────────────────────────────
 class UserBrainRateLimiter:
     def __init__(self):
-        self._minute_buckets = {}  # user_id -> [timestamps]
-        self._daily_buckets = {}   # user_id -> [timestamps]
+        self._lock = threading.RLock()
+        self._minute_buckets = {}
+        self._daily_buckets = {}
+
+    def _check_window(self, key: str, cap: int, window_sec: int, now_dt: datetime) -> bool:
+        entry = RateLimitEntry.query.filter_by(key=key).first()
+        if not entry:
+            db.session.add(RateLimitEntry(key=key, count=1, window_start=now_dt, locked_until=None))
+            db.session.commit()
+            return True
+
+        ws = entry.window_start.replace(tzinfo=timezone.utc) if entry.window_start.tzinfo is None else entry.window_start
+        if (now_dt - ws).total_seconds() >= window_sec:
+            entry.count = 1
+            entry.window_start = now_dt
+            db.session.commit()
+            return True
+
+        if entry.count >= cap:
+            return False
+
+        entry.count += 1
+        db.session.commit()
+        return True
 
     def is_allowed(self, user_id: int) -> Tuple[bool, Optional[str]]:
-        now = time.time()
-        minute_cap = current_app.config.get('BRAIN_SQL_RATE_PER_MIN', 10)
-        daily_cap = current_app.config.get('BRAIN_SQL_DAILY_CAP', 100)
+        minute_cap = int(current_app.config.get('BRAIN_SQL_RATE_PER_MIN', 10))
+        daily_cap = int(current_app.config.get('BRAIN_SQL_DAILY_CAP', 100))
+        now_dt = datetime.now(timezone.utc)
 
-        # Minute check (sliding 60s)
-        user_min = [t for t in self._minute_buckets.get(user_id, []) if now - t < 60.0]
-        if len(user_min) >= minute_cap:
-            return False, f"Rate limit exceeded. Maximum {minute_cap} queries per minute."
-
-        # Daily check (sliding 86400s)
-        user_day = [t for t in self._daily_buckets.get(user_id, []) if now - t < 86400.0]
-        if len(user_day) >= daily_cap:
-            return False, f"Daily limit exceeded. Maximum {daily_cap} queries per day."
-
-        # Record
-        user_min.append(now)
-        user_day.append(now)
-        self._minute_buckets[user_id] = user_min
-        self._daily_buckets[user_id] = user_day
-        return True, None
+        with self._lock:
+            try:
+                if not self._check_window(f"brain_min:{user_id}", minute_cap, 60, now_dt):
+                    return False, f"Rate limit exceeded. Maximum {minute_cap} queries per minute."
+                if not self._check_window(f"brain_day:{user_id}", daily_cap, 86400, now_dt):
+                    return False, f"Daily limit exceeded. Maximum {daily_cap} queries per day."
+                return True, None
+            except Exception:
+                db.session.rollback()
+                now = time.time()
+                user_min = [t for t in self._minute_buckets.get(user_id, []) if now - t < 60.0]
+                if len(user_min) >= minute_cap:
+                    return False, f"Rate limit exceeded. Maximum {minute_cap} queries per minute."
+                user_day = [t for t in self._daily_buckets.get(user_id, []) if now - t < 86400.0]
+                if len(user_day) >= daily_cap:
+                    return False, f"Daily limit exceeded. Maximum {daily_cap} queries per day."
+                user_min.append(now)
+                user_day.append(now)
+                self._minute_buckets[user_id] = user_min
+                self._daily_buckets[user_id] = user_day
+                return True, None
 
 rate_limiter = UserBrainRateLimiter()
 
@@ -92,9 +121,15 @@ def ask_brain_sql():
 
     if explicit_prod_id or explicit_cust_id:
         if explicit_prod_id:
-            hints["product_hint"] = {"id": int(explicit_prod_id), "name": data.get("product_name", "")}
+            prod = Product.query.filter_by(product_id=int(explicit_prod_id), store_id=store_id).first()
+            if not prod:
+                return jsonify({"status": "error", "error_code": "PRODUCT_NOT_FOUND", "message": "Product not found in active store."}), 404
+            hints["product_hint"] = {"id": prod.product_id, "name": prod.name}
         if explicit_cust_id:
-            hints["customer_hint"] = {"id": int(explicit_cust_id), "name": data.get("customer_name", "")}
+            cust = Customer.query.filter_by(customer_id=int(explicit_cust_id), store_id=store_id).first()
+            if not cust:
+                return jsonify({"status": "error", "error_code": "CUSTOMER_NOT_FOUND", "message": "Customer not found in active store."}), 404
+            hints["customer_hint"] = {"id": cust.customer_id, "name": cust.name}
     else:
         hints_eval = EntityHintsEngine.resolve_hints(store_id, question)
         if hints_eval.get("disambiguation_needed"):
@@ -182,18 +217,24 @@ def ask_brain_sql():
         except Exception:
             pass
 
+        http_status = 504 if ee.code == "QUERY_TIMEOUT" else 400
         return jsonify({
             "status": "error",
             "error_code": ee.code,
             "message": str(ee),
             "sql_shown": generated_sql
-        }), 400
+        }), http_status
 
-    # 4. Summarization (1-line Python natural language response)
+    # 4. Summarization (1-line Python natural language response) + numeric gate
     summary_text = BrainSummarizer.summarize(
         rows=exec_res["rows"],
         columns=exec_res["columns"],
         language=lang
+    )
+    _, summary_text = BrainSummarizer.verify_numbers_in_summary(
+        summary_text,
+        exec_res["rows"],
+        language=lang,
     )
 
     # 5. Chart hint detection

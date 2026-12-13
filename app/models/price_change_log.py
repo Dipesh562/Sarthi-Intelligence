@@ -21,6 +21,9 @@ class PriceChangeLog(db.Model):
     )
     old_price = db.Column(db.Numeric(12, 2), nullable=False)
     new_price = db.Column(db.Numeric(12, 2), nullable=False)
+    change_type = db.Column(db.String(20), nullable=False, default='SELLING')
+    cost_price_old = db.Column(db.Numeric(12, 2), nullable=True)
+    cost_price_new = db.Column(db.Numeric(12, 2), nullable=True)
     changed_by_user_id = db.Column(
         db.BigInteger().with_variant(db.Integer, "sqlite"),
         db.ForeignKey('users.user_id'),
@@ -39,8 +42,11 @@ class PriceChangeLog(db.Model):
             "id": self.id,
             "store_id": self.store_id,
             "product_id": self.product_id,
+            "change_type": self.change_type,
             "old_price": to_money(self.old_price),
             "new_price": to_money(self.new_price),
+            "cost_price_old": to_money(self.cost_price_old) if self.cost_price_old is not None else None,
+            "cost_price_new": to_money(self.cost_price_new) if self.cost_price_new is not None else None,
             "changed_by_user_id": self.changed_by_user_id,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }

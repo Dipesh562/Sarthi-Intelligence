@@ -13,6 +13,7 @@ from app.models import Inventory, InventoryMovement
 from app.services.chat_write_tools import ChatWriteTools
 from app.services.inventory_engine import InventoryEngine
 from app.services.reconciliation_service import reconcile_store_inventory
+from app.services.stock_in_service import StockInService
 
 
 @pytest.fixture
@@ -66,8 +67,9 @@ def test_ledger_reconciles_across_all_stock_entrypoints(recon_app):
     )
     assert res_csv.status_code == 201
 
-    # 4. Stock adjustment (+4, -1.5)
+    # 4. Maal Aaya Stock-In (+6.000) & Stock adjustments (+4, -1.5)
     with recon_app.app_context():
+        StockInService.process_stock_in(1, 1, [{"product_id": p1_id, "quantity": "6.000", "unit_cost_price": "42.00"}])
         InventoryEngine.adjust_stock(1, p1_id, 1, "4.000", "Manual add")
         InventoryEngine.adjust_stock(1, p2_id, 1, "-1.500", "Damage write-off")
 
@@ -173,8 +175,8 @@ def test_002_hardening_backfill_reconciles_historical_positive_sales(tmp_path):
         )
         db.session.commit()
 
-        # Run 002_hardening upgrade backfill
-        upgrade(revision="002_hardening")
+        # Run 002_hardening backfill (upgrade cleanly to head so ORM models match schema)
+        upgrade(revision="head")
 
         sale_mov = InventoryMovement.query.filter_by(product_id=1, movement_type="SALE").first()
         assert sale_mov.quantity == Decimal("-3.000")

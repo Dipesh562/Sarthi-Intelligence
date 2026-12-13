@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Dict, Optional
 
 import click
@@ -11,6 +11,9 @@ from sqlalchemy import or_
 from app.extensions import db
 from app.middleware.tenant_auth import rls_store_context
 from app.models import DraftBill, DraftBillUndoLog, IdempotencyKey, RateLimitEntry, Store
+from app.services.forecast_engine import compute_store_forecasts, evaluate_past_forecasts
+from app.services.state_engine import IST_TZ, compute_daily_state_for_store
+from app.utils.db_locks import LOCK_CLEANUP_EXPIRED, LOCK_DAILY_STATE, pg_advisory_lock
 
 
 def cleanup_expired_records(now: Optional[datetime] = None) -> Dict[str, int]:
@@ -79,17 +82,71 @@ def cleanup_expired_records(now: Optional[datetime] = None) -> Dict[str, int]:
     }
 
 
+def run_daily_state_all_stores(target_date: Optional[date] = None) -> Dict[str, object]:
+    """Computes daily SKU state snapshots for all active stores under Postgres advisory lock."""
+    with pg_advisory_lock(LOCK_DAILY_STATE) as acquired:
+        if not acquired:
+            return {"skipped": True, "reason": "advisory_lock_held", "stores_processed": 0}
+
+        snap_date = target_date or (datetime.now(IST_TZ).date() - timedelta(days=1))
+        store_ids = [r[0] for r in db.session.query(Store.store_id).filter_by(is_active=True).all()]
+        total_skus = 0
+        total_forecasts = 0
+        total_evaluated = 0
+        for sid in store_ids:
+            with rls_store_context(sid):
+                res = compute_daily_state_for_store(sid, target_date=snap_date)
+                total_skus += int(res.get("sku_count", 0))
+                fc_res = compute_store_forecasts(
+                    sid,
+                    as_of_date=snap_date,
+                    persist_states=True,
+                    log_horizon=True,
+                )
+                total_forecasts += len(fc_res.get("items", []))
+                eval_res = evaluate_past_forecasts(sid, as_of_date=snap_date)
+                total_evaluated += int(eval_res.get("evaluated_count", 0))
+
+        return {
+            "skipped": False,
+            "snapshot_date": snap_date.isoformat(),
+            "stores_processed": len(store_ids),
+            "skus_snapshotted": total_skus,
+            "forecasts_computed": total_forecasts,
+            "forecasts_evaluated": total_evaluated,
+        }
+
+
 jobs_cli = AppGroup("jobs", help="Background maintenance and cleanup jobs.")
 
 
 @jobs_cli.command("cleanup-expired")
 def cleanup_expired_command() -> None:
     """Purge inactive drafts (updated_at > 24h) and expired idempotency keys."""
-    summary = cleanup_expired_records()
+    with pg_advisory_lock(LOCK_CLEANUP_EXPIRED) as acquired:
+        if not acquired:
+            click.echo("Cleanup skipped: advisory lock held by another worker.")
+            return
+        summary = cleanup_expired_records()
+        click.echo(
+            f"Cleanup complete: drafts={summary['deleted_drafts']}, "
+            f"idempotency_keys={summary['deleted_idempotency_keys']}, "
+            f"rate_limits={summary['deleted_rate_limits']}"
+        )
+
+
+@jobs_cli.command("run-daily-state")
+@click.option("--date", "date_str", default=None, help="Target IST date YYYY-MM-DD (defaults to yesterday IST).")
+def run_daily_state_command(date_str: Optional[str]) -> None:
+    """Compute daily SKU state snapshots (`daily_sku_states`) across all active stores."""
+    target = date.fromisoformat(date_str) if date_str else None
+    summary = run_daily_state_all_stores(target_date=target)
+    if summary.get("skipped"):
+        click.echo("Daily state job skipped: advisory lock held by another worker.")
+        return
     click.echo(
-        f"Cleanup complete: drafts={summary['deleted_drafts']}, "
-        f"idempotency_keys={summary['deleted_idempotency_keys']}, "
-        f"rate_limits={summary['deleted_rate_limits']}"
+        f"Daily state complete: date={summary['snapshot_date']}, "
+        f"stores={summary['stores_processed']}, skus={summary['skus_snapshotted']}"
     )
 
 

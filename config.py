@@ -34,6 +34,10 @@ class Config:
     ENABLE_PG_RLS = os.environ.get('ENABLE_PG_RLS', 'false').lower() == 'true'
     MATCHER_STAGE4_ENABLED = os.environ.get('MATCHER_STAGE4_ENABLED', 'true').lower() == 'true'
     ENABLE_CREDIT_WARNING = os.environ.get('ENABLE_CREDIT_WARNING', 'true').lower() == 'true'
+    ENABLE_MARGIN_GUARD = os.environ.get('ENABLE_MARGIN_GUARD', 'true').lower() == 'true'
+    ENABLE_BILL_OCR = os.environ.get('ENABLE_BILL_OCR', 'false').lower() == 'true'
+    BILL_OCR_PROVIDER = os.environ.get('BILL_OCR_PROVIDER', 'gemini').lower()
+    ENABLE_TIER2_FORECAST = os.environ.get('ENABLE_TIER2_FORECAST', 'true').lower() == 'true'
     
     # Demo Seed Gate (default True for demo mode)
     SEED_DEMO = os.environ.get('SEED_DEMO', 'true').lower() == 'true'
@@ -80,6 +84,7 @@ class Config:
 
     # Ask Anything Text-to-SQL (Brain Engine)
     BRAIN_ENABLED = os.environ.get('BRAIN_ENABLED', 'false').lower() == 'true'
+    BRAIN_DATABASE_URL = os.environ.get('BRAIN_DATABASE_URL')
     BRAIN_GEMINI_MODEL = os.environ.get('BRAIN_GEMINI_MODEL')
     BRAIN_GEMINI_FALLBACK_MODELS = _parse_model_list(
         os.environ.get('BRAIN_GEMINI_FALLBACK_MODELS'),

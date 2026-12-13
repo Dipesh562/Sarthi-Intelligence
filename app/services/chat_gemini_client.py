@@ -38,7 +38,7 @@ def interpret_turn_with_gemini(
     tool_config = types.ToolConfig(
         function_calling_config=types.FunctionCallingConfig(mode='AUTO')
     )
-    tools = get_gemini_tool_declarations()
+    tools = get_gemini_tool_declarations(include_phase2=True)
 
     config = types.GenerateContentConfig(
         tools=tools,

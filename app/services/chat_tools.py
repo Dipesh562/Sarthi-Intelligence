@@ -38,6 +38,8 @@ TOOL_ROLES = {
     'tool_list_udhaar_customers':     ['owner'],
     # 14 Write Tools
     'tool_manage_stock':              ['owner'],
+    'tool_stock_in':                  ['owner'],
+    'tool_log_lost_sale':             ['owner', 'helper'],
     'tool_set_price':                 ['owner'],
     'tool_manage_khata':              ['owner', 'helper'],  # subject to param-level check on type
     'tool_confirm_bill':              ['owner', 'helper'],
@@ -67,6 +69,7 @@ READ_TOOLS = frozenset({
 
 HIGH_RISK_TOOLS = frozenset({
     'tool_manage_stock',
+    'tool_stock_in',
     'tool_set_price',
     'tool_manage_khata',
     'tool_confirm_bill',

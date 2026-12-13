@@ -1,11 +1,15 @@
 import time
+import threading
 from decimal import Decimal
 from datetime import date, datetime
 from typing import Dict, Any, Set, List, Optional
-from sqlalchemy import text
+from sqlalchemy import create_engine, text
 from app.extensions import db
 from app.brain.registry import ViewRegistry, get_ist_parameters
 from config import Config
+
+_BRAIN_ENGINES: Dict[str, Any] = {}
+_BRAIN_ENGINE_LOCK = threading.RLock()
 
 class ExecutionError(Exception):
     def __init__(self, code: str, message: str):
@@ -20,6 +24,22 @@ class SQLExecutor:
     """
 
     @classmethod
+    def _get_engine(cls):
+        brain_url = getattr(Config, 'BRAIN_DATABASE_URL', None)
+        if brain_url and str(brain_url).strip():
+            url_str = str(brain_url).strip()
+            if url_str.startswith("postgres://"):
+                url_str = url_str.replace("postgres://", "postgresql://", 1)
+            with _BRAIN_ENGINE_LOCK:
+                eng = _BRAIN_ENGINES.get(url_str)
+                if eng is None:
+                    opts = {} if url_str.startswith("sqlite") else {"pool_pre_ping": True}
+                    eng = create_engine(url_str, **opts)
+                    _BRAIN_ENGINES[url_str] = eng
+                return eng
+        return db.engine
+
+    @classmethod
     def execute(
         cls,
         sanitized_user_sql: str,
@@ -30,7 +50,8 @@ class SQLExecutor:
     ) -> Dict[str, Any]:
         start_time = time.perf_counter()
 
-        dialect = db.engine.name.lower()
+        engine = cls._get_engine()
+        dialect = engine.name.lower()
         assembled_sql = ViewRegistry.assemble_query(
             sanitized_user_sql,
             referenced_views,
@@ -45,7 +66,7 @@ class SQLExecutor:
                 clean_k = k[1:] if k.startswith(':') else k
                 bound_params[clean_k] = v
 
-        timeout_ms = getattr(Config, 'BRAIN_SQL_TIMEOUT_MS', 3000)
+        timeout_ms = int(getattr(Config, 'BRAIN_SQL_TIMEOUT_MS', 3000))
         max_rows = getattr(Config, 'BRAIN_SQL_MAX_ROWS', 200)
 
         # Execute on connection
@@ -53,11 +74,12 @@ class SQLExecutor:
         col_names = []
 
         try:
-            with db.engine.connect() as conn:
-                # 1. PostgreSQL Defense-in-depth
+            with engine.connect() as conn:
+                # 1. PostgreSQL Defense-in-depth (read-only tx + local timeout + RLS store_id context)
                 if 'postgres' in dialect:
                     conn.execute(text("SET TRANSACTION READ ONLY;"))
                     conn.execute(text(f"SET LOCAL statement_timeout = {timeout_ms};"))
+                    conn.execute(text("SELECT set_config('app.current_store_id', :sid, true);"), {"sid": str(store_id)})
 
                 # 2. SQLite Defense-in-depth
                 elif 'sqlite' in dialect:
