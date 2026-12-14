@@ -74,7 +74,8 @@ class Config:
     TWILIO_WHATSAPP_NUMBER = os.environ.get('TWILIO_WHATSAPP_NUMBER', 'whatsapp:+14155238886')
     TWILIO_PHONE_NUMBER = os.environ.get('TWILIO_PHONE_NUMBER', '')
     # Sarvam AI Text-to-Speech (TTS) & Speech-to-Text (STT) Configuration
-    STT_PROVIDER = os.environ.get('STT_PROVIDER', 'gemini').lower()
+    STT_PROVIDER = os.environ.get('STT_PROVIDER', 'sarvam').lower()
+    PREFER_SERVER_STT = os.environ.get('PREFER_SERVER_STT', 'true').lower() == 'true'
     STT_TIMEOUT_SECONDS = float(os.environ.get('STT_TIMEOUT_SECONDS', '8.0'))
     SARVAM_API_KEY = os.environ.get('SARVAM_API_KEY')
     SARVAM_STT_MODEL = os.environ.get('SARVAM_STT_MODEL', 'saaras:v4')

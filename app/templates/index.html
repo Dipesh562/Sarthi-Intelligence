@@ -3557,11 +3557,19 @@
         let _clarificationQueue = [];
         let _accumulatedClarifiedItems = [];
 
-        // MediaRecorder fallback state (for iOS Safari / Firefox)
+        // Server-side STT primary config (Sarvam Saaras v4 default) + Web Speech fallback
+        const SERVER_STT_PROVIDER = {{ (stt_provider | default('sarvam')) | tojson }};
+        const PREFER_SERVER_STT = {{ (prefer_server_stt | default(true)) | tojson }};
+
+        // MediaRecorder state (primary when PREFER_SERVER_STT is enabled, or fallback on iOS/Firefox)
         let _mediaRecorder = null;
         let _audioChunks = [];
         let _micStream = null;
         let _useMediaRecorderFallback = false;
+
+        function _canUseMediaRecorder() {
+            return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+        }
 
         // Detect if Web Speech API is available (Chrome/Edge/Android Chrome)
         function _hasSpeechApi() {
@@ -3579,15 +3587,19 @@
             setAppLanguage(savedLang, true);
 
             autoLoginOwner();
-            _useMediaRecorderFallback = !_hasSpeechApi();
-            if (!_useMediaRecorderFallback) {
+            if (_hasSpeechApi()) {
                 initSpeechRecognition();
             }
+            _useMediaRecorderFallback = (PREFER_SERVER_STT && _canUseMediaRecorder()) || !_hasSpeechApi();
             // Update voice recording status hint
             if (_isIOS() || _useMediaRecorderFallback) {
-                setMicStatus('Tap mic to start recording (audio mode)', '');
+                if (PREFER_SERVER_STT && _canUseMediaRecorder() && SERVER_STT_PROVIDER === 'sarvam') {
+                    setMicStatus('Tap mic to speak (Sarvam Voice)', '');
+                } else {
+                    setMicStatus('Tap mic to start recording (audio mode)', '');
+                }
                 const langBtn = document.getElementById('voice-lang-toggle');
-                if (langBtn) langBtn.style.display = 'none'; // lang toggle irrelevant for server-side STT
+                if (langBtn && !PREFER_SERVER_STT) langBtn.style.display = 'none';
             }
 
             // Cancel any active readback speech when readback modal is closed/dismissed
@@ -3763,12 +3775,16 @@
                 if (doneBtn) doneBtn.classList.add('d-none');
                 setMicStatus('<i class="fa-solid fa-spinner fa-spin me-1"></i> Processing audio...', 'Sending to AI...');
 
-                const blob = new Blob(_audioChunks, { type: mimeType || 'audio/webm' });
+                const effectiveMime = mimeType || 'audio/webm';
+                let audioFilename = 'recording.webm';
+                if (effectiveMime.includes('ogg')) audioFilename = 'recording.ogg';
+                else if (effectiveMime.includes('mp4')) audioFilename = 'recording.mp4';
+                const blob = new Blob(_audioChunks, { type: effectiveMime });
                 _audioChunks = [];
 
                 // Upload audio for server-side STT
                 const formData = new FormData();
-                formData.append('audio', blob, 'recording.webm');
+                formData.append('audio', blob, audioFilename);
                 formData.append('language_hint', selectedSpeechLang);
 
                 try {
@@ -3779,6 +3795,12 @@
                     const sttData = await sttRes.json();
 
                     if (!sttRes.ok || sttData.error) {
+                        if (sttData.fallback_to_web_speech && _hasSpeechApi() && recognition) {
+                            _useMediaRecorderFallback = false;
+                            showToast('Server voice unavailable, switched to browser speech fallback. Tap mic to speak.', 'info');
+                            setMicStatus('Tap mic to speak (browser fallback)', '');
+                            return;
+                        }
                         const msg = sttData.error?.message || 'Could not understand audio. Please try again.';
                         showToast(msg, 'error');
                         setMicStatus('Tap mic to start recording', '');
@@ -3799,6 +3821,12 @@
 
                 } catch (e) {
                     console.error('STT upload error:', e);
+                    if (_hasSpeechApi() && recognition) {
+                        _useMediaRecorderFallback = false;
+                        showToast('Connection issue — switched to browser speech fallback. Tap mic to speak.', 'info');
+                        setMicStatus('Tap mic to speak (browser fallback)', '');
+                        return;
+                    }
                     showToast('Failed to process audio. Please check your connection.', 'error');
                     setMicStatus('Tap mic to start recording', '');
                 }

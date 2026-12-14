@@ -36,6 +36,7 @@ def transcribe():
     raw_transcript_text = request.form.get('transcript_text')
 
     t_stt0 = time.perf_counter()
+    stt_res = {}
     if raw_transcript_text:
         transcript = raw_transcript_text
         confidence = 0.95
@@ -49,7 +50,7 @@ def transcribe():
         )
         transcript = stt_res.get('transcript', '')
         confidence = stt_res.get('confidence', 0.0)
-        stt_provider = stt_res.get('provider', 'gemini')
+        stt_provider = stt_res.get('provider', 'sarvam')
     stt_latency_ms = int((time.perf_counter() - t_stt0) * 1000)
 
     if confidence < 0.6:
@@ -58,8 +59,9 @@ def transcribe():
             "status": "stt_failed",
             "message": retry_msg,
             "stt_latency_ms": stt_latency_ms,
+            "fallback_to_web_speech": bool(stt_res.get("fallback_to_web_speech", False)),
             "error": {
-                "code": "LOW_CONFIDENCE_TRANSCRIPTION",
+                "code": stt_res.get("error") or "LOW_CONFIDENCE_TRANSCRIPTION",
                 "message": retry_msg
             }
         }), 422

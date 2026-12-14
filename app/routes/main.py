@@ -1,11 +1,17 @@
 import os
 from flask import Blueprint, current_app, jsonify, render_template, send_from_directory
 
+from config import Config
+
 main_bp = Blueprint('main', __name__)
 
 @main_bp.route('/', methods=['GET'])
 def index():
-    return render_template('index.html')
+    return render_template(
+        'index.html',
+        stt_provider=getattr(Config, 'STT_PROVIDER', 'sarvam'),
+        prefer_server_stt=bool(getattr(Config, 'PREFER_SERVER_STT', True)),
+    )
 
 @main_bp.route('/manifest.json', methods=['GET'])
 def manifest():

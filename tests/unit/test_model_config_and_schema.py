@@ -94,7 +94,8 @@ def test_stt_client_rejects_invalid_schema_response():
     bad_resp = MagicMock()
     bad_resp.text = '{"transcript": "ok", "confidence": 2.5, "language_detected": "hi-IN"}'
 
-    with patch.object(Config, "GEMINI_API_KEY", "valid_test_key"), \
+    with patch.object(Config, "STT_PROVIDER", "gemini"), \
+         patch.object(Config, "GEMINI_API_KEY", "valid_test_key"), \
          patch.object(Config, "GEMINI_STT_MODEL", "cfg-stt"), \
          patch.object(Config, "GEMINI_STT_FALLBACK_MODELS", []), \
          patch("google.genai.Client") as mock_client_cls:

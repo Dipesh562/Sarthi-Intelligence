@@ -9,7 +9,8 @@ def test_stt_uses_configured_model():
     fake_response = MagicMock()
     fake_response.text = '{"transcript": "ek packet surf excel", "confidence": 0.95, "language_detected": "hi-IN"}'
 
-    with patch.object(Config, 'GEMINI_API_KEY', 'valid_test_api_key'), \
+    with patch.object(Config, 'STT_PROVIDER', 'gemini'), \
+         patch.object(Config, 'GEMINI_API_KEY', 'valid_test_api_key'), \
          patch.object(Config, 'GEMINI_STT_MODEL', 'custom-gemini-model'), \
          patch('google.genai.Client') as mock_client_cls:
         
@@ -34,7 +35,8 @@ def test_stt_model_fallback_on_first_failure():
     fake_response = MagicMock()
     fake_response.text = '{"transcript": "namaste", "confidence": 0.98, "language_detected": "hi-IN"}'
 
-    with patch.object(Config, 'GEMINI_API_KEY', 'valid_test_api_key'), \
+    with patch.object(Config, 'STT_PROVIDER', 'gemini'), \
+         patch.object(Config, 'GEMINI_API_KEY', 'valid_test_api_key'), \
          patch.object(Config, 'GEMINI_STT_MODEL', 'failing-primary-model'), \
          patch('google.genai.Client') as mock_client_cls:
         

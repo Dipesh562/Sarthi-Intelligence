@@ -8,7 +8,7 @@ import requests
 
 from app import create_app
 from app.extensions import db
-from app.models import Product, ProductSynonym, Store, Transaction, TransactionItem, User
+from app.models import OwnerStore, Product, ProductSynonym, Store, Transaction, TransactionItem, User
 from app.services.stt_client import (
     GeminiSTTProvider,
     SarvamSaarasProvider,
@@ -145,3 +145,93 @@ def test_eval_stt_ab_harness_computes_metrics_and_projections(app):
     assert report["arms"]["sarvam"]["product_top1_accuracy"] == 1.0
     assert report["arms"]["sarvam"]["item_error_rate"] == 0.0
     assert report["arms"]["sarvam"]["monthly_projections"] == project_monthly_cost_inr(Decimal("3.00"))
+
+
+def test_default_stt_config_uses_sarvam_and_prefers_server_stt():
+    assert Config.STT_PROVIDER == "sarvam"
+    assert Config.PREFER_SERVER_STT is True
+
+
+def test_index_renders_sarvam_primary_stt_flags(app):
+    client = app.test_client()
+    resp = client.get("/")
+    assert resp.status_code == 200
+    html = resp.get_data(as_text=True)
+    assert 'const SERVER_STT_PROVIDER = "sarvam";' in html
+    assert "const PREFER_SERVER_STT = true;" in html
+
+
+def test_voice_transcribe_endpoint_uses_sarvam_by_default_and_passes_vocab(app):
+    store = Store(name="Sarvam Route Store")
+    db.session.add(store)
+    db.session.flush()
+    owner = User(store_id=store.store_id, name="Owner", phone="9777777777", password_hash="h", role="owner")
+    db.session.add(owner)
+    db.session.flush()
+    db.session.add(OwnerStore(owner_id=owner.user_id, store_id=store.store_id))
+    db.session.add(
+        Product(
+            store_id=store.store_id,
+            name="Fortune Oil 1L",
+            normalized_name="fortune oil 1l",
+            unit="bottle",
+            price=Decimal("150.00"),
+        )
+    )
+    db.session.commit()
+
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["_user_id"] = str(owner.user_id)
+
+    mock_resp = MagicMock(status_code=200)
+    mock_resp.json.return_value = {
+        "transcript": "1 fortune oil dena",
+        "confidence": 0.93,
+        "language_code": "hi-IN",
+    }
+
+    with patch.object(Config, "STT_PROVIDER", "sarvam"), \
+         patch.object(Config, "SARVAM_API_KEY", "valid_sarvam_key"), \
+         patch("app.services.stt_client.requests.post", return_value=mock_resp) as mock_post:
+        import io
+        resp = client.post(
+            "/api/v1/voice/transcribe",
+            data={"audio": (io.BytesIO(b"OggS" + b"\x00" * 40), "recording.ogg"), "language_hint": "hi-IN"},
+            content_type="multipart/form-data",
+        )
+        assert resp.status_code == 200
+        body = resp.get_json()
+        assert body["stt_provider"] == "sarvam"
+        assert body["transcript"] == "1 fortune oil dena"
+        assert "Fortune Oil 1L" in mock_post.call_args.kwargs["data"]["keyterms"]
+
+
+def test_voice_transcribe_surfaces_webspeech_fallback_when_server_stt_unavailable(app):
+    store = Store(name="Fallback Route Store")
+    db.session.add(store)
+    db.session.flush()
+    owner = User(store_id=store.store_id, name="Owner", phone="9777777778", password_hash="h", role="owner")
+    db.session.add(owner)
+    db.session.flush()
+    db.session.add(OwnerStore(owner_id=owner.user_id, store_id=store.store_id))
+    db.session.commit()
+
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["_user_id"] = str(owner.user_id)
+
+    with patch.object(Config, "STT_PROVIDER", "sarvam"), \
+         patch.object(Config, "SARVAM_API_KEY", "valid_sarvam_key"), \
+         patch.object(Config, "GEMINI_API_KEY", "mock_key_for_dev"), \
+         patch("app.services.stt_client.requests.post", side_effect=requests.Timeout("Sarvam down")):
+        import io
+        resp = client.post(
+            "/api/v1/voice/transcribe",
+            data={"audio": (io.BytesIO(b"RIFF" + b"\x00" * 40), "recording.webm"), "language_hint": "hi-IN"},
+            content_type="multipart/form-data",
+        )
+        assert resp.status_code == 422
+        body = resp.get_json()
+        assert body["fallback_to_web_speech"] is True
+        assert body["error"]["code"] == "STT_UNAVAILABLE"
