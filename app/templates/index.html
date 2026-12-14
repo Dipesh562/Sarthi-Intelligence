@@ -1681,6 +1681,37 @@
                         <div class="qa-icon qa-amber"><i class="fa-solid fa-ban"></i></div>
                         <div class="qa-label">Nahi Tha</div>
                     </div>
+                    <div id="btn-open-smart-buy" class="quick-action-btn" onclick="openSmartBuyModal()">
+                        <div class="qa-icon qa-blue"><i class="fa-solid fa-basket-shopping"></i></div>
+                        <div class="qa-label">Smart Buy</div>
+                    </div>
+                </div>
+
+                <!-- Offline Queue Conflict / Sync Banner (Phase 8 / P8-2) -->
+                <div id="offline-queue-banner" class="alert alert-warning mt-2 py-2 small" style="display:none;"></div>
+
+                <!-- Morning Copilot Briefing Card (Phase 5 / P5-4) -->
+                <div id="copilot-briefing-card" class="card mt-3" style="display:none;border-radius:14px;border:1px solid var(--border);box-shadow:var(--shadow-sm);padding:16px;background:var(--surface);">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div>
+                            <h5 class="mb-0" style="font-weight:700;font-size:16px;">
+                                <i class="fa-solid fa-sun me-2" style="color:var(--orange)"></i>Morning Copilot Briefing
+                            </h5>
+                            <small id="copilot-briefing-meta" class="text-muted">Daily prioritized store actions</small>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button id="btn-play-briefing" type="button" class="btn btn-sm btn-primary" onclick="playMorningBriefing()">
+                                <i class="fa-solid fa-volume-high me-1"></i>Listen (30s)
+                            </button>
+                            <button type="button" class="btn btn-sm btn-success" onclick="openSmartBuyModal()">
+                                <i class="fa-solid fa-cart-shopping me-1"></i>Smart Buy
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="loadMorningBriefing()">
+                                <i class="fa-solid fa-rotate"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="copilot-briefing-actions" class="d-flex flex-column gap-2"></div>
                 </div>
 
             </div>
@@ -2506,12 +2537,53 @@
         </div>
     </div>
 
+    <!-- Modal: Smart Buy Budget Basket & PO Approval (Phase 6 / P6-6) -->
+    <div class="modal fade" id="smartBuyModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content modal-vs">
+                <div class="modal-header-vs">
+                    <h5 class="modal-title"><i class="fa-solid fa-basket-shopping me-2" style="color:var(--primary)"></i>Smart Buy Weekly Restock</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body-vs">
+                    <div class="d-flex gap-2 align-items-end mb-3">
+                        <div class="flex-grow-1">
+                            <label class="label-vs" for="smart-buy-budget">Available Cash Budget (₹)</label>
+                            <input type="number" id="smart-buy-budget" class="input-vs" value="9000" min="100" step="100">
+                        </div>
+                        <button id="btn-generate-smart-buy" type="button" class="btn-vs-primary" onclick="generateSmartBuyPlan()" style="height:44px;padding:0 18px;font-weight:700">
+                            Generate Plan
+                        </button>
+                    </div>
+                    <div id="smart-buy-summary" class="alert alert-info small py-2" style="display:none;"></div>
+                    <ul class="nav nav-tabs mb-2" role="tablist">
+                        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-sb-buy" type="button">Buy Now (<span id="sb-cnt-buy">0</span>)</button></li>
+                        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sb-postponed" type="button">Postponed (<span id="sb-cnt-postponed">0</span>)</button></li>
+                        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sb-avoid" type="button">Do Not Buy (<span id="sb-cnt-avoid">0</span>)</button></li>
+                    </ul>
+                    <div class="tab-content" style="max-height:280px;overflow-y:auto;">
+                        <div class="tab-pane fade show active" id="tab-sb-buy"></div>
+                        <div class="tab-pane fade" id="tab-sb-postponed"></div>
+                        <div class="tab-pane fade" id="tab-sb-avoid"></div>
+                    </div>
+                </div>
+                <div class="modal-footer-vs">
+                    <button class="btn-vs-ghost" data-bs-dismiss="modal">Close</button>
+                    <button id="btn-approve-send-wa" type="button" class="btn btn-success" style="height:44px;font-weight:700" disabled onclick="approveAndSendSmartBuyPO()">
+                        <i class="fa-brands fa-whatsapp me-1"></i>Approve & Send via WhatsApp
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ═══════════════════════════════════════════════════════════
          SCRIPTS
     ══════════════════════════════════════════════════════════ -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/static/js/chotu.js"></script>
     <script src="/static/js/offline_catalog.js"></script>
+    <script src="/static/js/offline_queue.js"></script>
     <script>
         /* ═══ MULTI-LANGUAGE TRANSLATION SYSTEM (English, Hindi, Marathi, Hinglish) ═══ */
         const TRANSLATIONS = {
@@ -3847,6 +3919,9 @@
             if (window.OfflineCatalogCache) {
                 try { await OfflineCatalogCache.clearCatalogCache(); } catch (e) {}
             }
+            if (window.OfflineMutationQueue) {
+                try { await OfflineMutationQueue.clearQueue(); } catch (e) {}
+            }
             try {
                 await fetch('/api/v1/auth/logout', { method: 'POST' });
             } catch (e) {}
@@ -3997,6 +4072,9 @@
                     if (window.OfflineCatalogCache) {
                         try { await OfflineCatalogCache.clearCatalogCache(); } catch (e) {}
                     }
+                    if (window.OfflineMutationQueue) {
+                        try { await OfflineMutationQueue.clearQueue(); } catch (e) {}
+                    }
                     showToast(`Switched active session to "${storeName}"`, 'success');
                     
                     const storesModalEl = document.getElementById('modalStores');
@@ -4082,11 +4160,287 @@
             }
         }
 
+        async function syncOfflineQueue() {
+            const banner = document.getElementById('offline-queue-banner');
+            const storeId = currentActiveStore ? currentActiveStore.store_id : null;
+            if (!window.OfflineMutationQueue || !storeId) return;
+            try {
+                const res = await OfflineMutationQueue.replayQueue(storeId);
+                if (res && res.syncedCount > 0) {
+                    showToast(`Synced ${res.syncedCount} offline mutation(s).`, 'success');
+                    refreshAllData();
+                }
+                if (banner) {
+                    if (res && res.needsReview && res.needsReview.length > 0) {
+                        banner.style.display = 'block';
+                        banner.textContent = `${res.needsReview.length} offline bill(s) marked NEEDS_REVIEW (stock/validation conflict). Please inspect before retrying.`;
+                    } else if (res && res.remainingCount > 0) {
+                        banner.style.display = 'block';
+                        banner.textContent = `${res.remainingCount} offline mutation(s) waiting for network reconnect.`;
+                    } else {
+                        banner.style.display = 'none';
+                    }
+                }
+            } catch (e) {
+                console.warn('Offline queue sync error:', e);
+            }
+        }
+        window.addEventListener('online', syncOfflineQueue);
+
         async function refreshAllData() {
             loadStoresList();
             loadStats();
+            loadMorningBriefing();
             loadInventory();
             loadKhata();
+            syncOfflineQueue();
+        }
+
+        let latestBriefingData = null;
+
+        function _briefingShortLang() {
+            const code = (typeof selectedSpeechLang === 'string' && selectedSpeechLang) ? selectedSpeechLang : 'hi-IN';
+            if (code.startsWith('mr')) return 'mr';
+            if (code.startsWith('en')) return 'en';
+            return 'hi';
+        }
+
+        async function loadMorningBriefing() {
+            const card = document.getElementById('copilot-briefing-card');
+            const listEl = document.getElementById('copilot-briefing-actions');
+            const metaEl = document.getElementById('copilot-briefing-meta');
+            if (!card || !listEl) return;
+            try {
+                const res = await fetch(`/api/v1/intelligence/briefing?lang=${encodeURIComponent(_briefingShortLang())}&audio=false`);
+                if (!res.ok) {
+                    card.style.display = 'none';
+                    return;
+                }
+                const envelope = await res.json();
+                if (!envelope || !envelope.success || !envelope.data) {
+                    card.style.display = 'none';
+                    return;
+                }
+                const data = envelope.data;
+                latestBriefingData = data;
+                card.style.display = 'block';
+                const tierLabel = (data.data_maturity && data.data_maturity.tier) ? data.data_maturity.tier : 'LIVE';
+                metaEl.textContent = `${data.briefing_date} • ${tierLabel} • ${data.data_source || 'LIVE'}`;
+                listEl.innerHTML = '';
+
+                if (!data.actions || data.actions.length === 0) {
+                    const emptyNote = document.createElement('div');
+                    emptyNote.className = 'text-muted small';
+                    emptyNote.textContent = data.tts_script || 'Everything looks good today.';
+                    listEl.appendChild(emptyNote);
+                    return;
+                }
+
+                data.actions.forEach(act => {
+                    const row = document.createElement('div');
+                    row.style.cssText = 'padding:10px 12px;border-radius:10px;background:var(--surface2);border-left:4px solid var(--primary);font-size:13px;';
+                    if (act.action_type === 'AVOID_DEAD_STOCK') row.style.borderLeftColor = 'var(--amber)';
+                    if (act.action_type === 'REORDER_URGENT') row.style.borderLeftColor = 'var(--green)';
+                    if (act.action_type === 'KHATA_OVERDUE' || act.action_type === 'MARGIN_ALERT') row.style.borderLeftColor = 'var(--red)';
+
+                    const badge = document.createElement('span');
+                    badge.className = 'badge bg-dark me-2';
+                    badge.textContent = `#${act.priority_rank} ${act.action_type}`;
+
+                    const txt = document.createElement('span');
+                    txt.textContent = act.explanation_text;
+
+                    row.appendChild(badge);
+                    row.appendChild(txt);
+
+                    if (act.id) {
+                        const btnWrap = document.createElement('div');
+                        btnWrap.className = 'mt-2 d-flex gap-2';
+                        const acceptBtn = document.createElement('button');
+                        acceptBtn.type = 'button';
+                        acceptBtn.className = 'btn btn-xs btn-outline-success py-0 px-2';
+                        acceptBtn.textContent = 'Accept';
+                        acceptBtn.onclick = () => submitCopilotAction(act.id, 'ACCEPTED', badge);
+
+                        const dismissBtn = document.createElement('button');
+                        dismissBtn.type = 'button';
+                        dismissBtn.className = 'btn btn-xs btn-outline-secondary py-0 px-2';
+                        dismissBtn.textContent = 'Dismiss';
+                        dismissBtn.onclick = () => submitCopilotAction(act.id, 'DISMISSED', badge);
+
+                        btnWrap.appendChild(acceptBtn);
+                        btnWrap.appendChild(dismissBtn);
+                        row.appendChild(btnWrap);
+                    }
+                    listEl.appendChild(row);
+                });
+            } catch (e) {
+                console.warn('Briefing load skipped:', e);
+            }
+        }
+
+        async function submitCopilotAction(recId, action, badgeEl) {
+            try {
+                const res = await fetch(`/api/v1/intelligence/recommendations/${recId}/action`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({action})
+                });
+                const env = await res.json();
+                if (res.ok && env.success && badgeEl) {
+                    badgeEl.className = 'badge bg-success me-2';
+                    badgeEl.textContent = action;
+                    showToast(`Action recorded: ${action}`, 'success');
+                }
+            } catch (e) {
+                showToast('Could not save action.', 'error');
+            }
+        }
+
+        async function playMorningBriefing() {
+            try {
+                const res = await fetch(`/api/v1/intelligence/briefing?lang=${encodeURIComponent(_briefingShortLang())}&audio=true`);
+                if (!res.ok) return;
+                const envelope = await res.json();
+                const data = envelope && envelope.data;
+                if (!data) return;
+                latestBriefingData = data;
+                if (data.tts_provider === 'sarvam' && data.tts_audio_base64) {
+                    stopAllAudioPlayback();
+                    const audio = new Audio(`data:${data.tts_mime_type || 'audio/mp3'};base64,${data.tts_audio_base64}`);
+                    currentSarvamAudio = audio;
+                    audio.play().catch(() => speakTextNative(data.tts_script || '', null, 1.0));
+                } else if (data.tts_script) {
+                    speakTextNative(data.tts_script, null, 1.0);
+                }
+            } catch (e) {
+                if (latestBriefingData && latestBriefingData.tts_script) {
+                    speakTextNative(latestBriefingData.tts_script, null, 1.0);
+                }
+            }
+        }
+
+        let latestSmartBuyPlan = null;
+
+        function openSmartBuyModal() {
+            const el = document.getElementById('smartBuyModal');
+            if (!el) return;
+            const modal = bootstrap.Modal.getOrCreateInstance(el);
+            modal.show();
+        }
+
+        function _renderSmartBuyList(containerId, items, mode) {
+            const root = document.getElementById(containerId);
+            if (!root) return;
+            root.innerHTML = '';
+            if (!items || items.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'text-muted small py-2';
+                empty.textContent = 'No items in this category.';
+                root.appendChild(empty);
+                return;
+            }
+            items.forEach(it => {
+                const row = document.createElement('div');
+                row.className = 'p-2 mb-2 rounded border bg-light small';
+                const title = document.createElement('div');
+                title.className = 'fw-bold';
+                if (mode === 'buy') {
+                    title.textContent = `${it.product_name} — Order ${it.recommended_qty} ${it.unit} @ ₹${it.quoted_unit_cost} (₹${it.line_total_inr})`;
+                } else if (mode === 'avoid') {
+                    title.textContent = `${it.product_name} — Hold (Saves ₹${it.avoided_spend_inr})`;
+                } else {
+                    title.textContent = `${it.product_name} — ${it.band}`;
+                }
+                const reason = document.createElement('div');
+                reason.className = 'text-muted';
+                reason.textContent = it.reason || '';
+                row.appendChild(title);
+                row.appendChild(reason);
+                root.appendChild(row);
+            });
+        }
+
+        async function generateSmartBuyPlan() {
+            const budgetVal = document.getElementById('smart-buy-budget')?.value || '9000';
+            const sumEl = document.getElementById('smart-buy-summary');
+            const approveBtn = document.getElementById('btn-approve-send-wa');
+            try {
+                const res = await fetch('/api/v1/procurement/smart-buy', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({budget_inr: String(budgetVal), include_unlinked_skus: true})
+                });
+                const env = await res.json();
+                if (!res.ok || !env.success) {
+                    showToast((env.error && env.error.message) || 'Smart Buy failed.', 'error');
+                    return;
+                }
+                const plan = env.data;
+                latestSmartBuyPlan = plan;
+                if (sumEl) {
+                    sumEl.style.display = 'block';
+                    sumEl.textContent = `${plan.summary_explanation} (Solver: ${plan.solver_used})`;
+                }
+                document.getElementById('sb-cnt-buy').textContent = String((plan.buy_now_items || []).length);
+                document.getElementById('sb-cnt-postponed').textContent = String((plan.postponed_items || []).length);
+                document.getElementById('sb-cnt-avoid').textContent = String((plan.avoid_buying_items || []).length);
+                _renderSmartBuyList('tab-sb-buy', plan.buy_now_items, 'buy');
+                _renderSmartBuyList('tab-sb-postponed', plan.postponed_items, 'postponed');
+                _renderSmartBuyList('tab-sb-avoid', plan.avoid_buying_items, 'avoid');
+                if (approveBtn) approveBtn.disabled = !(plan.buy_now_items && plan.buy_now_items.length > 0);
+            } catch (e) {
+                showToast('Unable to reach Smart Buy service.', 'error');
+            }
+        }
+
+        async function approveAndSendSmartBuyPO() {
+            if (!latestSmartBuyPlan || !latestSmartBuyPlan.buy_now_items || latestSmartBuyPlan.buy_now_items.length === 0) return;
+            const grouped = {};
+            latestSmartBuyPlan.buy_now_items.forEach(it => {
+                const key = it.supplier_id ? String(it.supplier_id) : 'UNASSIGNED';
+                if (!grouped[key]) grouped[key] = {supplier_id: it.supplier_id || null, items: []};
+                grouped[key].items.push({
+                    product_id: it.product_id,
+                    ordered_qty: it.recommended_qty,
+                    quoted_unit_cost: it.quoted_unit_cost,
+                    reason_text: it.reason || ''
+                });
+            });
+            const groups = Object.values(grouped);
+            for (const g of groups) {
+                const mkRes = await fetch('/api/v1/procurement/orders', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Idempotency-Key': (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()))
+                    },
+                    body: JSON.stringify({
+                        supplier_id: g.supplier_id,
+                        budget_cap_inr: latestSmartBuyPlan.budget_inr,
+                        items: g.items
+                    })
+                });
+                const mkEnv = await mkRes.json();
+                if (!mkRes.ok || !mkEnv.success) {
+                    showToast((mkEnv.error && mkEnv.error.message) || 'PO creation failed', 'error');
+                    return;
+                }
+                const poId = mkEnv.data.id;
+                const appRes = await fetch(`/api/v1/procurement/orders/${poId}/approve`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Idempotency-Key': (crypto.randomUUID ? crypto.randomUUID() : `app-${poId}-${Date.now()}`)
+                    },
+                    body: JSON.stringify({lang: _briefingShortLang()})
+                });
+                const appEnv = await appRes.json();
+                if (appRes.ok && appEnv.success && appEnv.data && appEnv.data.wa_me_url) {
+                    window.open(appEnv.data.wa_me_url, '_blank', 'noopener');
+                }
+            }
+            showToast('Purchase Order(s) approved & ready on WhatsApp.', 'success');
         }
 
         async function loadStats() {

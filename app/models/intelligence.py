@@ -167,3 +167,47 @@ class DemandForecastLog(db.Model):
             "naive_baseline_error": to_qty(self.naive_baseline_error) if self.naive_baseline_error is not None else None,
             "evaluated_at": self.evaluated_at.isoformat() if self.evaluated_at else None,
         }
+
+
+class CopilotRecommendation(db.Model):
+    __tablename__ = 'copilot_recommendations'
+
+    id = db.Column(db.BigInteger().with_variant(db.Integer, "sqlite"), primary_key=True, autoincrement=True)
+    store_id = db.Column(db.BigInteger().with_variant(db.Integer, "sqlite"), db.ForeignKey('stores.store_id'), nullable=False)
+    product_id = db.Column(db.BigInteger().with_variant(db.Integer, "sqlite"), db.ForeignKey('products.product_id'), nullable=True)
+    customer_id = db.Column(db.BigInteger().with_variant(db.Integer, "sqlite"), db.ForeignKey('customers.customer_id'), nullable=True)
+    briefing_date = db.Column(db.Date, nullable=False)
+    action_type = db.Column(db.String(32), nullable=False)
+    priority_rank = db.Column(db.Integer, nullable=False)
+    recommended_qty = db.Column(db.Numeric(12, 3), nullable=True)
+    rupee_impact = db.Column(db.Numeric(12, 2), nullable=False, default=0)
+    explanation_context = db.Column(db.JSON, nullable=False)
+    explanation_text = db.Column(db.Text, nullable=False)
+    merchant_action = db.Column(db.String(20), nullable=False, default='SHOWN')
+    acted_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+
+    product = db.relationship('Product', foreign_keys=[product_id])
+    customer = db.relationship('Customer', foreign_keys=[customer_id])
+
+    __table_args__ = (
+        db.Index('ix_copilot_rec_store_date', 'store_id', 'briefing_date'),
+    )
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "store_id": self.store_id,
+            "product_id": self.product_id,
+            "customer_id": self.customer_id,
+            "briefing_date": self.briefing_date.isoformat() if self.briefing_date else None,
+            "action_type": self.action_type,
+            "priority_rank": self.priority_rank,
+            "recommended_qty": str(to_qty(self.recommended_qty)) if self.recommended_qty is not None else None,
+            "rupee_impact": str(to_money(self.rupee_impact)),
+            "explanation_context": self.explanation_context,
+            "explanation_text": self.explanation_text,
+            "merchant_action": self.merchant_action,
+            "acted_at": self.acted_at.isoformat() if self.acted_at else None,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }

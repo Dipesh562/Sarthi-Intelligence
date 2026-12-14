@@ -245,3 +245,20 @@ class StockInService:
             "movements": movements_out,
             "margin_alerts": margin_alerts_out,
         }
+
+    @staticmethod
+    def process_stock_in_in_tx(
+        store_id: int,
+        user_id: int,
+        items: List[Dict[str, Any]],
+        *,
+        source: str = "po_receive",
+    ) -> Dict[str, Any]:
+        """Executes StockInService inside the caller's active ACID transaction (never commits)."""
+        return StockInService.process_stock_in(
+            store_id,
+            user_id,
+            items,
+            source=source,
+            commit=False,
+        )

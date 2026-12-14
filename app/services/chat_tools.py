@@ -36,6 +36,7 @@ TOOL_ROLES = {
     'tool_last_bill':                 ['owner', 'helper'],
     'tool_top_products':              ['owner'],
     'tool_list_udhaar_customers':     ['owner'],
+    'tool_smart_buy_plan':            ['owner'],
     # 14 Write Tools
     'tool_manage_stock':              ['owner'],
     'tool_stock_in':                  ['owner'],
@@ -65,6 +66,7 @@ READ_TOOLS = frozenset({
     'tool_last_bill',
     'tool_top_products',
     'tool_list_udhaar_customers',
+    'tool_smart_buy_plan',
 })
 
 HIGH_RISK_TOOLS = frozenset({
@@ -484,6 +486,18 @@ class ToolRouter:
                 n=params.get('n'),
                 lang=lang
             )
+        elif tool_name == 'tool_smart_buy_plan':
+            budget = Decimal(str(params.get('budget_inr') or params.get('amount') or '10000'))
+            from app.services.smart_buy_engine import compute_store_smart_buy
+
+            plan = compute_store_smart_buy(store_id, budget)
+            return {
+                "status": "success",
+                "tool": "tool_smart_buy_plan",
+                "data": plan,
+                "spoken_reply": plan["summary_explanation"],
+                "message": plan["summary_explanation"],
+            }
         elif tool_name == 'tool_list_udhaar_customers':
             return cls.tool_list_udhaar_customers(
                 store_id=store_id,

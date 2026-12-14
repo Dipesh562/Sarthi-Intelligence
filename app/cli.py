@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import date, datetime, timedelta, timezone
 from typing import Dict, Optional
 
@@ -10,10 +11,63 @@ from sqlalchemy import or_
 
 from app.extensions import db
 from app.middleware.tenant_auth import rls_store_context
-from app.models import DraftBill, DraftBillUndoLog, IdempotencyKey, RateLimitEntry, Store
+from app.models import ChatActionLog, ChatTurn, DraftBill, DraftBillUndoLog, IdempotencyKey, RateLimitEntry, Store, VoiceSession
 from app.services.forecast_engine import compute_store_forecasts, evaluate_past_forecasts
 from app.services.state_engine import IST_TZ, compute_daily_state_for_store
-from app.utils.db_locks import LOCK_CLEANUP_EXPIRED, LOCK_DAILY_STATE, pg_advisory_lock
+from app.utils.db_locks import LOCK_CLEANUP_EXPIRED, LOCK_DAILY_STATE, LOCK_PII_REDACT, pg_advisory_lock
+
+_PHONE_PII_RE = re.compile(r"(?:\+?91[\s\-]?)?[6-9]\d{9}\b")
+
+
+def _mask_phone_pii(text: Optional[str]) -> Optional[str]:
+    if not text:
+        return text
+    return _PHONE_PII_RE.sub("[PHONE_REDACTED]", text)
+
+
+def redact_old_pii(cutoff_days: int = 30, now: Optional[datetime] = None) -> Dict[str, int]:
+    """
+    Phase 8 / P8-4 Privacy Job:
+    Masks phone numbers older than `cutoff_days` in ChatTurn, ChatActionLog, and VoiceSession
+    while keeping Customers, Transactions, KhataEntries, and InventoryMovements completely untouched.
+    """
+    curr = now or datetime.now(timezone.utc)
+    if curr.tzinfo is None:
+        curr = curr.replace(tzinfo=timezone.utc)
+    cutoff_naive = (curr - timedelta(days=max(1, int(cutoff_days)))).replace(tzinfo=None)
+
+    vs_updated = 0
+    for vs in VoiceSession.query.filter(VoiceSession.created_at < cutoff_naive).all():
+        masked = _mask_phone_pii(vs.transcript)
+        if masked != vs.transcript:
+            vs.transcript = masked
+            vs_updated += 1
+
+    ct_updated = 0
+    for ct in ChatTurn.query.filter(ChatTurn.created_at < cutoff_naive).all():
+        m_user = _mask_phone_pii(ct.user_message)
+        m_bot = _mask_phone_pii(ct.bot_reply)
+        if m_user != ct.user_message or m_bot != ct.bot_reply:
+            ct.user_message = m_user
+            ct.bot_reply = m_bot
+            ct_updated += 1
+
+    ca_updated = 0
+    for ca in ChatActionLog.query.filter(ChatActionLog.created_at < cutoff_naive).all():
+        m_p = _mask_phone_pii(ca.params_json)
+        m_r = _mask_phone_pii(ca.result_json)
+        if m_p != ca.params_json or m_r != ca.result_json:
+            ca.params_json = m_p
+            ca.result_json = m_r
+            ca_updated += 1
+
+    db.session.commit()
+    return {
+        "cutoff_days": int(cutoff_days),
+        "voice_sessions_redacted": vs_updated,
+        "chat_turns_redacted": ct_updated,
+        "chat_action_logs_redacted": ca_updated,
+    }
 
 
 def cleanup_expired_records(now: Optional[datetime] = None) -> Dict[str, int]:
@@ -148,6 +202,23 @@ def run_daily_state_command(date_str: Optional[str]) -> None:
         f"Daily state complete: date={summary['snapshot_date']}, "
         f"stores={summary['stores_processed']}, skus={summary['skus_snapshotted']}"
     )
+
+
+@jobs_cli.command("redact-old-pii")
+@click.option("--days", default=30, type=int, help="Mask PII in chat/voice logs older than N days (default 30).")
+def redact_old_pii_command(days: int) -> None:
+    """Mask phone numbers older than N days in VoiceSession, ChatTurn, and ChatActionLog."""
+    with pg_advisory_lock(LOCK_PII_REDACT) as acquired:
+        if not acquired:
+            click.echo("PII redaction skipped: advisory lock held by another worker.")
+            return
+        summary = redact_old_pii(cutoff_days=days)
+        click.echo(
+            f"PII redaction complete (>{summary['cutoff_days']}d): "
+            f"voice={summary['voice_sessions_redacted']}, "
+            f"turns={summary['chat_turns_redacted']}, "
+            f"actions={summary['chat_action_logs_redacted']}"
+        )
 
 
 def register_cli(app_obj: Flask) -> None:

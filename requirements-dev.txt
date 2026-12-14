@@ -1,0 +1,9 @@
+-r requirements.txt
+# Development & Test Dependencies (Phase 8 / P8-3)
+pytest==9.1.1
+iniconfig==2.3.0
+pluggy==1.6.0
+packaging==26.3
+pymupdf==1.28.2
+python-pptx==1.0.2
+xlsxwriter==3.2.9

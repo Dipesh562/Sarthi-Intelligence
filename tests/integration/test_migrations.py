@@ -107,4 +107,6 @@ def test_alembic_stamp_baseline_and_upgrade_on_create_all_db_with_backfill(tmp_p
                 "forecast_model_used",
             }.issubset(dss_cols)
             assert "demand_forecast_logs" in tables_head
+            assert "copilot_recommendations" in tables_head
+            assert {"suppliers", "supplier_products", "purchase_orders", "purchase_order_items"}.issubset(tables_head)
         db.engine.dispose()

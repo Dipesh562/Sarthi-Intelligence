@@ -93,8 +93,28 @@ def _window_censored_velocity(
 
 
 def get_incoming_po_qty(store_id: int, product_id: int) -> Decimal:
-    """Incoming PO quantity hook (Phase 6/7 populates confirmed POs; 0.000 until then)."""
-    return Decimal("0.000")
+    """
+    Returns remaining unreceived quantity across APPROVED, DISPATCHED, and PARTIALLY_RECEIVED
+    Purchase Orders for `(store_id, product_id)` in pure Decimal.
+    """
+    from app.models import PurchaseOrder, PurchaseOrderItem
+
+    rows = (
+        db.session.query(PurchaseOrderItem.ordered_qty, PurchaseOrderItem.received_qty)
+        .join(PurchaseOrder, PurchaseOrder.id == PurchaseOrderItem.po_id)
+        .filter(
+            PurchaseOrder.store_id == store_id,
+            PurchaseOrder.status.in_(("APPROVED", "DISPATCHED", "PARTIALLY_RECEIVED")),
+            PurchaseOrderItem.product_id == product_id,
+        )
+        .all()
+    )
+    total = Decimal("0.000")
+    for ordered_q, received_q in rows:
+        rem = to_qty(ordered_q) - to_qty(received_q)
+        if rem > Decimal("0.000"):
+            total = to_qty(total + rem)
+    return total
 
 
 def compute_sku_forecast_from_states(
@@ -423,4 +443,130 @@ def summarize_forecast_accuracy(store_id: int) -> Dict[str, Any]:
         "mase": mase,
         "simulated_stockout_days": sim_stockout_events,
         "simulated_excess_stock_inr": sim_excess_inr,
+    }
+
+
+def get_accuracy_calibration_report(store_id: int, window_days: int = 30) -> Dict[str, Any]:
+    """
+    Phase 7 / P7-2 Forecast Calibration & Recommendation Acceptance summary:
+    Evaluates any pending eligible logs, computes rolling C9 metrics over `window_days`,
+    surfaces top over/under-forecasted SKUs, and checks Tier-2 backtest eligibility.
+    """
+    from app.models import CopilotRecommendation
+
+    ref_date = datetime.now(IST_TZ).date()
+    evaluate_past_forecasts(store_id, as_of_date=ref_date)
+
+    win_days = max(1, min(365, int(window_days)))
+    cutoff_date = ref_date - timedelta(days=win_days)
+
+    evals = (
+        DemandForecastLog.query.filter(
+            DemandForecastLog.store_id == store_id,
+            DemandForecastLog.evaluated_at.isnot(None),
+            DemandForecastLog.forecast_date >= cutoff_date,
+        )
+        .order_by(DemandForecastLog.forecast_date.desc())
+        .all()
+    )
+
+    maturity = get_store_data_maturity(store_id, as_of_date=ref_date)
+    recs = CopilotRecommendation.query.filter_by(store_id=store_id).all()
+    acc_counts = {"SHOWN": 0, "ACCEPTED": 0, "MODIFIED": 0, "DISMISSED": 0}
+    for r in recs:
+        key = r.merchant_action if r.merchant_action in acc_counts else "SHOWN"
+        acc_counts[key] += 1
+    acted_total = acc_counts["ACCEPTED"] + acc_counts["MODIFIED"] + acc_counts["DISMISSED"]
+    accept_rate = (
+        ((Decimal(acc_counts["ACCEPTED"] + acc_counts["MODIFIED"]) / Decimal(acted_total)) * Decimal("100")).quantize(Decimal("0.01"))
+        if acted_total > 0
+        else None
+    )
+
+    acceptance_summary = {
+        "total_recommendations": len(recs),
+        "shown": acc_counts["SHOWN"],
+        "accepted": acc_counts["ACCEPTED"],
+        "modified": acc_counts["MODIFIED"],
+        "dismissed": acc_counts["DISMISSED"],
+        "acceptance_rate_pct": accept_rate,
+    }
+
+    if not evals:
+        return {
+            "window_days": win_days,
+            "data_maturity": maturity,
+            "tier2_eligible": maturity["active_billing_days_total"] >= 60 and to_money(maturity["dcs_score"]) >= Decimal("0.70"),
+            "evaluated_count": 0,
+            "mae": None,
+            "wape": None,
+            "mase": None,
+            "simulated_stockout_days": 0,
+            "simulated_excess_stock_inr": Decimal("0.00"),
+            "top_over_forecasted": [],
+            "top_under_forecasted": [],
+            "recommendation_acceptance": acceptance_summary,
+        }
+
+    sum_abs = Decimal("0.000")
+    sum_act = Decimal("0.000")
+    sum_naive = Decimal("0.000")
+    sim_stockout = 0
+    sim_excess_inr = Decimal("0.00")
+
+    prod_ids = list({e.product_id for e in evals})
+    prods_map = {p.product_id: p for p in Product.query.filter(Product.product_id.in_(prod_ids)).all()}
+    per_sku_bias: Dict[int, Decimal] = {}
+
+    for e in evals:
+        pred = to_qty(e.predicted_demand_qty)
+        act = to_qty(e.actual_demand_qty or Decimal("0.000"))
+        abs_e = to_qty(e.absolute_error or Decimal("0.000"))
+        naive_e = to_qty(e.naive_baseline_error or Decimal("0.000"))
+        sum_abs += abs_e
+        sum_act += act
+        sum_naive += naive_e
+
+        bias = to_qty(pred - act)
+        per_sku_bias[e.product_id] = to_qty(per_sku_bias.get(e.product_id, Decimal("0.000")) + bias)
+
+        if pred < act:
+            sim_stockout += 1
+        elif pred > act:
+            p = prods_map.get(e.product_id)
+            c = to_money(p.cost_price if (p and p.cost_price is not None) else (p.price if p else Decimal("0.00")))
+            sim_excess_inr = to_money(sim_excess_inr + (to_qty(pred - act) * c))
+
+    n = Decimal(len(evals))
+    mae = (sum_abs / n).quantize(Decimal("0.001"))
+    wape = ((sum_abs / sum_act) * Decimal("100")).quantize(Decimal("0.01")) if sum_act > Decimal("0") else None
+    mase = (sum_abs / sum_naive).quantize(Decimal("0.01")) if sum_naive > Decimal("0") else None
+
+    over = [
+        {"product_id": pid, "name": prods_map[pid].name if pid in prods_map else f"SKU #{pid}", "net_bias_qty": b}
+        for pid, b in per_sku_bias.items()
+        if b > Decimal("0.000")
+    ]
+    over.sort(key=lambda x: x["net_bias_qty"], reverse=True)
+
+    under = [
+        {"product_id": pid, "name": prods_map[pid].name if pid in prods_map else f"SKU #{pid}", "net_bias_qty": b}
+        for pid, b in per_sku_bias.items()
+        if b < Decimal("0.000")
+    ]
+    under.sort(key=lambda x: x["net_bias_qty"])
+
+    return {
+        "window_days": win_days,
+        "data_maturity": maturity,
+        "tier2_eligible": maturity["active_billing_days_total"] >= 60 and to_money(maturity["dcs_score"]) >= Decimal("0.70"),
+        "evaluated_count": len(evals),
+        "mae": mae,
+        "wape": wape,
+        "mase": mase,
+        "simulated_stockout_days": sim_stockout,
+        "simulated_excess_stock_inr": sim_excess_inr,
+        "top_over_forecasted": over[:5],
+        "top_under_forecasted": under[:5],
+        "recommendation_acceptance": acceptance_summary,
     }

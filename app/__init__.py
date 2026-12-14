@@ -95,6 +95,7 @@ def create_app(config_class=Config):
     from app.routes.stores import stores_bp
     from app.routes.chat import chat_bp
     from app.routes.intelligence import intelligence_bp
+    from app.routes.procurement import procurement_bp
 
     app_obj.register_blueprint(main_bp)
     app_obj.register_blueprint(health_bp)
@@ -114,6 +115,7 @@ def create_app(config_class=Config):
     app_obj.register_blueprint(stores_bp)
     app_obj.register_blueprint(chat_bp)
     app_obj.register_blueprint(intelligence_bp)
+    app_obj.register_blueprint(procurement_bp)
     from app.brain.routes import brain_bp; app_obj.register_blueprint(brain_bp)
 
     # Global 413 & 500 Error Handlers (Sanitized output)

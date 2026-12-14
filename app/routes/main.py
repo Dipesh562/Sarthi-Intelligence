@@ -1,4 +1,5 @@
-from flask import Blueprint, render_template, jsonify, Response
+import os
+from flask import Blueprint, current_app, jsonify, render_template, send_from_directory
 
 main_bp = Blueprint('main', __name__)
 
@@ -33,54 +34,7 @@ def manifest():
 
 @main_bp.route('/sw.js', methods=['GET'])
 def service_worker():
-    sw_code = """
-// Read-only App-Shell Precache + Safe Network-First Service Worker (Phase 1 / P1-7)
-const CACHE_NAME = 'vyapar-saarthi-shell-v1';
-const APP_SHELL_URLS = [
-    '/',
-    '/manifest.json',
-    '/static/js/chotu.js',
-    '/static/js/offline_catalog.js',
-    '/static/data/wake_aliases.json'
-];
-
-self.addEventListener('install', event => {
-    event.waitUntil(
-        caches.open(CACHE_NAME)
-            .then(cache => cache.addAll(APP_SHELL_URLS))
-            .catch(() => {})
-            .then(() => self.skipWaiting())
-    );
-});
-
-self.addEventListener('activate', event => {
-    event.waitUntil(
-        caches.keys().then(keys => Promise.all(
-            keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
-        )).then(() => self.clients.claim())
-    );
-});
-
-self.addEventListener('fetch', event => {
-    if (event.request.method !== 'GET') return;
-    const url = new URL(event.request.url);
-    if (url.pathname.startsWith('/static/')) {
-        event.respondWith(
-            caches.match(event.request).then(cached => cached || fetch(event.request))
-        );
-        return;
-    }
-    if (url.pathname === '/' || url.pathname === '/manifest.json') {
-        event.respondWith(
-            fetch(event.request)
-                .then(res => {
-                    const clone = res.clone();
-                    caches.open(CACHE_NAME).then(c => c.put(event.request, clone)).catch(() => {});
-                    return res;
-                })
-                .catch(() => caches.match(event.request))
-        );
-    }
-});
-"""
-    return Response(sw_code, mimetype='application/javascript')
+    static_dir = current_app.static_folder or os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), 'static')
+    resp = send_from_directory(static_dir, 'sw.js', mimetype='application/javascript')
+    resp.headers['Cache-Control'] = 'no-cache'
+    return resp

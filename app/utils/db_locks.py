@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 LOCK_DAILY_STATE = 900101
 LOCK_CLEANUP_EXPIRED = 900102
 LOCK_BOOT_SEED = 900103
+LOCK_PII_REDACT = 900104
 
 
 @contextmanager

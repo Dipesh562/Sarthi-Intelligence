@@ -18,7 +18,19 @@ from app.models.price_change_log import PriceChangeLog
 from app.models.draft_bill_undo_log import DraftBillUndoLog
 from app.models.idempotency import IdempotencyKey
 from app.models.rate_limit import RateLimitEntry
-from app.models.intelligence import DailySKUState, DemandForecastLog, LostSale, MarginAlert
+from app.models.intelligence import (
+    CopilotRecommendation,
+    DailySKUState,
+    DemandForecastLog,
+    LostSale,
+    MarginAlert,
+)
+from app.models.procurement import (
+    PurchaseOrder,
+    PurchaseOrderItem,
+    Supplier,
+    SupplierProduct,
+)
 
 __all__ = [
     'Store',
@@ -48,4 +60,9 @@ __all__ = [
     'MarginAlert',
     'DailySKUState',
     'DemandForecastLog',
+    'CopilotRecommendation',
+    'Supplier',
+    'SupplierProduct',
+    'PurchaseOrder',
+    'PurchaseOrderItem',
 ]

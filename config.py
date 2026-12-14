@@ -38,6 +38,12 @@ class Config:
     ENABLE_BILL_OCR = os.environ.get('ENABLE_BILL_OCR', 'false').lower() == 'true'
     BILL_OCR_PROVIDER = os.environ.get('BILL_OCR_PROVIDER', 'gemini').lower()
     ENABLE_TIER2_FORECAST = os.environ.get('ENABLE_TIER2_FORECAST', 'true').lower() == 'true'
+    ENABLE_COPILOT_BRIEFING = os.environ.get('ENABLE_COPILOT_BRIEFING', 'true').lower() == 'true'
+    ENABLE_SMART_BUY = os.environ.get('ENABLE_SMART_BUY', 'true').lower() == 'true'
+    ENABLE_ONDC_STUB = os.environ.get('ENABLE_ONDC_STUB', 'true').lower() == 'true'
+    SMART_BUY_SOLVER = os.environ.get('SMART_BUY_SOLVER', 'greedy').lower()
+    ENABLE_OFFLINE_PWA = os.environ.get('ENABLE_OFFLINE_PWA', 'true').lower() == 'true'
+    ENABLE_OFFLINE_QUEUE = os.environ.get('ENABLE_OFFLINE_QUEUE', 'true').lower() == 'true'
     
     # Demo Seed Gate (default True for demo mode)
     SEED_DEMO = os.environ.get('SEED_DEMO', 'true').lower() == 'true'
