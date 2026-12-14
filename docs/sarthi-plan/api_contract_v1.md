@@ -12,8 +12,9 @@
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `main` | `main.index` | `GET` | `/` | Public | Public | N/A | Serves PWA `templates/index.html` |
 | `main` | `main.manifest` | `GET` | `/manifest.json` | Public | Public | N/A | PWA manifest |
-| `main` | `main.service_worker` | `GET` | `/sw.js` | Public | Public | N/A | `P1-7`: precaches read-only app shell (`/`, `/manifest.json`, `chotu.js`, `offline_catalog.js`, `wake_aliases.json`); `P8` adds mutation queue |
+| `main` | `main.service_worker` | `GET` | `/sw.js` | Public | Public | N/A | `P8-1`: serves static `static/sw.js` precaching shell + `offline_catalog.js` + `offline_queue.js` |
 | `health` | `health.health_check` | `GET` | `/health` | Public | Public | N/A | Liveness probe |
+| `health` | `health.health_metrics` | `GET` | `/api/v1/health/metrics` | `owner` | `owner` + `@tenant_required` | N/A | `P8-4`: Store-scoped voice/LLM/forecast/reconciliation telemetry |
 | `auth` | `auth.register_owner` | `POST` | `/api/v1/auth/register_owner` | Public | Public + rate limit | N/A | Creates store + owner |
 | `auth` | `auth.login` | `POST` | `/api/v1/auth/login` | Public | Public + DB rate limit (5/min, 20/hr) | N/A | `P0B-7`: DB `rate_limit_entries`, checks `Store.is_active` |
 | `auth` | `auth.csrf` | `GET` | `/api/v1/auth/csrf` | Public | Public | N/A | `P0B-7`: returns session `csrf_token` (`ENABLE_CSRF`) |
@@ -71,23 +72,25 @@
 | `intelligence` | `intelligence.get_data_maturity` | `GET` | `/api/v1/intelligence/data-maturity` | `owner` | `owner` + `@tenant_required` | N/A | `P3-3`: Canonical C6 data maturity tier & DCS |
 | `intelligence` | `intelligence.refresh_daily_state` | `POST` | `/api/v1/intelligence/state/refresh` | `owner` | `owner` + `@tenant_required` | `X-Idempotency-Key` | `P3-2`/`P4-3`: Materializes IST `daily_sku_states` & computes velocity/stockout forecasts |
 | `intelligence` | `intelligence.get_store_forecasts` | `GET` | `/api/v1/intelligence/forecasts` | `owner` | `owner` + `@tenant_required` | N/A | `P4-3`: Censored demand velocity, days-until-stockout (`?filter=critical|all&page=1`), & C9 accuracy summary |
+| `intelligence` | `intelligence.get_morning_briefing` | `GET` | `/api/v1/intelligence/briefing` | `owner` | `owner` + `@tenant_required` | N/A | `P5-4`: Morning Copilot Briefing (`?lang=hi|mr|en|hinglish`), deterministic XAI, `copilot_recommendations`, & <30s TTS audio/fallback |
+| `intelligence` | `intelligence.get_accuracy` | `GET` | `/api/v1/intelligence/accuracy` | `owner` | `owner` + `@tenant_required` | N/A | `P7-2`: C9 forecast calibration (`MAE`, `WAPE`, `MASE`, over/under-forecasted SKUs, acceptance stats) |
+| `intelligence` | `intelligence.act_on_recommendation` | `POST` | `/api/v1/intelligence/recommendations/<int:rec_id>/action` | `owner` | `owner` + `@tenant_required` | N/A | `P7-3`: Recommendation acceptance tracking (`ACCEPTED`/`MODIFIED`/`DISMISSED`, cross-store `404`) |
+| `procurement` | `procurement.list_suppliers` | `GET` | `/api/v1/procurement/suppliers` | `owner` | `owner` + `@tenant_required` | N/A | `P6-1`: Store-scoped active supplier list |
+| `procurement` | `procurement.create_supplier` | `POST` | `/api/v1/procurement/suppliers` | `owner` | `owner` + `@tenant_required` | N/A | `P6-1`: Create store supplier |
+| `procurement` | `procurement.upsert_supplier_product` | `POST` | `/api/v1/procurement/suppliers/<int:supplier_id>/products` | `owner` | `owner` + `@tenant_required` | N/A | `P6-1`: Link SKU quote/MOQ/pack/lead-time |
+| `procurement` | `procurement.run_smart_buy` | `POST` | `/api/v1/procurement/smart-buy` | `owner` | `owner` + `@tenant_required` | N/A | `P6-2`: Budget-constrained Smart Buy plan (`Decimal <= budget`) |
+| `procurement` | `procurement.list_orders` | `GET` | `/api/v1/procurement/orders` | `owner` | `owner` + `@tenant_required` | N/A | `P6-4`: List Purchase Orders |
+| `procurement` | `procurement.create_order` | `POST` | `/api/v1/procurement/orders` | `owner` | `owner` + `@tenant_required` | `X-Idempotency-Key` | `P6-4`: Create `DRAFT` Purchase Order |
+| `procurement` | `procurement.approve_order` | `POST` | `/api/v1/procurement/orders/<int:po_id>/approve` | `owner` | `owner` + `@tenant_required` | `X-Idempotency-Key` | `P6-4`/`P6-5`: `OWNER` PO approval (`DRAFT -> APPROVED`), WhatsApp `wa.me` link & offline ONDC stub |
+| `procurement` | `procurement.mark_order_dispatched` | `POST` | `/api/v1/procurement/orders/<int:po_id>/mark-dispatched` | `owner` | `owner` + `@tenant_required` | `X-Idempotency-Key` | `P6-4`: `APPROVED -> DISPATCHED` (`409` if unapproved) |
+| `procurement` | `procurement.receive_order` | `POST` | `/api/v1/procurement/orders/<int:po_id>/receive` | `owner` | `owner` + `@tenant_required` | `X-Idempotency-Key` | `P7-1`: Atomic PO receipt -> `StockInService`, `PriceChangeLog`, `MarginAlert`, & EWMA reliability |
 | `brain` | `brain.ask_brain_sql` | `POST` | `/api/v1/brain/sql/ask` | `owner` (`BRAIN_ENABLED`) | `owner` + `sarthi_brain_ro` + RLS | N/A | `0-HF`: fixed `routes.py` `Tuple` import; P3 adds `sarthi_brain_ro` |
 | `brain` | `brain.get_brain_history` | `GET` | `/api/v1/brain/sql/history` | `owner` (`BRAIN_ENABLED`) | `owner` + `@tenant_required` | N/A | Query log |
 | `brain` | `brain.ask_brain_ui` | `GET` | `/brain/ask` | `owner` (`BRAIN_ENABLED`) | `owner` | N/A | HTML Brain console |
 
 ---
 
-## 2. Planned Phase 5–8 Additions (All Under `/api/v1/*`)
+## 2. Planned Phase 8+ Additions
 
-- `GET /api/v1/intelligence/briefing` (Phase 5, `owner`)
-- `GET|POST /api/v1/procurement/suppliers` (Phase 6, `owner`)
-- `POST /api/v1/procurement/suppliers/<int:id>/products` (Phase 6, `owner`)
-- `POST /api/v1/procurement/smart-buy` (Phase 6, `owner`)
-- `POST /api/v1/procurement/orders` (Phase 6, `owner`, `X-Idempotency-Key`)
-- `POST /api/v1/procurement/orders/<int:po_id>/approve` (Phase 6, `owner`, `X-Idempotency-Key`)
-- `POST /api/v1/procurement/orders/<int:po_id>/mark-dispatched` (Phase 6, `owner`, `X-Idempotency-Key`)
-- `POST /api/v1/procurement/orders/<int:po_id>/receive` (Phase 7, `owner`, `X-Idempotency-Key`)
-- `GET /api/v1/intelligence/accuracy` (Phase 7, `owner`)
-- `POST /api/v1/intelligence/recommendations/<int:rec_id>/action` (Phase 7, `owner`)
-- `GET /api/v1/health/metrics` (Phase 8, `owner`)
+- None (all Phase 0A–8 planned API endpoints are live under `/api/v1/*`).
 

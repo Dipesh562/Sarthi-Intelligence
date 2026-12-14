@@ -1,11 +1,65 @@
 # Sarthi Intelligence — Planning & Execution Progress
 
 **Plan Run Status:** Complete (all planning docs under `docs/sarthi-plan/`)  
-**Current Implementation Phase:** **Phase 4 — Predict (COMPLETE, awaiting "CONTINUE" for Phase 5)** (Branch: `feat/phase-4-predict`, local uncommitted working tree per `AGENTS.md`)  
-**Next Incomplete Phase:** **Phase 5**  
+**Current Implementation Phase:** **Phase 8 — Offline Queue, Pilot & Launch Readiness (COMPLETE, local uncommitted per `AGENTS.md`)**  
+**Next Incomplete Phase:** **None (Phases 0-HF through 8 completed locally; live Postgres/vendor-key checks documented below)**  
 **Updated:** 2026-12-13
 
-## Phase 4 Task Progress (`feat/phase-4-predict` — Local Uncommitted per `AGENTS.md`)
+## Phase 8 Task Progress (`feat/phase-8-launch` — Local Uncommitted per `AGENTS.md`)
+- [x] `P8-1`: Static [static/sw.js](file:///D:/projectss/Sarthi%20Intelligence/static/sw.js) versioned app-shell precache served by `main.py` (`Cache-Control: no-cache`, `ENABLE_OFFLINE_PWA`) alongside store-scoped `OfflineCatalogCache`
+- [x] `P8-2`: [static/js/offline_queue.js](file:///D:/projectss/Sarthi%20Intelligence/static/js/offline_queue.js) (`OfflineMutationQueue`: integer-paise/string-decimal math, UUID `X-Idempotency-Key`, FIFO online replay, `409`/`422 -> NEEDS_REVIEW` never silently altered, cleared on logout & store switch) wired into [app/templates/index.html](file:///D:/projectss/Sarthi%20Intelligence/app/templates/index.html) (`ENABLE_OFFLINE_QUEUE`), [tests/js/test_offline_queue.test.js](file:///D:/projectss/Sarthi%20Intelligence/tests/js/test_offline_queue.test.js), [tests/integration/test_offline_replay.py](file:///D:/projectss/Sarthi%20Intelligence/tests/integration/test_offline_replay.py)
+- [x] `P8-3`: Pinned runtime `requirements.txt` (exact `pip freeze` versions + 3 Linux/prod-only packages documented) & `requirements-dev.txt`, plus 20-worker concurrency harness `scripts/load_test_postgres.py` (`POSTGRES_UNAVAILABLE` locally when `POSTGRES_TEST_URL` unset)
+- [x] `P8-4`: `redact_old_pii()` & `flask jobs redact-old-pii` (`app/cli.py`, `LOCK_PII_REDACT`, >30d phone masking leaving accounting tables untouched), `GET /api/v1/health/metrics` (`app/routes/health.py`, `OWNER`), `scripts/backup_restore_drill.py` (`run_sqlite_backup_drill` verified in pytest; `pg_dump`/`pg_restore` documented as `ENV_BLOCKED_LOCALLY`), `docs/sarthi-plan/security_and_backup_drill.md`, `tests/integration/test_pii_redaction_and_health.py`
+- [x] `P8-5`/`P8-6`: `docs/sarthi-plan/unit_economics_and_pilot_runbook.md` (30/60/100 bills/day cost sheet + X7 Twilio vs Meta vs `wa.me` + T1 pilot runbook & feature-flag rollback table) + `docs/sarthi-plan/api_contract_v1.md`
+- **Phase 8 Gate Verification (`feat/phase-8-launch`):**
+  - `pytest -q --tb=short`: `384 passed, 2 skipped` (`test_live_postgres_rls_enforced_for_nosuperuser_app_role` skipped cleanly without `POSTGRES_TEST_URL`; `test_optional_statsforecast_dev_crosscheck` skipped cleanly without local `statsforecast`)
+  - `node --test tests/js/test_chotu_controller.test.js tests/js/test_offline_catalog.test.js tests/js/test_offline_queue.test.js`: `11/11` passing (`675.28ms`)
+  - `scripts/eval_brain_sql.py`: `47/47` passing (`10/10` attacks blocked, `37/37` queries)
+  - `scripts/eval_voice_golden.py --min-intent-acc 0.85 --min-sku-acc 0.85`: Intent `99.38%` (`159/160`), Qty+Unit `97.45%` (`153/157`), Top-1 SKU `93.88%` (`138/147`), Ambiguous `90.00%` (`9/10`), p95 `10.28ms`
+  - `scripts/backtest_forecasts.py` & `scripts/benchmark_smart_buy.py`: exit `0` (`0` budget invariant failures, `1.28ms` greedy max)
+  - **Environment-Blocked Live Production Drills (honest stop items):** Live PostgreSQL 20-user soak + `pg_dump`/`pg_restore` drill + live Sarvam/Gemini/Twilio/Meta vendor billing telemetry (`ENV_BLOCKED_LOCALLY` on Windows without Postgres server/live API keys).
+
+## Phase 7 Task Progress (`feat/phase-7-learn` — COMPLETE, local uncommitted per `AGENTS.md`)
+- [x] `P7-1`: `StockInService.process_stock_in_in_tx()` (`app/services/stock_in_service.py`), `SupplierEngine.receive_purchase_order()` (`app/services/supplier_engine.py` in ONE ACID transaction locking PO, Supplier, sorted Inventory rows, updating stock/movements/cost logs/`MarginAlert`s/`SupplierProduct`/EWMA reliability), `POST /api/v1/procurement/orders/<int:po_id>/receive` (`app/routes/procurement.py` `OWNER` + `X-Idempotency-Key`), wired `get_incoming_po_qty()` (`app/services/forecast_engine.py` across `APPROVED`/`DISPATCHED`/`PARTIALLY_RECEIVED` remaining qty), `tests/e2e/test_closed_loop_procurement.py` (including mid-transaction crash rollback assertion)
+- [x] `P7-2`: `get_accuracy_calibration_report()` (`app/services/forecast_engine.py`), `GET /api/v1/intelligence/accuracy` (`app/routes/intelligence.py` `OWNER`-only C9 rolling metrics, over/under-forecasted SKUs, Tier-2 eligibility, recommendation acceptance summary), `tests/integration/test_accuracy_calibration.py`
+- [x] `P7-3`: `record_recommendation_action()` (`app/services/decision_engine.py`), `POST /api/v1/intelligence/recommendations/<int:rec_id>/action` (`ACCEPTED`/`MODIFIED`/`DISMISSED`, cross-store `404`), Accept/Dismiss controls on `#copilot-briefing-card` (`app/templates/index.html`), `docs/sarthi-plan/api_contract_v1.md`, `tests/integration/test_recommendation_acceptance.py`
+- [x] `P7-4`: Continuous 7-stage Operate -> Learn E2E (`tests/e2e/test_master_loop.py`: 15 SKUs, 3 suppliers, 14d demo-labelled history -> Khata draft/confirm -> Nahi Tha + Maal Aaya MarginAlert -> state + forecast -> briefing + acceptance -> Smart Buy INR 9,000 vs ~14,200+ -> OWNER approve + `wa.me` -> PO receive -> stock/margin/EWMA/accuracy/ledger reconciliation)
+- **Phase 7 Gate Verification (`feat/phase-7-learn`):**
+  - `pytest -q --tb=short`: `382 passed, 2 skipped` (`test_live_postgres_rls_enforced_for_nosuperuser_app_role` skipped cleanly without `POSTGRES_TEST_URL`; `test_optional_statsforecast_dev_crosscheck` skipped cleanly without local `statsforecast`)
+  - `node --test tests/js/test_chotu_controller.test.js tests/js/test_offline_catalog.test.js`: `9/9` passing
+  - `scripts/eval_brain_sql.py`: `47/47` passing (`10/10` attacks blocked, `37/37` queries)
+  - `scripts/eval_voice_golden.py --min-intent-acc 0.85 --min-sku-acc 0.85`: Intent `99.38%` (`159/160`), Qty+Unit `97.45%` (`153/157`), Top-1 SKU `93.88%` (`138/147`), Ambiguous `90.00%` (`9/10`), p95 `9.78ms`
+  - `scripts/backtest_forecasts.py` & `scripts/benchmark_smart_buy.py`: exit `0` (`0` budget invariant failures, `1.34ms` greedy max)
+
+## Phase 6 Task Progress (`feat/phase-6-procure` — Local Uncommitted per `AGENTS.md`)
+- [x] `P6-1`: Migration `009_procurement.py` (`down_revision='008_decisions'`, `suppliers`, `supplier_products`, `purchase_orders`, `purchase_order_items` + PG RLS), `app/models/procurement.py`, `app/services/supplier_engine.py` (CRUD, quote upsert, PO creation & state transitions, pure-`Decimal` ADR-C7 EWMA `lambda=0.25` weighted by partial delivery fraction), `tests/unit/test_supplier_reliability.py`
+- [x] `P6-2`: `app/services/smart_buy_engine.py` Two-Pass Constrained Priority-Knapsack baseline & oracle (`recommended_spend_inr <= budget_inr` across MOQ, pack multiples, supplier `min_order_value_inr`, `delivery_fee_inr`, lead-time vs unit-cost/reliability trade-off, `UNASSIGNED_SUPPLIER` fallback), `POST /api/v1/procurement/smart-buy` (`OWNER`), `tool_smart_buy_plan` read-only voice hook (`app/services/chat_tools.py`), `tests/unit/test_smart_buy_optimizer.py` (100 randomized property fixtures)
+- [x] `P6-3`: X6 solver spike (`app/services/smart_buy_milp.py` integer-paise HiGHS MILP + `Decimal` post-check + graceful `SolverUnavailableError`, `scripts/benchmark_smart_buy.py`, `docs/sarthi-plan/x6_solver_report.md`, `tests/unit/test_smart_buy_milp_oracle.py`; keeps `SMART_BUY_SOLVER=greedy` active because `scipy`/`ortools` are absent on local Python `3.14.2`)
+- [x] `P6-4`: PO workflow (`DRAFT -> APPROVED -> DISPATCHED`, `HELPER -> 403`, unapproved dispatch -> `409`, `OWNER` + `X-Idempotency-Key` + `with_for_update()`), `app/routes/procurement.py` registered in `app/__init__.py`, `tests/integration/test_po_approval_workflow.py`
+- [x] `P6-5`: `app/services/dispatch_adapters.py` (`WhatsAppDeepLinkAdapter` localized `hi`/`mr`/`en` `wa.me` link) + `app/services/ondc_adapter.py` (`ONDCAdapterStub` offline Beckn v1.2 `select` payload), `tests/unit/test_dispatch_adapters.py`
+- [x] `P6-6`: Smart Buy PWA modal in `app/templates/index.html` (`#smartBuyModal`, budget input, Buy Now / Postponed / Do Not Buy tabs, Approve & Send via WhatsApp), `docs/sarthi-plan/api_contract_v1.md`, `tests/integration/test_migrations.py` (`001`..`009`)
+- **Phase 6 Gate Verification (`feat/phase-6-procure`):**
+  - `pytest -q --tb=short`: `378 passed, 2 skipped` (`test_live_postgres_rls_enforced_for_nosuperuser_app_role` skipped cleanly without `POSTGRES_TEST_URL`; `test_optional_statsforecast_dev_crosscheck` skipped cleanly without local `statsforecast`)
+  - `node --test tests/js/test_chotu_controller.test.js tests/js/test_offline_catalog.test.js`: `9/9` passing
+  - `scripts/eval_brain_sql.py`: `47/47` passing (`10/10` attacks blocked, `37/37` queries)
+  - `scripts/eval_voice_golden.py --min-intent-acc 0.85 --min-sku-acc 0.85`: Intent `99.38%` (`159/160`), Qty+Unit `97.45%` (`153/157`), Top-1 SKU `93.88%` (`138/147`), Ambiguous `90.00%` (`9/10`), p95 `14.95ms`
+  - `scripts/backtest_forecasts.py`: pass across all 4 deterministic fixtures
+  - `scripts/benchmark_smart_buy.py`: 20-store fixture suite `budget_invariant_failures=0`, `greedy_max_ms=0.85ms`, `greedy_avg_util_pct=93.27%`, `milp_available=False`, decision=`KEEP_GREEDY_ORACLE`
+
+## Phase 5 Task Progress (`feat/phase-5-decide` — Local Uncommitted per `AGENTS.md`)
+- [x] `P5-1`: `app/constants/stock_bands.py` (`CRITICAL <= L+1`, `URGENT <= L+3`, `NORMAL <= 14`, `POSTPONED 14–30`, `DEAD_STOCK_AVOID >30 & >= INR 500.00` with monotonic clamping when `L+3 > 14`) + `compute_reorder_quantity()` in `app/services/decision_engine.py` (`Q_raw = max(0, V*(L+C)*1.25 - (stock + incoming))`, `C=7`, `L=2` default flagged `"DEFAULT_2D_NO_SUPPLIER"`, `Decimal` MOQ/pack rounding), `tests/unit/test_decision_reorder.py`
+- [x] `P5-2`: Dead-stock cash reallocation in `evaluate_store_sku_decisions()` (`recommended_qty=0`, `avoided_spend_inr` paired to urgent fast-movers), `tests/unit/test_dead_stock_reallocation.py`
+- [x] `P5-3`: Deterministic multilingual XAI templates (`en`/`hi`/`mr`/`hinglish`) + `verify_xai_numbers()` consistency gate in `app/services/xai_templates.py` (**note:** Hindi/Marathi strings flagged for native-speaker review before pilot), `tests/unit/test_decision_engine_xai.py`
+- [x] `P5-4`: Migration `008_decisions.py` (`down_revision='007_forecast_logs'`, `copilot_recommendations` + PG RLS), `CopilotRecommendation` (`app/models/intelligence.py`), `generate_morning_briefing()` (`3–5` actions, `<30s` `tts_script` capped at top 3 actions, `SarvamTTSClient` + `native_speech` fallback), `GET /api/v1/intelligence/briefing` (`OWNER`, `ENABLE_COPILOT_BRIEFING` flag), Morning Copilot Card in `app/templates/index.html`, `docs/sarthi-plan/api_contract_v1.md`, `tests/integration/test_morning_briefing.py`, `tests/integration/test_migrations.py` (`001`..`008`)
+- [x] `P5-5`: `TIER_0_COLD` suppression gate (`0` velocity reorders, factual-only alerts), `tests/unit/test_decision_cold_start.py`
+- **Phase 5 Gate Verification (`feat/phase-5-decide`):**
+  - `pytest -q --tb=short`: `370 passed, 2 skipped` (`test_live_postgres_rls_enforced_for_nosuperuser_app_role` skipped cleanly without `POSTGRES_TEST_URL`; `test_optional_statsforecast_dev_crosscheck` skipped cleanly without local `statsforecast`)
+  - `node --test tests/js/test_chotu_controller.test.js tests/js/test_offline_catalog.test.js`: `9/9` passing
+  - `scripts/eval_brain_sql.py`: `47/47` passing (`10/10` attacks blocked, `37/37` queries)
+  - `scripts/eval_voice_golden.py --min-intent-acc 0.85 --min-sku-acc 0.85`: Intent `99.38%` (`159/160`), Qty+Unit `97.45%` (`153/157`), Top-1 SKU `93.88%` (`138/147`), Ambiguous `90.00%` (`9/10`), p95 `13.20ms`
+  - `scripts/backtest_forecasts.py`: deterministic C9 backtest pass (`beats_tier1=True` on 1-day seasonal, `SBA_CROSTON` beats `CENSORED_MA` on intermittent)
+
+## Phase 4 Task Progress (`feat/phase-4-predict` — COMPLETE, pushed `cc2befc`)
 - [x] `P4-1`: Migration `007_forecast_logs.py` (`down_revision='006_state_engine'`; velocity/stockout cols on `daily_sku_states` + `demand_forecast_logs` table + PG RLS), `DemandForecastLog` (`app/models/intelligence.py`), `app/services/forecast_engine.py` (censored velocity `(sold + 0.80*lost)/max(1, in_stock_days)` excluding lost sales on fully-OOS days, 7d/14d `0.60/0.40` blend, P95 / `4*median` winsorization in pure `Decimal`), `tests/unit/test_forecast_censored.py`
 - [x] `P4-2`: `app/services/intermittent_forecast.py` (Syntetos-Boylan `ADI > 1.32` & `CV^2 > 0.49` routing to pure-`Decimal` `SBA_CROSTON` / `TSB`; Tier 0 suppression; Tier 2 `DOW-EWMA` gated by `>=60d` + backtest evidence + `Config.ENABLE_TIER2_FORECAST`), `tests/unit/test_intermittent_tsb_sba.py`
 - [x] `P4-3`: `days_until_stockout` (`MIN_VELOCITY_DENOM=0.01`, `999.00` guard), `CRITICAL_STOCKOUT_RISK`, `GET /api/v1/intelligence/forecasts` (`OWNER`), `run_daily_state_all_stores` & `POST /api/v1/intelligence/state/refresh` hooks, `docs/sarthi-plan/api_contract_v1.md`, `tests/integration/test_forecast_api.py`
